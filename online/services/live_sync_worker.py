@@ -59,6 +59,8 @@ class LiveSyncWorker:
         self.sync_count: int = 0
         self.last_error: Optional[str] = None
         self.price_cache: Dict[str, Dict[str, Any]] = {}
+        self._price_timestamps: Dict[str, float] = {}
+        self._startup_reconciled: bool = False
         self.last_summary: Dict[str, Any] = {}
         self._monitored_symbols: Set[str] = set()
         self._exiting_symbols: Set[str] = set()
@@ -136,15 +138,167 @@ class LiveSyncWorker:
         self._monitored_symbols = target_symbols
         quotes = megabull_service.fetch_live_quotes(list(target_symbols))
 
-        # Update in-memory price cache
+        # Update in-memory price cache with freshness timestamps
+        now_ts = time.time()
         for sym, q in quotes.items():
             self.price_cache[sym] = q
+            if float(q.get("ltp", 0.0) or 0.0) > 0:
+                self._price_timestamps[sym] = now_ts
 
         return {
             "status": "SUCCESS",
             "updated_count": len(quotes),
             "quotes": quotes
         }
+
+    def _fetch_yfinance_ltp(self, symbol: str) -> float:
+        """Backup live price lookup via yfinance (.NS) when primary broker quote is unavailable/stale."""
+        try:
+            import yfinance as yf
+            ticker = yf.Ticker(f"{symbol}.NS")
+            fast = getattr(ticker, "fast_info", None)
+            if fast is not None:
+                px = float(fast.get("lastPrice") or fast.get("last_price") or 0.0)
+                if px > 0:
+                    return round(px, 2)
+            hist = ticker.history(period="1d", interval="5m")
+            if hist is not None and not hist.empty:
+                px = float(hist["Close"].iloc[-1])
+                if px > 0:
+                    return round(px, 2)
+        except Exception as e:
+            logger.debug(f"Backup yfinance LTP failed for {symbol}: {e}")
+        return 0.0
+
+    def _get_fresh_ltp(self, symbol: str, holding: Dict[str, Any], max_age_seconds: float = 60.0) -> float:
+        """
+        Dual-source live price resolver (Primary: MegaBull holding/cache <= 60s, Backup: yfinance).
+        Never falls back to entry_px so stale/missing quotes safely skip SL/TP triggers.
+        """
+        now_ts = time.time()
+        # 1. Primary: holding LTP if explicitly provided and > 0
+        h_ltp = float(holding.get("ltp") or 0.0)
+        if h_ltp > 0:
+            self._price_timestamps[symbol] = now_ts
+            return h_ltp
+
+        # 2. Primary cache if fresh
+        cached_ltp = float(self.price_cache.get(symbol, {}).get("ltp") or 0.0)
+        cached_ts = self._price_timestamps.get(symbol, 0.0)
+        if cached_ltp > 0 and (now_ts - cached_ts) <= max_age_seconds:
+            return cached_ltp
+
+        # 3. Backup source: yfinance
+        yf_ltp = self._fetch_yfinance_ltp(symbol)
+        if yf_ltp > 0:
+            self.price_cache[symbol] = {"ltp": yf_ltp, "source": "yfinance_backup"}
+            self._price_timestamps[symbol] = now_ts
+            return yf_ltp
+
+        logger.warning(f"No fresh live price available for {symbol} (primary & backup failed). Skipping SL/TP check.")
+        return 0.0
+
+    def reconcile_startup_state(self) -> Dict[str, Any]:
+        """
+        Reconciles live MegaBull holdings with MongoDB staged_orders on startup or timeout recovery:
+        1. ENTRY_SUBMITTED / NEEDS_RECONCILIATION / STAGED_OFFMARKET present in holdings -> promote to RUNNING.
+        2. RUNNING / ACTIVE / EXIT_SUBMITTED absent from holdings -> promote to COMPLETED.
+        3. Orphan MegaBull holdings missing from MongoDB -> create tracked RUNNING record with protective 2%/4% SL/TP.
+        """
+        timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        promoted_running = 0
+        promoted_completed = 0
+        orphans_tracked = 0
+
+        col_staged = db_manager.staged_orders
+        if col_staged is None:
+            self._startup_reconciled = True
+            return {"status": "SKIPPED_NO_DB"}
+
+        try:
+            raw_holdings = megabull_service.get_holdings(enrich_ltp=False)
+            active_map = {
+                str(h.get("symbol", "")).strip().upper(): h
+                for h in raw_holdings if int(h.get("qty", 0)) != 0
+            }
+
+            all_docs = list(col_staged.find({
+                "status": {"$in": ["ENTRY_SUBMITTED", "NEEDS_RECONCILIATION", "STAGED_OFFMARKET", "AMO", "RUNNING", "ACTIVE", "FILLED", "EXIT_SUBMITTED"]}
+            }))
+            tracked_active_syms: Set[str] = set()
+
+            for doc in all_docs:
+                d_id = doc.get("_id")
+                d_sym = str(doc.get("symbol", "")).strip().upper()
+                d_status = str(doc.get("status", "")).upper()
+
+                if d_sym in active_map:
+                    tracked_active_syms.add(d_sym)
+                    if d_status in ("ENTRY_SUBMITTED", "NEEDS_RECONCILIATION", "STAGED_OFFMARKET", "AMO"):
+                        h = active_map[d_sym]
+                        avg_px = float(h.get("avg_price") or doc.get("price") or 0.0)
+                        col_staged.update_one(
+                            {"_id": d_id},
+                            {"$set": {
+                                "status": "RUNNING",
+                                "fill_price": avg_px,
+                                "reconciled_at": timestamp_str,
+                                "stage_reason": "Reconciled with live MegaBull holding"
+                            }}
+                        )
+                        promoted_running += 1
+                else:
+                    if d_status in ("RUNNING", "ACTIVE", "FILLED", "EXIT_SUBMITTED"):
+                        col_staged.update_one(
+                            {"_id": d_id},
+                            {"$set": {
+                                "status": "COMPLETED",
+                                "completed_at": timestamp_str,
+                                "stage_reason": "Reconciled: holding closed on MegaBull"
+                            }}
+                        )
+                        promoted_completed += 1
+
+            # Track any orphan holdings in MegaBull not present in MongoDB
+            for h_sym, h in active_map.items():
+                if h_sym not in tracked_active_syms:
+                    qty = int(h.get("qty", 0))
+                    avg_px = float(h.get("avg_price") or 0.0)
+                    is_long = qty > 0
+                    sl_px = round(avg_px * (0.98 if is_long else 1.02), 2) if avg_px > 0 else 0.0
+                    tgt_px = round(avg_px * (1.04 if is_long else 0.96), 2) if avg_px > 0 else 0.0
+                    col_staged.update_one(
+                        {"symbol": h_sym, "status": "RUNNING"},
+                        {"$set": {
+                            "symbol": h_sym,
+                            "action": "BUY" if is_long else "SELL",
+                            "quantity": abs(qty),
+                            "price": avg_px,
+                            "fill_price": avg_px,
+                            "sl_price": sl_px,
+                            "target_price": tgt_px,
+                            "status": "RUNNING",
+                            "is_orphan_reconciled": True,
+                            "reconciled_at": timestamp_str
+                        }},
+                        upsert=True
+                    )
+                    orphans_tracked += 1
+
+            self._startup_reconciled = True
+            logger.info(
+                f"Startup Reconciliation complete: promoted_running={promoted_running}, "
+                f"promoted_completed={promoted_completed}, orphans_tracked={orphans_tracked}"
+            )
+            return {
+                "status": "SUCCESS",
+                "promoted_running": promoted_running,
+                "promoted_completed": promoted_completed,
+                "orphans_tracked": orphans_tracked
+            }
+        except Exception as e:
+            logger.error(f"Startup reconciliation failed: {e}")
+            return {"status": "ERROR", "error": str(e)}
 
     def sync_orders_lifecycle(self) -> Dict[str, Any]:
         """
@@ -429,7 +583,7 @@ class LiveSyncWorker:
 
             # Synthetic / Dynamic Target & Stop-loss execution
             # Especially vital for Free-tier accounts where broker restricts remote LIMIT/SL brackets
-            ltp = float(holding.get("ltp") or self.price_cache.get(sym, {}).get("ltp") or entry_px)
+            ltp = self._get_fresh_ltp(sym, holding)
 
             # Guard: ensure geometry is strictly valid before evaluating hit
             geom_valid = (
@@ -489,26 +643,35 @@ class LiveSyncWorker:
                         logger.info(f"Synthetic bracket square-off successful for {sym}: {exit_res.get('message')}")
                         continue
 
-            # If market is open and brackets are not currently placed, place them automatically!
+            # If market is open and brackets are not currently placed, handle bracket state
             # Guard: DO NOT place new bracket orders if emergency liquidation is armed
             if market_open and not is_liq_armed and not has_open_bracket and target_px > 0 and sl_px > 0:
-                logger.info(f"Automating Bracket Orders for running holding {sym}: Target @ {target_px}, SL @ {sl_px}")
-                bracket_res = megabull_service.place_bracket_orders(sym, holding, target_px, sl_px)
-                brackets_placed_count += 1
-                try:
+                acct_info = megabull_service.get_account_details()
+                is_free = str(acct_info.get("premium_type", "FREE")).upper() == "FREE"
+                if is_free:
                     if db_manager.staged_orders is not None:
                         db_manager.staged_orders.update_one(
-                            {"symbol": sym},
-                            {"$set": {
-                                "brackets_placed": True,
-                                "target_order": bracket_res.get("target_order"),
-                                "sl_order": bracket_res.get("sl_order"),
-                                "last_bracket_sync": timestamp_str
-                            }},
-                            upsert=True
+                            {"symbol": sym, "status": {"$in": ["RUNNING", "ACTIVE", "FILLED"]}},
+                            {"$set": {"brackets_placed": True, "bracket_mode": "SYNTHETIC_FREE_TIER", "last_bracket_sync": timestamp_str}}
                         )
-                except Exception:
-                    pass
+                else:
+                    logger.info(f"Automating Bracket Orders for running holding {sym}: Target @ {target_px}, SL @ {sl_px}")
+                    bracket_res = megabull_service.place_bracket_orders(sym, holding, target_px, sl_px)
+                    brackets_placed_count += 1
+                    try:
+                        if db_manager.staged_orders is not None:
+                            db_manager.staged_orders.update_one(
+                                {"symbol": sym},
+                                {"$set": {
+                                    "brackets_placed": True,
+                                    "target_order": bracket_res.get("target_order"),
+                                    "sl_order": bracket_res.get("sl_order"),
+                                    "last_bracket_sync": timestamp_str
+                                }},
+                                upsert=True
+                            )
+                    except Exception:
+                        pass
 
         # ------------------------------------------------------------------
         # STAGE 4: COMPLETED (Bought -> Sold, or Short Sell -> Covered)
@@ -639,6 +802,8 @@ class LiveSyncWorker:
         self.last_sync_time = now_str
 
         try:
+            if not self._startup_reconciled:
+                self.reconcile_startup_state()
             prices_res = self.fetch_and_update_prices()
             lifecycle_res = self.sync_orders_lifecycle()
             portfolio_res = self.sync_portfolio_state()
