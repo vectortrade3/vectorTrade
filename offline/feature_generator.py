@@ -97,6 +97,9 @@ def calculate_features(df: pd.DataFrame, sector_pivot: Optional[pd.DataFrame] = 
     Exact implementation from 5_years_2_feature_generation.ipynb.
     """
     df = df.copy()
+    if "Date" in df.columns:
+        df["Date"] = pd.to_datetime(df["Date"]).dt.strftime("%Y-%m-%d")
+        df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date").reset_index(drop=True)
 
     # 1. Moving Averages
     mas = [15, 30, 50, 100, 150, 200]

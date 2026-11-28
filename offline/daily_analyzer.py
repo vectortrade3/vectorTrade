@@ -228,8 +228,77 @@ COLUMN_MAPPING = {
 
 
 # ==============================================================================
-# 4. SINGLE-BAR TRADE OPPORTUNITY EVALUATOR
+# 4. SINGLE-BAR TRADE OPPORTUNITY EVALUATOR & GEOMETRY VALIDATOR
 # ==============================================================================
+
+def validate_trade_geometry(trade: Dict[str, Any]) -> bool:
+    """
+    Strictly validates Long/Short entry, stop-loss, and target geometry.
+    Prevents NaN, zero/negative prices, inverted SL/Target, or sub-1.5 R:R setups.
+    """
+    if not isinstance(trade, dict):
+        return False
+
+    try:
+        entry_px = float(trade.get("entry_price", 0.0))
+        sl_px = float(trade.get("sl_price", 0.0))
+        target_px = float(trade.get("target_price", 0.0))
+    except (TypeError, ValueError):
+        return False
+
+    vals = [entry_px, sl_px, target_px]
+    if any(np.isnan(v) or np.isinf(v) or v <= 0.0 for v in vals):
+        return False
+
+    action = str(trade.get("action", "BUY")).strip().upper()
+    is_short = ("SELL" in action) or ("SHORT" in action)
+
+    if is_short:
+        if not (0.0 < target_px < entry_px < sl_px):
+            return False
+        risk = sl_px - entry_px
+        reward = entry_px - target_px
+    else:
+        if not (0.0 < sl_px < entry_px < target_px):
+            return False
+        risk = entry_px - sl_px
+        reward = target_px - entry_px
+
+    if risk <= 0.0 or (reward / risk) < 1.5 - 1e-6:
+        return False
+
+    return True
+
+
+def _deduplicate_trades(trades: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Deterministically deduplicates trades by (symbol, date).
+    If multiple strategies trigger on the same (symbol, date), merges them into
+    a single confluence record instead of emitting duplicate orders.
+    """
+    deduped: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for trade in trades:
+        if not validate_trade_geometry(trade):
+            continue
+        sym = str(trade.get("symbol", "")).strip().upper()
+        dt = str(trade.get("date", "")).strip()[:10]
+        if not sym:
+            continue
+        key = (sym, dt)
+        if key not in deduped:
+            deduped[key] = dict(trade)
+        else:
+            existing = deduped[key]
+            existing_strat = str(existing.get("strategy", ""))
+            new_strat = str(trade.get("strategy", ""))
+            if new_strat and new_strat not in existing_strat:
+                existing["strategy"] = f"{existing_strat} + {new_strat}".strip(" +")
+                existing["is_multi_strategy"] = True
+                existing["action"] = "STRONG BUY"
+            if float(trade.get("predicted_r", 0.0)) > float(existing.get("predicted_r", 0.0)):
+                existing["predicted_r"] = trade.get("predicted_r")
+    return list(deduped.values())
+
 
 def synthesize_trade_opportunity(
     row: pd.Series,
@@ -318,7 +387,7 @@ def synthesize_trade_opportunity(
     loss_pct = round((risk / buy_price) * 100, 2)
     profit_pct = round(((target_price - buy_price) / buy_price) * 100, 2)
 
-    return {
+    candidate = {
         "symbol": sym,
         "name": company_name,
         "sector": sector,
@@ -344,6 +413,7 @@ def synthesize_trade_opportunity(
         "ma50": round(ma50, 2),
         "rationale": rationale
     }
+    return candidate if validate_trade_geometry(candidate) else None
 
 
 # ==============================================================================
@@ -422,6 +492,9 @@ def scan_all_constituents(
             df = pd.read_csv(fpath)
             if len(df) < 55:
                 continue
+            if "Date" in df.columns:
+                df["Date"] = pd.to_datetime(df["Date"]).dt.strftime("%Y-%m-%d")
+                df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date").reset_index(drop=True)
 
             df_model = df.rename(columns=COLUMN_MAPPING).copy()
             n_rows = len(df)
@@ -643,7 +716,7 @@ def scan_all_constituents(
                 # 3. EXTENSIBLE FOR ALL FUTURE ACTIVE STRATEGIES
                 # -------------------------------------------------------------
                 if has_custom_strats:
-                    for strat_id, strat_inst in active_strats.items():
+                    for strat_id, strat_inst in sorted(active_strats.items()):
                         if strat_id not in ("ma50_setup", "global_regime"):
                             try:
                                 custom_setups = strat_inst.evaluate(
@@ -657,51 +730,16 @@ def scan_all_constituents(
                                     low=low
                                 )
                                 if custom_setups and isinstance(custom_setups, list):
-                                    finalized_trades.extend(custom_setups)
+                                    for cs in custom_setups:
+                                        if validate_trade_geometry(cs):
+                                            finalized_trades.append(cs)
                             except Exception as c_err:
                                 logger.debug(f"Custom strategy '{strat_id}' evaluation on {sym}: {c_err}")
-                    risk_amount = max(pred_drop_pts, close * 0.015)
-                    entry_p = round(close, 2)
-                    sl_p = round(max(0.1, entry_p - risk_amount), 2)
-                    tgt_p = round(entry_p + (2.0 * risk_amount), 2)
-                    loss_p = round(((entry_p - sl_p) / entry_p) * 100, 2)
-                    profit_p = round(((tgt_p - entry_p) / entry_p) * 100, 2)
-
-                    finalized_trades.append({
-                        "symbol": sym,
-                        "name": company_name,
-                        "sector": sector,
-                        "date": str(row['Date'])[:10],
-                        "strategy": "Global Regime",
-                        "setup_subclass": "7-Day High Momentum Breakout",
-                        "setup_num": 0,
-                        "action": "STRONG BUY" if p_gain_pct >= 6.0 else "BUY",
-                        "entry_price": entry_p,
-                        "sl_price": sl_p,
-                        "target_price": tgt_p,
-                        "loss_pct": loss_p,
-                        "profit_pct": profit_p,
-                        "risk_reward": "1 : 2.00",
-                        "risk_reward_num": 2.0,
-                        "predicted_r": 1.0,
-                        "predicted_gain_pct": p_gain_pct,
-                        "predicted_drop_pct": p_drop_pct,
-                        "outcome": "ARMED",
-                        "outcome_detail": f"7-Day Momentum: Expected +{p_gain_pct:.1f}% gain vs -{p_drop_pct:.1f}% max drop",
-                        "days_held": 0,
-                        "rsi": round(float(row.get('RSI_14', 50.0)), 1),
-                        "atr": round(float(row.get('ATR_14', close * 0.015)), 2),
-                        "ma50": round(ma50_now, 2),
-                        "dist_low_bb": round(dist_low_bb, 2),
-                        "dist_low_ma50": round(low - ma50_now, 2),
-                        "is_latest": True,
-                        "rationale": f"Global Regime: Favorable 7-day asymmetric upside (+{p_gain_pct:.1f}% gain vs -{p_drop_pct:.1f}% drop)."
-                    })
 
         except Exception as e:
             continue
 
-    return finalized_trades
+    return _deduplicate_trades(finalized_trades)
 
 
 # ==============================================================================
@@ -722,6 +760,9 @@ def _train_single_stock_temp_model(sym: str, strategy: str) -> Tuple[float, str]
         df = pd.read_csv(fpath)
         if len(df) < 55:
             return 1.0, "+1.00 R"
+        if "Date" in df.columns:
+            df["Date"] = pd.to_datetime(df["Date"]).dt.strftime("%Y-%m-%d")
+            df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date").reset_index(drop=True)
 
         is_50ma = ("50 MA" in strategy) or ("ma50" in strategy.lower())
         if is_50ma and "Base_Signal" in df.columns:
@@ -737,13 +778,13 @@ def _train_single_stock_temp_model(sym: str, strategy: str) -> Tuple[float, str]
             return 1.0, "+1.00 R"
 
         from offline.model_trainer import LEAKAGE_COLS
-        feats = [
+        feats = sorted([
             c for c in setups.columns
             if c not in LEAKAGE_COLS
             and not c.startswith('fwd_')
             and not c.startswith('Setup_')
             and pd.api.types.is_numeric_dtype(setups[c])
-        ]
+        ])
 
         if not feats:
             return 1.0, "+1.00 R"
