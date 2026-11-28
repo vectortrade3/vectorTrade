@@ -10,6 +10,7 @@ import sys
 import time
 import asyncio
 import logging
+import threading
 from typing import Dict, Any, List, Optional, Set
 from datetime import datetime
 
@@ -49,10 +50,11 @@ class LiveSyncWorker:
     5. Syncs live portfolio balance and P&L state to MongoDB Atlas.
     """
 
-    def __init__(self, interval_seconds: int = 5):
+    def __init__(self, interval_seconds: int = 12):
         self.interval_seconds = interval_seconds
         self.is_running = False
         self._stop_requested = False
+        self._tick_lock = threading.Lock()
         self.last_sync_time: Optional[str] = None
         self.sync_count: int = 0
         self.last_error: Optional[str] = None
@@ -171,6 +173,7 @@ class LiveSyncWorker:
         pending_to_running_count = 0
         brackets_placed_count = 0
         completed_count = 0
+        newly_submitted_symbols: Set[str] = set()
         orders_by_stage = {
             OrderLifecycleStage.WILL_BE_PUT_AMO: 0,
             OrderLifecycleStage.PENDING: 0,
@@ -233,21 +236,47 @@ class LiveSyncWorker:
 
                     orders_by_stage[OrderLifecycleStage.WILL_BE_PUT_AMO] += 1
 
-                    # If market is OPEN, execute staged AMO order
+                    # If market is OPEN, execute staged AMO order atomically
                     if market_open:
-                        logger.info(f"Market is OPEN: Submitting staged entry order for {s_sym} ({s_action} {s_qty} @ ₹{s_price:.2f}).")
-                        order_res = megabull_service.place_order(
-                            symbol=s_sym,
-                            action=s_action,
-                            quantity=s_qty,
-                            price=s_price,
-                            target_price=so.get("target_price"),
-                            sl_price=so.get("sl_price"),
-                            strategy=so.get("strategy", "50 MA Setup"),
-                            product=so.get("product", "CNC"),
-                            order_type="MKT" if megabull_service.is_market_open() else so.get("order_type", "LIMIT"),
-                            enforce_duplicate_check=False
+                        # Guard 1: If already holding this symbol, promote to RUNNING instead of duplicate buy
+                        if s_sym in active_symbols_map:
+                            col_staged.update_one(
+                                {"_id": s_id},
+                                {"$set": {"status": "RUNNING", "stage_reason": "Already held in MegaBull", "checked_at": timestamp_str}}
+                            )
+                            continue
+
+                        # Guard 2: Acquire atomic MongoDB lock before calling broker API
+                        locked_doc = col_staged.find_one_and_update(
+                            {"_id": s_id, "status": {"$in": ["STAGED_OFFMARKET", "AMO"]}},
+                            {"$set": {"status": "ENTRY_SUBMITTED", "locked_at": timestamp_str}}
                         )
+                        if locked_doc is None:
+                            # Already claimed by another tick/worker
+                            continue
+
+                        logger.info(f"Market is OPEN: Submitting locked entry order for {s_sym} ({s_action} {s_qty} @ ₹{s_price:.2f}).")
+                        try:
+                            order_res = megabull_service.place_order(
+                                symbol=s_sym,
+                                action=s_action,
+                                quantity=s_qty,
+                                price=s_price,
+                                target_price=so.get("target_price"),
+                                sl_price=so.get("sl_price"),
+                                strategy=so.get("strategy", "50 MA Setup"),
+                                product=so.get("product", "CNC"),
+                                order_type="MKT" if megabull_service.is_market_open() else so.get("order_type", "LIMIT"),
+                                enforce_duplicate_check=True
+                            )
+                        except Exception as broker_exc:
+                            logger.error(f"Broker call exception for {s_sym}: {broker_exc}. Marking NEEDS_RECONCILIATION.")
+                            col_staged.update_one(
+                                {"_id": s_id},
+                                {"$set": {"status": "NEEDS_RECONCILIATION", "stage_reason": str(broker_exc), "checked_at": timestamp_str}}
+                            )
+                            continue
+
                         if order_res.get("status") == "SUCCESS":
                             is_filled = order_res.get("case") == "FILLED" or order_res.get("order", {}).get("status") == "FILLED"
                             col_staged.update_one(
@@ -261,6 +290,7 @@ class LiveSyncWorker:
                                 }}
                             )
                             amo_fired_count += 1
+                            newly_submitted_symbols.add(s_sym)
                         elif order_res.get("code") == "INSUFFICIENT_ALLOCATED_CAPITAL":
                             logger.warning(f"Staged AMO order for {s_sym} held: {order_res.get('error')}")
                             col_staged.update_one(
@@ -278,10 +308,10 @@ class LiveSyncWorker:
                             update_fields = {
                                 "attempt_count": curr_attempts,
                                 "stage_reason": err_msg,
-                                "checked_at": timestamp_str
+                                "checked_at": timestamp_str,
+                                "status": "REJECTED_BY_BROKER" if curr_attempts >= 3 else "STAGED_OFFMARKET"
                             }
                             if curr_attempts >= 3:
-                                update_fields["status"] = "REJECTED_BY_BROKER"
                                 logger.error(f"Staged order for {s_sym} reached max retries (3). Marked as REJECTED_BY_BROKER.")
                             col_staged.update_one(
                                 {"_id": s_id},
@@ -417,6 +447,33 @@ class LiveSyncWorker:
                         if target_hit
                         else f"STOP LOSS HIT (LTP ₹{ltp:.2f} <= SL ₹{sl_px:.2f}, Entry: ₹{entry_px:.2f})"
                     )
+                    # Persistent MongoDB Exit Lock (survives restarts, prevents double-selling)
+                    col_staged = db_manager.staged_orders
+                    if col_staged is not None:
+                        already_exiting = col_staged.find_one({"symbol": sym, "status": "EXIT_SUBMITTED"})
+                        if already_exiting is not None:
+                            continue
+                        locked_exit = col_staged.find_one_and_update(
+                            {"symbol": sym, "status": {"$in": ["RUNNING", "ACTIVE", "FILLED"]}},
+                            {"$set": {
+                                "status": "EXIT_SUBMITTED",
+                                "exit_locked_at": timestamp_str,
+                                "exit_reason": hit_reason
+                            }}
+                        )
+                        if locked_exit is None:
+                            # Orphan holding without a RUNNING doc: atomically insert EXIT_SUBMITTED lock
+                            col_staged.update_one(
+                                {"symbol": sym, "status": "EXIT_SUBMITTED"},
+                                {"$set": {
+                                    "symbol": sym,
+                                    "status": "EXIT_SUBMITTED",
+                                    "exit_locked_at": timestamp_str,
+                                    "exit_reason": hit_reason
+                                }},
+                                upsert=True
+                            )
+
                     logger.info(f"Synthetic Exit Trigger for {sym}: {hit_reason}. Executing MARKET square off.")
                     self._exiting_symbols.add(sym)
                     exit_action = "SELL" if is_long else "BUY"
@@ -465,6 +522,8 @@ class LiveSyncWorker:
                     if not isinstance(tracked, dict):
                         continue
                     t_sym = str(tracked.get("symbol", "")).strip().upper()
+                    if t_sym in newly_submitted_symbols:
+                        continue
                     if t_sym not in active_symbols_map:
                         # Holding has been closed (Target hit, SL hit, or squared off)
                         logger.info(f"Holding {t_sym} exited! Trade completed. Cancelling opposing open brackets.")
@@ -562,10 +621,18 @@ class LiveSyncWorker:
     def tick(self) -> Dict[str, Any]:
         """
         Executes one complete live synchronization cycle:
-        1. Fetches and caches live prices (LTP).
-        2. Reconciles and manages order lifecycle (AMO, Pending, Running, Completed).
-        3. Syncs portfolio state to MongoDB Atlas.
+        1. Acquires non-reentrant tick lock to prevent overlapping ticks.
+        2. Fetches and caches live prices (LTP).
+        3. Reconciles and manages order lifecycle (AMO, Pending, Running, Completed).
+        4. Syncs portfolio state to MongoDB Atlas.
         """
+        if not self._tick_lock.acquire(blocking=False):
+            return {
+                "status": "SKIPPED_OVERLAP",
+                "tick_number": self.sync_count,
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            }
+
         start_t = time.time()
         self.sync_count += 1
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -603,6 +670,8 @@ class LiveSyncWorker:
                 "timestamp": now_str,
                 "error": str(e)
             }
+        finally:
+            self._tick_lock.release()
 
     def start_sync_loop(self, interval_seconds: Optional[int] = None, run_once: bool = False):
         """

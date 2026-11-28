@@ -21,7 +21,8 @@ logger = logging.getLogger("VectorTrade.RiskCalculator")
 logger.setLevel(logging.INFO)
 
 SETTINGS_DOC_ID = "global_trading_settings"
-DEFAULT_BASE_CAPITAL = 500000.00
+DEFAULT_BASE_CAPITAL = 100000.00
+DEFAULT_CLEAN_CAPITAL_LIMIT = 100000.00
 DEFAULT_RISK_PCT = 1.0  # 1% per trade
 
 
@@ -65,7 +66,7 @@ class RiskCalculator:
         if not force_refresh and self._cached_trading_settings is not None and (now - self._settings_cache_time) < self.settings_cache_ttl:
             return self._cached_trading_settings
 
-        custom_capital_limit: Optional[float] = None
+        custom_capital_limit: Optional[float] = DEFAULT_CLEAN_CAPITAL_LIMIT
         risk_pct_per_trade: float = DEFAULT_RISK_PCT
         updated_at: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
