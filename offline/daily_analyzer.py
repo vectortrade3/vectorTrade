@@ -874,7 +874,14 @@ def process_per_stock_temporary_validation_and_confluence(
     # 2. Sort armed candidates using the configurable interactive filter workflow pipeline:
     try:
         from online.services.filter_pipeline_service import filter_pipeline_service
-        armed_sorted = filter_pipeline_service.apply_pipeline(armed_trades)
+        armed_sorted = filter_pipeline_service.apply_pipeline(armed_trades, max_armed_setups=25)
+        filtered_out = len(armed_trades) - len(armed_sorted)
+        if filtered_out > 0:
+            json_manager.log_task_entry(
+                task_name="FILTER_PIPELINE",
+                status="COMPLETED",
+                message=f"Filtered {filtered_out} low-conviction/cap setups; retained {len(armed_sorted)} top setups."
+            )
     except Exception as pipe_err:
         logger.debug(f"Filter pipeline service fallback: {pipe_err}")
         if multiple_strats_checked:

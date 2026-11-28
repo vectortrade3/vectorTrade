@@ -250,6 +250,20 @@ class MongoSyncer:
             signals_col.create_index([("symbol", pymongo.ASCENDING)])
             signals_col.create_index([("strategy", pymongo.ASCENDING)])
 
+            active_session = session_date or datetime.now().strftime("%Y-%m-%d")
+            # Expire stale ARMED signals from previous expired sessions atomically
+            expired_count = 0
+            try:
+                exp_res = signals_col.update_many(
+                    {"status": "ARMED", "valid_for_date": {"$lt": active_session}},
+                    {"$set": {"status": "EXPIRED", "expired_at": datetime.now(pytz.utc).isoformat()}}
+                )
+                expired_count = int(exp_res.modified_count)
+                if expired_count > 0:
+                    logger.info(f"Expired {expired_count} stale ARMED signals older than {active_session}.")
+            except Exception as exp_err:
+                logger.debug(f"Stale signal expiration skipped: {exp_err}")
+
             operations = []
             armed_count = 0
             for trade in trades:

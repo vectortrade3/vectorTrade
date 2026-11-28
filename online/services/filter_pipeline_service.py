@@ -334,13 +334,15 @@ class FilterPipelineService:
     def apply_pipeline(
         self,
         candidates: List[Dict[str, Any]],
-        custom_pipeline: Optional[List[Dict[str, Any]]] = None
+        custom_pipeline: Optional[List[Dict[str, Any]]] = None,
+        max_armed_setups: Optional[int] = None
     ) -> List[Dict[str, Any]]:
         """
         Dynamically applies the configured filter & prioritization pipeline to candidates:
-        1. Filters out non-qualifying setups if thresholds are enabled.
-        2. Builds a priority tuple reflecting the exact sequence of intermediate stages.
-        3. Breaks ties alphabetically.
+        1. Filters out non-qualifying setups when quality_classifier threshold > 0.
+        2. Builds a deterministic priority tuple reflecting the exact sequence of active stages.
+        3. Breaks ties by profit_pct and strict A-Z alphabetical order.
+        4. Optionally caps ARMED setups to top `max_armed_setups`.
         """
         if not candidates:
             return []
@@ -355,16 +357,19 @@ class FilterPipelineService:
 
         filtered_candidates = []
         for c in candidates:
-            # If quality classifier is enabled with a threshold, filter candidates
             if quality_enabled and min_threshold > 0:
-                q_score = float(c.get("quality_score") or c.get("prob_class2") or c.get("ml_confidence") or 0.0)
-                # Allow ARMED setups through but rank accordingly; if strict filtering requested:
-                # pass through but score appropriately
+                raw_q = c.get("quality_score")
+                if raw_q is None:
+                    raw_q = c.get("prob_class2")
+                if raw_q is None:
+                    raw_q = c.get("ml_confidence")
+                if raw_q is not None and float(raw_q) < min_threshold:
+                    continue
             filtered_candidates.append(c)
 
         # Dynamic multi-key sort function reflecting the custom pipeline sequence
         def _sort_key(c: Dict[str, Any]) -> Tuple:
-            st = str(c.get("status", "ARMED")).upper()
+            st = str(c.get("status", c.get("outcome", "ARMED"))).upper()
             is_armed = 1 if st in ("ARMED", "READY") else 0
             key: List[Any] = [is_armed]
 
@@ -383,22 +388,37 @@ class FilterPipelineService:
                     val = float(c.get("quality_score") or c.get("prob_class2") or 0.0)
                     key.append(val)
                 elif sid == "primary_model":
-                    # Evaluated as fallback if secondary is disabled
                     if not stage_map.get("secondary_stock_model", {}).get("enabled", True):
                         val = float(c.get("predicted_r") or 0.0)
                         key.append(val)
 
-            # Baseline tie-breakers: profit percentage & deterministic alphabetical
+            # Baseline tie-breakers: profit percentage & strict A-Z alphabetical (padded)
             profit = float(c.get("profit_pct", 0.0))
             key.append(profit)
 
-            # Invert symbol for descending sort so A comes before Z
-            sym = str(c.get("symbol", "")).upper()
-            sym_inv = ''.join(chr(255 - ord(ch)) for ch in sym)
+            sym = str(c.get("symbol", "")).strip().upper().ljust(24, " ")
+            sym_inv = tuple(255 - ord(ch) for ch in sym)
             key.append(sym_inv)
             return tuple(key)
 
-        return sorted(filtered_candidates, key=_sort_key, reverse=True)
+        sorted_list = sorted(filtered_candidates, key=_sort_key, reverse=True)
+
+        if max_armed_setups is not None and max_armed_setups > 0:
+            armed_kept = []
+            others = []
+            for item in sorted_list:
+                st = str(item.get("status", item.get("outcome", "ARMED"))).upper()
+                if st in ("ARMED", "READY"):
+                    if len(armed_kept) < max_armed_setups:
+                        armed_kept.append(item)
+                else:
+                    others.append(item)
+            sorted_list = armed_kept + others
+
+        for idx, item in enumerate(sorted_list, 1):
+            item["pipeline_rank"] = idx
+
+        return sorted_list
 
 
 filter_pipeline_service = FilterPipelineService()
