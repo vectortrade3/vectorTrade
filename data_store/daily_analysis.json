@@ -1,9 +1,9 @@
 {
   "status": "COMPLETED",
-  "market_session_date": "2026-11-13",
-  "market_status": "Weekend Closed | Using Last Trading Session (2026-11-13)",
-  "last_run_timestamp": "2026-11-15T16:56:44.166134+05:30",
-  "completed_at": "2026-11-15T16:56:44.166134+05:30",
+  "market_session_date": "2026-11-27",
+  "market_status": "Weekend Closed | Using Last Trading Session (2026-11-27)",
+  "last_run_timestamp": "2026-11-28T16:01:00.619147+05:30",
+  "completed_at": "2026-11-28T16:01:00.619147+05:30",
   "total_stocks_analyzed": 207,
   "total_bullish_candidates": 25,
   "finalized_trades_count": 25,
@@ -16,7 +16,7 @@
     "ma50_setup"
   ],
   "mongo_synced": true,
-  "mongo_synced_at": "2026-11-15T16:56:43.077883+05:30",
+  "mongo_synced_at": "2026-11-28T16:00:59.398497+05:30",
   "mongo_sync_details": {
     "status": "SUCCESS",
     "synced_count": 25,
@@ -25,7 +25,7 @@
     "modified_count": 25,
     "message": "Successfully synced 25 setups to MongoDB Atlas (Armed: 3, Upserted: 0, Modified: 25)."
   },
-  "execution_trigger": "TIME_MONITOR_SCHEDULE",
+  "execution_trigger": "AUTO_4PM_TIMER",
   "finalized_trades": [
     {
       "symbol": "PATANJALI",
@@ -43,7 +43,7 @@
       "profit_pct": 6.92,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.06,
+      "predicted_r": 2.73,
       "predicted_gain_pct": 2.34,
       "predicted_drop_pct": 1.4,
       "outcome": "ARMED",
@@ -55,7 +55,7 @@
       "dist_low_bb": 14.05,
       "dist_low_ma50": -1.08,
       "is_latest": true,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.06R.",
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.73R.",
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.07,
@@ -77,7 +77,7 @@
       "profit_pct": 3.2,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.1,
+      "predicted_r": 2.61,
       "predicted_gain_pct": 2.25,
       "predicted_drop_pct": 1.35,
       "outcome": "ARMED",
@@ -89,7 +89,7 @@
       "dist_low_bb": 7.11,
       "dist_low_ma50": 0.22,
       "is_latest": true,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.10R.",
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.61R.",
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.05,
@@ -111,7 +111,7 @@
       "profit_pct": 5.74,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.27,
+      "predicted_r": 2.25,
       "predicted_gain_pct": 5.91,
       "predicted_drop_pct": 4.05,
       "outcome": "ARMED",
@@ -123,7 +123,7 @@
       "dist_low_bb": 11.37,
       "dist_low_ma50": 5.74,
       "is_latest": true,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.27R.",
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.25R.",
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.02,
@@ -145,7 +145,7 @@
       "profit_pct": 6.3,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.48,
+      "predicted_r": 2.43,
       "predicted_gain_pct": 0.48,
       "predicted_drop_pct": 1.01,
       "outcome": "ACTIVE",
@@ -157,7 +157,7 @@
       "dist_low_bb": 18.8,
       "dist_low_ma50": -11.27,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.48R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.43R."
     },
     {
       "symbol": "APLAPOLLO",
@@ -175,7 +175,7 @@
       "profit_pct": 5.93,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 1.98,
+      "predicted_r": 2.7,
       "predicted_gain_pct": 0.83,
       "predicted_drop_pct": 1.43,
       "outcome": "TARGET_HIT",
@@ -187,7 +187,7 @@
       "dist_low_bb": 3.01,
       "dist_low_ma50": -129.98,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 1.98R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.70R."
     },
     {
       "symbol": "ETERNAL",
@@ -205,7 +205,7 @@
       "profit_pct": 9.91,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.18,
+      "predicted_r": 2.69,
       "predicted_gain_pct": 2.65,
       "predicted_drop_pct": 1.58,
       "outcome": "ACTIVE",
@@ -217,7 +217,7 @@
       "dist_low_bb": 5.93,
       "dist_low_ma50": -10.38,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.18R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.69R."
     },
     {
       "symbol": "ETERNAL",
@@ -235,7 +235,7 @@
       "profit_pct": 6.08,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.06,
+      "predicted_r": 2.58,
       "predicted_gain_pct": 2.61,
       "predicted_drop_pct": 1.56,
       "outcome": "NO_TRIGGER",
@@ -247,7 +247,7 @@
       "dist_low_bb": 15.64,
       "dist_low_ma50": -0.94,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.06R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.58R."
     },
     {
       "symbol": "ETERNAL",
@@ -265,7 +265,7 @@
       "profit_pct": 9.9,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.06,
+      "predicted_r": 2.61,
       "predicted_gain_pct": 2.56,
       "predicted_drop_pct": 1.53,
       "outcome": "ACTIVE",
@@ -277,7 +277,7 @@
       "dist_low_bb": 17.92,
       "dist_low_ma50": -0.35,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.06R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.61R."
     },
     {
       "symbol": "INDUSTOWER",
@@ -295,7 +295,7 @@
       "profit_pct": 7.13,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.16,
+      "predicted_r": 2.66,
       "predicted_gain_pct": 2.22,
       "predicted_drop_pct": 1.51,
       "outcome": "NO_TRIGGER",
@@ -307,7 +307,7 @@
       "dist_low_bb": 12.2,
       "dist_low_ma50": -1.2,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.16R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.66R."
     },
     {
       "symbol": "INDUSTOWER",
@@ -325,7 +325,7 @@
       "profit_pct": 4.03,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.07,
+      "predicted_r": 2.48,
       "predicted_gain_pct": 2.24,
       "predicted_drop_pct": 1.34,
       "outcome": "SL_HIT",
@@ -337,7 +337,7 @@
       "dist_low_bb": 11.6,
       "dist_low_ma50": 2.2,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.07R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.48R."
     },
     {
       "symbol": "INDUSTOWER",
@@ -355,7 +355,7 @@
       "profit_pct": 8.31,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.1,
+      "predicted_r": 2.27,
       "predicted_gain_pct": 2.25,
       "predicted_drop_pct": 1.34,
       "outcome": "ACTIVE",
@@ -367,7 +367,7 @@
       "dist_low_bb": -1.3,
       "dist_low_ma50": -8.65,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.10R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.27R."
     },
     {
       "symbol": "LAURUSLABS",
@@ -385,7 +385,7 @@
       "profit_pct": 10.61,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.29,
+      "predicted_r": 2.21,
       "predicted_gain_pct": 1.01,
       "predicted_drop_pct": 1.44,
       "outcome": "TARGET_HIT",
@@ -397,7 +397,7 @@
       "dist_low_bb": 2.08,
       "dist_low_ma50": -2.33,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.29R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.21R."
     },
     {
       "symbol": "LENSKART",
@@ -415,7 +415,7 @@
       "profit_pct": 10.4,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.14,
+      "predicted_r": 2.99,
       "predicted_gain_pct": 1.39,
       "predicted_drop_pct": 1.11,
       "outcome": "ACTIVE",
@@ -427,7 +427,7 @@
       "dist_low_bb": 5.09,
       "dist_low_ma50": -43.45,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.14R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.99R."
     },
     {
       "symbol": "LGEINDIA",
@@ -445,7 +445,7 @@
       "profit_pct": 8.26,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 1.87,
+      "predicted_r": 2.95,
       "predicted_gain_pct": 0.59,
       "predicted_drop_pct": 1.06,
       "outcome": "ACTIVE",
@@ -457,7 +457,7 @@
       "dist_low_bb": -4.54,
       "dist_low_ma50": -69.56,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 1.87R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.95R."
     },
     {
       "symbol": "MEESHO",
@@ -475,7 +475,7 @@
       "profit_pct": 7.73,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.26,
+      "predicted_r": 2.1,
       "predicted_gain_pct": 4.02,
       "predicted_drop_pct": 2.32,
       "outcome": "ACTIVE",
@@ -487,7 +487,7 @@
       "dist_low_bb": -0.53,
       "dist_low_ma50": -13.34,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.26R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.10R."
     },
     {
       "symbol": "MEESHO",
@@ -505,7 +505,7 @@
       "profit_pct": 11.17,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.12,
+      "predicted_r": 2.42,
       "predicted_gain_pct": 3.86,
       "predicted_drop_pct": 2.31,
       "outcome": "ACTIVE",
@@ -517,7 +517,7 @@
       "dist_low_bb": 4.66,
       "dist_low_ma50": -7.37,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.12R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.42R."
     },
     {
       "symbol": "MOTILALOFS",
@@ -535,7 +535,7 @@
       "profit_pct": 10.34,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.06,
+      "predicted_r": 2.97,
       "predicted_gain_pct": 0.98,
       "predicted_drop_pct": 0.8,
       "outcome": "ACTIVE",
@@ -547,7 +547,7 @@
       "dist_low_bb": 4.37,
       "dist_low_ma50": -83.64,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.06R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.97R."
     },
     {
       "symbol": "NYKAA",
@@ -565,7 +565,7 @@
       "profit_pct": 6.25,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.1,
+      "predicted_r": 2.78,
       "predicted_gain_pct": 2.54,
       "predicted_drop_pct": 1.52,
       "outcome": "ACTIVE",
@@ -577,7 +577,7 @@
       "dist_low_bb": 14.01,
       "dist_low_ma50": -3.03,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.10R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.78R."
     },
     {
       "symbol": "NYKAA",
@@ -595,7 +595,7 @@
       "profit_pct": 7.5,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.08,
+      "predicted_r": 2.66,
       "predicted_gain_pct": 2.52,
       "predicted_drop_pct": 1.51,
       "outcome": "ACTIVE",
@@ -607,7 +607,7 @@
       "dist_low_bb": 16.65,
       "dist_low_ma50": -0.32,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.08R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.66R."
     },
     {
       "symbol": "PATANJALI",
@@ -625,7 +625,7 @@
       "profit_pct": 23.89,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.1,
+      "predicted_r": 2.69,
       "predicted_gain_pct": 2.34,
       "predicted_drop_pct": 1.4,
       "outcome": "ACTIVE",
@@ -637,7 +637,7 @@
       "dist_low_bb": -9.49,
       "dist_low_ma50": -22.8,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.10R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.69R."
     },
     {
       "symbol": "PAYTM",
@@ -655,7 +655,7 @@
       "profit_pct": 5.62,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 1.81,
+      "predicted_r": 2.62,
       "predicted_gain_pct": 0.61,
       "predicted_drop_pct": 1.09,
       "outcome": "ACTIVE",
@@ -667,7 +667,7 @@
       "dist_low_bb": -3.6,
       "dist_low_ma50": -94.29,
       "is_latest": false,
-      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 1.81R."
+      "rationale": "50MA Setup 3 (Mean-Reverting). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.62R."
     },
     {
       "symbol": "PNB",
@@ -685,7 +685,7 @@
       "profit_pct": 7.7,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.53,
+      "predicted_r": 2.25,
       "predicted_gain_pct": 6.01,
       "predicted_drop_pct": 4.12,
       "outcome": "ACTIVE",
@@ -697,7 +697,7 @@
       "dist_low_bb": 10.55,
       "dist_low_ma50": 1.94,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.53R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.25R."
     },
     {
       "symbol": "PNB",
@@ -715,7 +715,7 @@
       "profit_pct": 6.71,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.32,
+      "predicted_r": 2.27,
       "predicted_gain_pct": 6.0,
       "predicted_drop_pct": 4.11,
       "outcome": "NO_TRIGGER",
@@ -727,7 +727,7 @@
       "dist_low_bb": 12.29,
       "dist_low_ma50": 3.86,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.32R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.27R."
     },
     {
       "symbol": "PNB",
@@ -745,7 +745,7 @@
       "profit_pct": 6.66,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.41,
+      "predicted_r": 2.33,
       "predicted_gain_pct": 6.04,
       "predicted_drop_pct": 4.14,
       "outcome": "ACTIVE",
@@ -757,7 +757,7 @@
       "dist_low_bb": 10.97,
       "dist_low_ma50": 3.01,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.41R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.33R."
     },
     {
       "symbol": "PNB",
@@ -775,7 +775,7 @@
       "profit_pct": 10.06,
       "risk_reward": "1 : 2.00",
       "risk_reward_num": 2.0,
-      "predicted_r": 2.2,
+      "predicted_r": 2.35,
       "predicted_gain_pct": 5.87,
       "predicted_drop_pct": 4.02,
       "outcome": "ACTIVE",
@@ -787,10 +787,14 @@
       "dist_low_bb": 11.01,
       "dist_low_ma50": 3.08,
       "is_latest": false,
-      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.20R."
+      "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.35R."
     }
   ],
-  "duration_seconds": 41.96,
-  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-13) in 42.0s.",
-  "updated_at": "2026-11-15T16:56:44.166134+05:30"
+  "duration_seconds": 23.32,
+  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 23.3s.",
+  "updated_at": "2026-11-28T16:01:00.619147+05:30",
+  "auto_closed": true,
+  "auto_close_count": 1,
+  "last_auto_close_timestamp": "2026-11-28 16:01:00",
+  "last_auto_close_date": "2026-11-28"
 }

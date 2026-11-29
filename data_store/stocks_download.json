@@ -1,10 +1,109 @@
 {
-  "last_downloaded_date": "2026-11-12",
+  "last_downloaded_date": "2026-11-27",
   "status": "COMPLETED",
   "total_stocks": 207,
-  "last_updated": "2026-11-12T16:01:42.677977+05:30",
-  "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-12.",
+  "last_updated": "2026-11-27T16:02:51.393329+05:30",
+  "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
   "download_history": [
+    {
+      "timestamp": "2026-11-27T16:02:51.393329+05:30",
+      "date_synced": "2026-11-27",
+      "last_append_date": "2026-11-27",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 124.32,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27."
+    },
+    {
+      "timestamp": "2026-11-26T16:01:56.586966+05:30",
+      "date_synced": "2026-11-26",
+      "last_append_date": "2026-11-26",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 95.43,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-26."
+    },
+    {
+      "timestamp": "2026-11-25T16:02:49.866960+05:30",
+      "date_synced": "2026-11-25",
+      "last_append_date": "2026-11-25",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 118.42,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-25."
+    },
+    {
+      "timestamp": "2026-11-24T16:02:32.799855+05:30",
+      "date_synced": "2026-11-24",
+      "last_append_date": "2026-11-24",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 147.89,
+      "message": "Market data verified and synchronized up to 2026-11-24 across all 207 constituents."
+    },
+    {
+      "timestamp": "2026-11-23T16:02:11.730646+05:30",
+      "date_synced": "2026-11-23",
+      "last_append_date": "2026-11-23",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 92.86,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-23."
+    },
+    {
+      "timestamp": "2026-11-20T16:01:58.298548+05:30",
+      "date_synced": "2026-11-20",
+      "last_append_date": "2026-11-20",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 81.3,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-20."
+    },
+    {
+      "timestamp": "2026-11-19T23:41:35.629862+05:30",
+      "date_synced": "2026-11-19",
+      "last_append_date": "2026-11-19",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 0.0,
+      "message": "Market data already downloaded and appended today (2026-11-19). Dataset is up-to-date."
+    },
+    {
+      "timestamp": "2026-11-19T16:03:56.174848+05:30",
+      "date_synced": "2026-11-19",
+      "last_append_date": "2026-11-19",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 176.59,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-19."
+    },
+    {
+      "timestamp": "2026-11-18T16:02:13.301657+05:30",
+      "date_synced": "2026-11-18",
+      "last_append_date": "2026-11-18",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 111.95,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-18."
+    },
+    {
+      "timestamp": "2026-11-17T16:03:01.935102+05:30",
+      "date_synced": "2026-11-17",
+      "last_append_date": "2026-11-17",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 170.25,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-17."
+    },
+    {
+      "timestamp": "2026-11-16T16:03:04.490123+05:30",
+      "date_synced": "2026-11-16",
+      "last_append_date": "2026-11-16",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 142.0,
+      "message": "Successfully appended 414 new market bars across 207 stocks up to 2026-11-16."
+    },
     {
       "timestamp": "2026-11-12T16:01:42.677977+05:30",
       "date_synced": "2026-11-12",
@@ -160,7 +259,7 @@
       "message": "Appended records up to 2026-10-30 across 207 constituents in 90.2s."
     }
   ],
-  "last_append_date": "2026-11-12",
-  "last_download_run_date": "2026-11-12",
-  "last_run_timestamp": "2026-11-12T16:01:42.677977+05:30"
+  "last_append_date": "2026-11-27",
+  "last_download_run_date": "2026-11-27",
+  "last_run_timestamp": "2026-11-27T16:02:51.393329+05:30"
 }

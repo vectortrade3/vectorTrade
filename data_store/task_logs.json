@@ -1,6 +1,382 @@
 {
   "task_logs": [
     {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-27T16:02:51.404703+05:30",
+      "readable_time": "2026-11-27 16:02:51 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-27T16:00:47.091933+05:30",
+      "readable_time": "2026-11-27 16:00:47 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-27 to 2026-11-27...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-26T16:01:56.597982+05:30",
+      "readable_time": "2026-11-26 16:01:56 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-26.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-26T16:00:21.170123+05:30",
+      "readable_time": "2026-11-26 16:00:21 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-26 to 2026-11-26...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-25T16:02:49.870404+05:30",
+      "readable_time": "2026-11-25 16:02:49 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-25.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-25T16:00:51.462846+05:30",
+      "readable_time": "2026-11-25 16:00:51 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-25 to 2026-11-25...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-24T16:02:32.813043+05:30",
+      "readable_time": "2026-11-24 16:02:32 India Standard Time",
+      "message": "Market data verified and synchronized up to 2026-11-24 across all 207 constituents.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-24T16:00:04.920895+05:30",
+      "readable_time": "2026-11-24 16:00:04 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-24 to 2026-11-24...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-23T16:02:11.742652+05:30",
+      "readable_time": "2026-11-23 16:02:11 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-23.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-23T16:00:38.876589+05:30",
+      "readable_time": "2026-11-23 16:00:38 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-21 to 2026-11-23...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-20T16:01:58.309562+05:30",
+      "readable_time": "2026-11-20 16:01:58 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-20.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-20T16:00:37.011089+05:30",
+      "readable_time": "2026-11-20 16:00:37 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-20 to 2026-11-20...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:41:35.633518+05:30",
+      "readable_time": "2026-11-19 23:41:35 India Standard Time",
+      "message": "Market data already downloaded and appended today (2026-11-19). Dataset is up-to-date.",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:39:40.634317+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "message": "Strategy model already trained up to 2026-11-19 today (2026-11-19). Training skipped.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:39:40.553314+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "message": "Global models already trained up to 2026-11-19 today (2026-11-19). Training skipped.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:39:40.411500+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "message": "Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 74 features in 68.5s.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T23:38:31.904182+05:30",
+      "readable_time": "2026-11-19 23:38:31 India Standard Time",
+      "message": "Starting Global Regime Models training pipeline...",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:38:31.788038+05:30",
+      "readable_time": "2026-11-19 23:38:31 India Standard Time",
+      "message": "Strategy model tuned with MAE: 1.26 R (115 features, 7,198 historical train setups, 1,510 1Y test setups [2025-10-29 to 2026-10-29] in 85.9s).",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T23:37:05.869993+05:30",
+      "readable_time": "2026-11-19 23:37:05 India Standard Time",
+      "message": "Starting Strategy Model training pipeline...",
+      "error": null
+    },
+    {
+      "task_name": "UNIT_TEST_TASK",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:36:41.653269+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "message": "Unit test executed successfully.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_INFERENCE",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:36:41.346534+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "message": "Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 7.5s.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_INFERENCE",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T23:36:33.850096+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "message": "Evaluating Global Regime Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_INFERENCE",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:36:33.790440+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "message": "50 MA Strategy evaluated: Win Rate 30.0%, Overall P&L +17.3%, Net R -30.0R (297/1510 taken, 21.5% recall) in 0.6s.",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_INFERENCE",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T23:36:33.128942+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "message": "Evaluating Strategy Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "task_name": "DATA_CLEANING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T23:34:31.496684+05:30",
+      "readable_time": "2026-11-19 23:34:31 India Standard Time",
+      "message": "Cleaned 252,589 global rows and 8,708 verified 50MA trades (Win Rate: 35.3%, Success: 3072, Loss: 5145, Neutral: 473) across 207 stocks in 134.5s.",
+      "error": null
+    },
+    {
+      "task_name": "DATA_CLEANING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T23:32:17.025502+05:30",
+      "readable_time": "2026-11-19 23:32:17 India Standard Time",
+      "message": "Starting data consolidation, 50MA forward trajectory extraction, and cleaning for 207 stocks up to 2026-11-19...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-19T16:03:56.187816+05:30",
+      "readable_time": "2026-11-19 16:03:56 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-19.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-19T16:00:59.588713+05:30",
+      "readable_time": "2026-11-19 16:00:59 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-19 to 2026-11-19...",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:56:47.605591+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "message": "Strategy model already trained up to 2026-11-18 today (2026-11-18). Training skipped.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:56:47.536885+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "message": "Global models already trained up to 2026-11-18 today (2026-11-18). Training skipped.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:56:47.457869+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "message": "Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 74 features in 57.0s.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_MODELS_TRAINING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T21:55:50.501811+05:30",
+      "readable_time": "2026-11-18 21:55:50 India Standard Time",
+      "message": "Starting Global Regime Models training pipeline...",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:55:50.453090+05:30",
+      "readable_time": "2026-11-18 21:55:50 India Standard Time",
+      "message": "Strategy model tuned with MAE: 1.26 R (115 features, 7,198 historical train setups, 1,510 1Y test setups [2025-10-29 to 2026-10-29] in 58.0s).",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_MODEL_TRAINING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T21:54:52.402774+05:30",
+      "readable_time": "2026-11-18 21:54:52 India Standard Time",
+      "message": "Starting Strategy Model training pipeline...",
+      "error": null
+    },
+    {
+      "task_name": "UNIT_TEST_TASK",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:54:23.957826+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "message": "Unit test executed successfully.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_INFERENCE",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:54:23.655792+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "message": "Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 5.3s.",
+      "error": null
+    },
+    {
+      "task_name": "GLOBAL_INFERENCE",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T21:54:18.396627+05:30",
+      "readable_time": "2026-11-18 21:54:18 India Standard Time",
+      "message": "Evaluating Global Regime Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_INFERENCE",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:54:18.356993+05:30",
+      "readable_time": "2026-11-18 21:54:18 India Standard Time",
+      "message": "50 MA Strategy evaluated: Win Rate 32.8%, Overall P&L +69.7%, Net R -3.0R (174/1510 taken, 13.8% recall) in 0.5s.",
+      "error": null
+    },
+    {
+      "task_name": "STRATEGY_INFERENCE",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T21:54:17.850168+05:30",
+      "readable_time": "2026-11-18 21:54:17 India Standard Time",
+      "message": "Evaluating Strategy Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "task_name": "DATA_CLEANING",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T21:52:09.188762+05:30",
+      "readable_time": "2026-11-18 21:52:09 India Standard Time",
+      "message": "Cleaned 252,589 global rows and 8,708 verified 50MA trades (Win Rate: 35.3%, Success: 3072, Loss: 5145, Neutral: 473) across 207 stocks in 134.4s.",
+      "error": null
+    },
+    {
+      "task_name": "DATA_CLEANING",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T21:49:54.836496+05:30",
+      "readable_time": "2026-11-18 21:49:54 India Standard Time",
+      "message": "Starting data consolidation, 50MA forward trajectory extraction, and cleaning for 207 stocks up to 2026-11-18...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-18T16:02:13.335871+05:30",
+      "readable_time": "2026-11-18 16:02:13 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-18.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-18T16:00:21.368016+05:30",
+      "readable_time": "2026-11-18 16:00:21 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-18 to 2026-11-18...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-17T16:03:01.964113+05:30",
+      "readable_time": "2026-11-17 16:03:01 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-17.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-17T16:00:11.686505+05:30",
+      "readable_time": "2026-11-17 16:00:11 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-17 to 2026-11-17...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-16T16:03:04.496642+05:30",
+      "readable_time": "2026-11-16 16:03:04 India Standard Time",
+      "message": "Successfully appended 414 new market bars across 207 stocks up to 2026-11-16.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-16T16:00:42.492296+05:30",
+      "readable_time": "2026-11-16 16:00:42 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-13 to 2026-11-16...",
+      "error": null
+    },
+    {
       "task_name": "DATA_CLEANING",
       "status": "RUNNING",
       "timestamp": "2026-11-12T18:21:07.300562+05:30",
@@ -2249,7 +2625,7 @@
       "error": null
     }
   ],
-  "last_task": "DATA_CLEANING",
-  "last_status": "RUNNING",
-  "last_updated": "2026-11-12T18:21:07.300562+05:30"
+  "last_task": "STOCKS_DOWNLOAD",
+  "last_status": "COMPLETED",
+  "last_updated": "2026-11-27T16:02:51.404703+05:30"
 }

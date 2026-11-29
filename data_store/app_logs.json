@@ -1,6 +1,1680 @@
 {
   "logs": [
     {
+      "timestamp": "2026-11-29T10:51:38.753408+05:30",
+      "readable_time": "2026-11-29 10:51:38 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-29T10:50:58.493261+05:30",
+      "readable_time": "2026-11-29 10:50:58 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T23:18:57.570369+05:30",
+      "readable_time": "2026-11-28 23:18:57 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T23:10:23.735681+05:30",
+      "readable_time": "2026-11-28 23:10:23 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T22:44:08.020106+05:30",
+      "readable_time": "2026-11-28 22:44:08 India Standard Time",
+      "event": "APP_CLOSED",
+      "status": "Success",
+      "message": "VectorTrade application closed by user from system tray.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T20:04:30.039508+05:30",
+      "readable_time": "2026-11-28 20:04:30 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T20:04:09.094483+05:30",
+      "readable_time": "2026-11-28 20:04:09 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T16:01:04.649734+05:30",
+      "readable_time": "2026-11-28 16:01:04 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T16:01:00.642757+05:30",
+      "readable_time": "2026-11-28 16:01:00 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-28",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-28T16:01:00.622132+05:30",
+      "readable_time": "2026-11-28 16:01:00 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 23.3s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-27",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 23.32
+      }
+    },
+    {
+      "timestamp": "2026-11-28T13:29:22.098291+05:30",
+      "readable_time": "2026-11-28 13:29:22 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-28T13:28:54.162379+05:30",
+      "readable_time": "2026-11-28 13:28:54 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T16:03:18.286154+05:30",
+      "readable_time": "2026-11-27 16:03:18 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T16:03:14.275641+05:30",
+      "readable_time": "2026-11-27 16:03:14 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-27",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-27T16:03:14.255341+05:30",
+      "readable_time": "2026-11-27 16:03:14 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-27) in 145.2s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-27",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 145.16
+      }
+    },
+    {
+      "timestamp": "2026-11-27T16:02:51.409305+05:30",
+      "readable_time": "2026-11-27 16:02:51 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T16:02:51.393329+05:30",
+      "readable_time": "2026-11-27 16:02:51 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T16:00:47.104890+05:30",
+      "readable_time": "2026-11-27 16:00:47 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-27 to 2026-11-27...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T14:57:44.256901+05:30",
+      "readable_time": "2026-11-27 14:57:44 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-27T14:57:22.221245+05:30",
+      "readable_time": "2026-11-27 14:57:22 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T22:40:00.465655+05:30",
+      "readable_time": "2026-11-26 22:40:00 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T22:39:36.011096+05:30",
+      "readable_time": "2026-11-26 22:39:36 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T16:02:24.495220+05:30",
+      "readable_time": "2026-11-26 16:02:24 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T16:02:20.488348+05:30",
+      "readable_time": "2026-11-26 16:02:20 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-26",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-26T16:02:20.474269+05:30",
+      "readable_time": "2026-11-26 16:02:20 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-26) in 117.3s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-26",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 117.28
+      }
+    },
+    {
+      "timestamp": "2026-11-26T16:01:56.604408+05:30",
+      "readable_time": "2026-11-26 16:01:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-26.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T16:01:56.587980+05:30",
+      "readable_time": "2026-11-26 16:01:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-26.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T16:00:21.179667+05:30",
+      "readable_time": "2026-11-26 16:00:21 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-26 to 2026-11-26...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T15:42:20.255563+05:30",
+      "readable_time": "2026-11-26 15:42:20 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T15:41:46.610923+05:30",
+      "readable_time": "2026-11-26 15:41:46 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T10:28:02.035680+05:30",
+      "readable_time": "2026-11-26 10:28:02 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-26T10:27:25.570030+05:30",
+      "readable_time": "2026-11-26 10:27:25 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T16:03:17.202734+05:30",
+      "readable_time": "2026-11-25 16:03:17 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T16:03:13.195117+05:30",
+      "readable_time": "2026-11-25 16:03:13 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-25",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-25T16:03:13.181111+05:30",
+      "readable_time": "2026-11-25 16:03:13 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-25) in 139.4s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-25",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 139.39
+      }
+    },
+    {
+      "timestamp": "2026-11-25T16:02:49.884520+05:30",
+      "readable_time": "2026-11-25 16:02:49 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-25.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T16:02:49.866960+05:30",
+      "readable_time": "2026-11-25 16:02:49 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-25.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T16:00:51.474054+05:30",
+      "readable_time": "2026-11-25 16:00:51 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-25 to 2026-11-25...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T12:24:40.213587+05:30",
+      "readable_time": "2026-11-25 12:24:40 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-25T12:24:16.444580+05:30",
+      "readable_time": "2026-11-25 12:24:16 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T16:03:06.961183+05:30",
+      "readable_time": "2026-11-24 16:03:06 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T16:03:02.953091+05:30",
+      "readable_time": "2026-11-24 16:03:02 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-24",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-24T16:03:02.940075+05:30",
+      "readable_time": "2026-11-24 16:03:02 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-24) in 175.3s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-24",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 175.33
+      }
+    },
+    {
+      "timestamp": "2026-11-24T16:02:32.820029+05:30",
+      "readable_time": "2026-11-24 16:02:32 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Market data verified and synchronized up to 2026-11-24 across all 207 constituents.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T16:02:32.801028+05:30",
+      "readable_time": "2026-11-24 16:02:32 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Market data verified and synchronized up to 2026-11-24 across all 207 constituents.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T16:00:04.931908+05:30",
+      "readable_time": "2026-11-24 16:00:04 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-24 to 2026-11-24...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T11:32:53.523131+05:30",
+      "readable_time": "2026-11-24 11:32:53 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-24T11:32:17.595434+05:30",
+      "readable_time": "2026-11-24 11:32:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T16:02:39.883791+05:30",
+      "readable_time": "2026-11-23 16:02:39 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T16:02:35.876439+05:30",
+      "readable_time": "2026-11-23 16:02:35 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-23",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-23T16:02:35.864437+05:30",
+      "readable_time": "2026-11-23 16:02:35 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-23) in 114.4s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-23",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 114.43
+      }
+    },
+    {
+      "timestamp": "2026-11-23T16:02:11.747668+05:30",
+      "readable_time": "2026-11-23 16:02:11 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-23.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T16:02:11.731651+05:30",
+      "readable_time": "2026-11-23 16:02:11 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-23.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T16:00:38.887587+05:30",
+      "readable_time": "2026-11-23 16:00:38 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-21 to 2026-11-23...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T13:55:33.325625+05:30",
+      "readable_time": "2026-11-23 13:55:33 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-23T13:55:10.998002+05:30",
+      "readable_time": "2026-11-23 13:55:10 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-22T16:02:07.126302+05:30",
+      "readable_time": "2026-11-22 16:02:07 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-22T16:02:03.109161+05:30",
+      "readable_time": "2026-11-22 16:02:03 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-22",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-22T16:02:03.070095+05:30",
+      "readable_time": "2026-11-22 16:02:03 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-20) in 61.6s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-20",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 61.58
+      }
+    },
+    {
+      "timestamp": "2026-11-22T10:56:21.128564+05:30",
+      "readable_time": "2026-11-22 10:56:21 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-22T10:55:34.659157+05:30",
+      "readable_time": "2026-11-22 10:55:34 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-21T16:01:12.862871+05:30",
+      "readable_time": "2026-11-21 16:01:12 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-21T16:01:08.854220+05:30",
+      "readable_time": "2026-11-21 16:01:08 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-21",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-21T16:01:08.833221+05:30",
+      "readable_time": "2026-11-21 16:01:08 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-20) in 35.9s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-20",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 35.95
+      }
+    },
+    {
+      "timestamp": "2026-11-21T11:51:19.218388+05:30",
+      "readable_time": "2026-11-21 11:51:19 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-21T11:50:45.407350+05:30",
+      "readable_time": "2026-11-21 11:50:45 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T22:08:07.682472+05:30",
+      "readable_time": "2026-11-20 22:08:07 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T22:07:48.121411+05:30",
+      "readable_time": "2026-11-20 22:07:48 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T17:20:27.811615+05:30",
+      "readable_time": "2026-11-20 17:20:27 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T17:19:59.932726+05:30",
+      "readable_time": "2026-11-20 17:19:59 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T16:02:25.781059+05:30",
+      "readable_time": "2026-11-20 16:02:25 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T16:02:21.773656+05:30",
+      "readable_time": "2026-11-20 16:02:21 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-20",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-20T16:02:21.759112+05:30",
+      "readable_time": "2026-11-20 16:02:21 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-20) in 102.8s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-20",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 102.76
+      }
+    },
+    {
+      "timestamp": "2026-11-20T16:01:58.315577+05:30",
+      "readable_time": "2026-11-20 16:01:58 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-20.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T16:01:58.299563+05:30",
+      "readable_time": "2026-11-20 16:01:58 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-20.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T16:00:37.020223+05:30",
+      "readable_time": "2026-11-20 16:00:37 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-20 to 2026-11-20...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T10:56:26.242645+05:30",
+      "readable_time": "2026-11-20 10:56:26 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-20T10:56:03.158395+05:30",
+      "readable_time": "2026-11-20 10:56:03 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:42:07.206994+05:30",
+      "readable_time": "2026-11-19 23:42:07 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-19) in 29.7s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-19",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 29.75
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:41:35.654367+05:30",
+      "readable_time": "2026-11-19 23:41:35 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-19). Dataset is up-to-date.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:40:22.585264+05:30",
+      "readable_time": "2026-11-19 23:40:22 India Standard Time",
+      "event": "STRATEGY_TOGGLED",
+      "status": "Success",
+      "message": "Strategy 'global_regime' is now deselected (no analysis, no trades will be taken).",
+      "error": null,
+      "extra": {
+        "strategy_id": "global_regime",
+        "enabled": false,
+        "active_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.443256+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "USER_KEPT_RUNNING",
+      "status": "Success",
+      "message": "User clicked NO (keep running) for 2026-11-11. VectorTrade will stay running until tomorrow.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11"
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.400975+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "User chose YES to close VectorTrade after prior auto-close on 2026-11-11.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 2
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.332910+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Test auto-close execution.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-15",
+        "auto_close_count": 4
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.242411+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "USER_KEPT_RUNNING",
+      "status": "Success",
+      "message": "User clicked NO (keep running) for 2026-11-19. VectorTrade will stay running until tomorrow.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-19"
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.091111+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 12 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 11
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:47.003111+05:30",
+      "readable_time": "2026-11-19 23:39:47 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Today's analysis (2026-11-11) & MongoDB sync are already COMPLETED. Auto-closing application for today.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-19T23:39:40.655302+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Strategy model already trained up to 2026-11-19 today (2026-11-19). Training skipped.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:39:40.583396+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global models already trained up to 2026-11-19 today (2026-11-19). Training skipped.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:39:40.436965+05:30",
+      "readable_time": "2026-11-19 23:39:40 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 74 features in 68.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:38:31.923781+05:30",
+      "readable_time": "2026-11-19 23:38:31 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:38:31.815304+05:30",
+      "readable_time": "2026-11-19 23:38:31 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Strategy model tuned with MAE: 1.26 R (115 features, 7,198 historical train setups, 1,510 1Y test setups [2025-10-29 to 2026-10-29] in 85.9s).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:37:05.875524+05:30",
+      "readable_time": "2026-11-19 23:37:05 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting Strategy Model training pipeline...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:41.668086+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "event": "UNIT_TEST_TASK",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Unit test executed successfully.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:41.572194+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "event": "TEST_EVENT",
+      "status": "Everything fine",
+      "message": "Event logged cleanly.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:41.361660+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "event": "GLOBAL_INFERENCE",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 7.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:41.326810+05:30",
+      "readable_time": "2026-11-19 23:36:41 India Standard Time",
+      "event": "GLOBAL_INFERENCE_COMPLETED",
+      "status": "Everything fine",
+      "message": "Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 7.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:33.868212+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "event": "GLOBAL_INFERENCE",
+      "status": "Everything fine",
+      "message": "[RUNNING] Evaluating Global Regime Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:33.806136+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "event": "STRATEGY_INFERENCE",
+      "status": "Everything fine",
+      "message": "[COMPLETED] 50 MA Strategy evaluated: Win Rate 30.0%, Overall P&L +17.3%, Net R -30.0R (297/1510 taken, 21.5% recall) in 0.6s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:33.770056+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "event": "STRATEGY_INFERENCE_COMPLETED",
+      "status": "Everything fine",
+      "message": "50 MA Strategy evaluated: Win Rate 30.0%, Overall P&L +17.3%, Net R -30.0R (297/1510 taken, 21.5% recall) in 0.6s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:36:33.134742+05:30",
+      "readable_time": "2026-11-19 23:36:33 India Standard Time",
+      "event": "STRATEGY_INFERENCE",
+      "status": "Everything fine",
+      "message": "[RUNNING] Evaluating Strategy Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:34:31.508109+05:30",
+      "readable_time": "2026-11-19 23:34:31 India Standard Time",
+      "event": "DATA_CLEANING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Cleaned 252,589 global rows and 8,708 verified 50MA trades (Win Rate: 35.3%, Success: 3072, Loss: 5145, Neutral: 473) across 207 stocks in 134.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T23:32:17.037201+05:30",
+      "readable_time": "2026-11-19 23:32:17 India Standard Time",
+      "event": "DATA_CLEANING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting data consolidation, 50MA forward trajectory extraction, and cleaning for 207 stocks up to 2026-11-19...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T21:44:53.421658+05:30",
+      "readable_time": "2026-11-19 21:44:53 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T16:04:35.391446+05:30",
+      "readable_time": "2026-11-19 16:04:35 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T16:04:31.381636+05:30",
+      "readable_time": "2026-11-19 16:04:31 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-19",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-19T16:04:31.366116+05:30",
+      "readable_time": "2026-11-19 16:04:31 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-19) in 207.5s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-19",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 207.48
+      }
+    },
+    {
+      "timestamp": "2026-11-19T16:03:56.194324+05:30",
+      "readable_time": "2026-11-19 16:03:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-19.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T16:03:56.176305+05:30",
+      "readable_time": "2026-11-19 16:03:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-19.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T16:00:59.599388+05:30",
+      "readable_time": "2026-11-19 16:00:59 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-19 to 2026-11-19...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T13:46:54.433719+05:30",
+      "readable_time": "2026-11-19 13:46:54 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T13:46:31.445713+05:30",
+      "readable_time": "2026-11-19 13:46:31 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T10:28:12.906038+05:30",
+      "readable_time": "2026-11-19 10:28:12 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-19T10:27:48.995853+05:30",
+      "readable_time": "2026-11-19 10:27:48 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:57:20.867585+05:30",
+      "readable_time": "2026-11-18 21:57:20 India Standard Time",
+      "event": "STRATEGY_TOGGLED",
+      "status": "Success",
+      "message": "Strategy 'global_regime' is now deselected (no analysis, no trades will be taken).",
+      "error": null,
+      "extra": {
+        "strategy_id": "global_regime",
+        "enabled": false,
+        "active_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.368772+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "USER_KEPT_RUNNING",
+      "status": "Success",
+      "message": "User clicked NO (keep running) for 2026-11-11. VectorTrade will stay running until tomorrow.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11"
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.340900+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "User chose YES to close VectorTrade after prior auto-close on 2026-11-11.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 2
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.290953+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Test auto-close execution.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-15",
+        "auto_close_count": 3
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.221938+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "USER_KEPT_RUNNING",
+      "status": "Success",
+      "message": "User clicked NO (keep running) for 2026-11-18. VectorTrade will stay running until tomorrow.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-18"
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.101626+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 12 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 8
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:55.037235+05:30",
+      "readable_time": "2026-11-18 21:56:55 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Today's analysis (2026-11-11) & MongoDB sync are already COMPLETED. Auto-closing application for today.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-11",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-18T21:56:47.624149+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Strategy model already trained up to 2026-11-18 today (2026-11-18). Training skipped.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:56:47.557016+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global models already trained up to 2026-11-18 today (2026-11-18). Training skipped.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:56:47.476256+05:30",
+      "readable_time": "2026-11-18 21:56:47 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 74 features in 57.0s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:55:50.518326+05:30",
+      "readable_time": "2026-11-18 21:55:50 India Standard Time",
+      "event": "GLOBAL_MODELS_TRAINING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:55:50.465856+05:30",
+      "readable_time": "2026-11-18 21:55:50 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Strategy model tuned with MAE: 1.26 R (115 features, 7,198 historical train setups, 1,510 1Y test setups [2025-10-29 to 2026-10-29] in 58.0s).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:52.406426+05:30",
+      "readable_time": "2026-11-18 21:54:52 India Standard Time",
+      "event": "STRATEGY_MODEL_TRAINING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting Strategy Model training pipeline...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:23.971519+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "event": "UNIT_TEST_TASK",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Unit test executed successfully.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:23.898384+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "event": "TEST_EVENT",
+      "status": "Everything fine",
+      "message": "Event logged cleanly.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:23.674792+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "event": "GLOBAL_INFERENCE",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 5.3s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:23.647798+05:30",
+      "readable_time": "2026-11-18 21:54:23 India Standard Time",
+      "event": "GLOBAL_INFERENCE_COMPLETED",
+      "status": "Everything fine",
+      "message": "Global Regime evaluated: Directional Accuracy 46.8%, Win Rate 50.2%, Overall P&L +229.0% (1600/1753 Long, 153 Cash) in 5.3s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:18.409229+05:30",
+      "readable_time": "2026-11-18 21:54:18 India Standard Time",
+      "event": "GLOBAL_INFERENCE",
+      "status": "Everything fine",
+      "message": "[RUNNING] Evaluating Global Regime Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:18.365963+05:30",
+      "readable_time": "2026-11-18 21:54:18 India Standard Time",
+      "event": "STRATEGY_INFERENCE",
+      "status": "Everything fine",
+      "message": "[COMPLETED] 50 MA Strategy evaluated: Win Rate 32.8%, Overall P&L +69.7%, Net R -3.0R (174/1510 taken, 13.8% recall) in 0.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:18.344964+05:30",
+      "readable_time": "2026-11-18 21:54:18 India Standard Time",
+      "event": "STRATEGY_INFERENCE_COMPLETED",
+      "status": "Everything fine",
+      "message": "50 MA Strategy evaluated: Win Rate 32.8%, Overall P&L +69.7%, Net R -3.0R (174/1510 taken, 13.8% recall) in 0.5s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:54:17.853564+05:30",
+      "readable_time": "2026-11-18 21:54:17 India Standard Time",
+      "event": "STRATEGY_INFERENCE",
+      "status": "Everything fine",
+      "message": "[RUNNING] Evaluating Strategy Models on historical out-of-sample test splits...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:52:09.201993+05:30",
+      "readable_time": "2026-11-18 21:52:09 India Standard Time",
+      "event": "DATA_CLEANING",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Cleaned 252,589 global rows and 8,708 verified 50MA trades (Win Rate: 35.3%, Success: 3072, Loss: 5145, Neutral: 473) across 207 stocks in 134.4s.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:49:54.842768+05:30",
+      "readable_time": "2026-11-18 21:49:54 India Standard Time",
+      "event": "DATA_CLEANING",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting data consolidation, 50MA forward trajectory extraction, and cleaning for 207 stocks up to 2026-11-18...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T21:38:50.138892+05:30",
+      "readable_time": "2026-11-18 21:38:50 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T16:02:42.385553+05:30",
+      "readable_time": "2026-11-18 16:02:42 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T16:02:38.377822+05:30",
+      "readable_time": "2026-11-18 16:02:38 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-18",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-18T16:02:38.362823+05:30",
+      "readable_time": "2026-11-18 16:02:38 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-18) in 135.0s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-18",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 134.97
+      }
+    },
+    {
+      "timestamp": "2026-11-18T16:02:13.352368+05:30",
+      "readable_time": "2026-11-18 16:02:13 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-18.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T16:02:13.308511+05:30",
+      "readable_time": "2026-11-18 16:02:13 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-18.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T16:00:21.374545+05:30",
+      "readable_time": "2026-11-18 16:00:21 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-18 to 2026-11-18...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T14:21:17.051364+05:30",
+      "readable_time": "2026-11-18 14:21:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T14:20:20.955794+05:30",
+      "readable_time": "2026-11-18 14:20:20 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T09:40:30.670314+05:30",
+      "readable_time": "2026-11-18 09:40:30 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-18T09:40:05.135987+05:30",
+      "readable_time": "2026-11-18 09:40:05 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T16:03:31.877266+05:30",
+      "readable_time": "2026-11-17 16:03:31 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T16:03:27.870414+05:30",
+      "readable_time": "2026-11-17 16:03:27 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-17",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-17T16:03:27.858402+05:30",
+      "readable_time": "2026-11-17 16:03:27 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-17) in 194.0s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-17",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 193.96
+      }
+    },
+    {
+      "timestamp": "2026-11-17T16:03:01.973141+05:30",
+      "readable_time": "2026-11-17 16:03:01 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-17.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T16:03:01.940103+05:30",
+      "readable_time": "2026-11-17 16:03:01 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-17.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T16:00:11.695505+05:30",
+      "readable_time": "2026-11-17 16:00:11 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-17 to 2026-11-17...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T15:43:10.634714+05:30",
+      "readable_time": "2026-11-17 15:43:10 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T15:42:47.419629+05:30",
+      "readable_time": "2026-11-17 15:42:47 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T10:26:25.865574+05:30",
+      "readable_time": "2026-11-17 10:26:25 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-17T10:26:03.122024+05:30",
+      "readable_time": "2026-11-17 10:26:03 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T16:03:32.646639+05:30",
+      "readable_time": "2026-11-16 16:03:32 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T16:03:28.640412+05:30",
+      "readable_time": "2026-11-16 16:03:28 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-16",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-16T16:03:28.626888+05:30",
+      "readable_time": "2026-11-16 16:03:28 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-16) in 163.9s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-16",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 163.89
+      }
+    },
+    {
+      "timestamp": "2026-11-16T16:03:04.502592+05:30",
+      "readable_time": "2026-11-16 16:03:04 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 414 new market bars across 207 stocks up to 2026-11-16.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T16:03:04.491635+05:30",
+      "readable_time": "2026-11-16 16:03:04 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 414 new market bars across 207 stocks up to 2026-11-16.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T16:00:42.501348+05:30",
+      "readable_time": "2026-11-16 16:00:42 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-13 to 2026-11-16...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T15:17:40.232709+05:30",
+      "readable_time": "2026-11-16 15:17:40 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T15:17:17.328030+05:30",
+      "readable_time": "2026-11-16 15:17:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T10:12:58.731460+05:30",
+      "readable_time": "2026-11-16 10:12:58 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-16T10:12:53.910111+05:30",
+      "readable_time": "2026-11-16 10:12:53 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
       "timestamp": "2026-11-15T17:35:50.803788+05:30",
       "readable_time": "2026-11-15 17:35:50 India Standard Time",
       "event": "APP_STARTED",
@@ -2792,767 +4466,7 @@
       "status": "Everything fine",
       "message": "[RUNNING] Evaluating Strategy Models on historical out-of-sample test splits...",
       "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:45:15.253252+05:30",
-      "readable_time": "2026-11-01 23:45:15 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models tuned (Gain MAE: 15.9570, Drop MAE: 10.1205) with 74 features in 30.1s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:44:45.202279+05:30",
-      "readable_time": "2026-11-01 23:44:45 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:44:45.126422+05:30",
-      "readable_time": "2026-11-01 23:44:45 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model tuned with MAE: 0.89 R (95 features, 5,273 setups in 60.6s).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:43:44.570826+05:30",
-      "readable_time": "2026-11-01 23:43:44 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:43:37.336900+05:30",
-      "readable_time": "2026-11-01 23:43:37 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T22:22:39.032071+05:30",
-      "readable_time": "2026-11-01 22:22:39 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T22:04:21.771801+05:30",
-      "readable_time": "2026-11-01 22:04:21 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-01). Dataset is up-to-date.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T22:04:21.706530+05:30",
-      "readable_time": "2026-11-01 22:04:21 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T22:04:12.735482+05:30",
-      "readable_time": "2026-11-01 22:04:12 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:50:00.112537+05:30",
-      "readable_time": "2026-11-01 21:50:00 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended for latest market session (2026-11-01). Current as of today (2026-11-01).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:50:00.079006+05:30",
-      "readable_time": "2026-11-01 21:50:00 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.434657+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.389008+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.342013+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.297132+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.198536+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-10-30 for all 207 constituents today (2026-11-01). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.176805+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "UNIT_TEST_TASK",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Unit test executed successfully.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:49:22.123641+05:30",
-      "readable_time": "2026-11-01 21:49:22 India Standard Time",
-      "event": "TEST_EVENT",
-      "status": "Everything fine",
-      "message": "Event logged cleanly.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:44:08.910689+05:30",
-      "readable_time": "2026-11-01 21:44:08 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-01). Dataset is up-to-date.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:43:49.335571+05:30",
-      "readable_time": "2026-11-01 21:43:49 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data verified and synchronized up to 2026-11-01 across all 207 constituents.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:43:49.299303+05:30",
-      "readable_time": "2026-11-01 21:43:49 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Market data verified and synchronized up to 2026-11-01 across all 207 constituents.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:42:10.778977+05:30",
-      "readable_time": "2026-11-01 21:42:10 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:28:52.015366+05:30",
-      "readable_time": "2026-11-01 21:28:52 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended for latest market session (2026-10-30). Current as of today (2026-11-01).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:28:51.967536+05:30",
-      "readable_time": "2026-11-01 21:28:51 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T21:28:45.280754+05:30",
-      "readable_time": "2026-11-01 21:28:45 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:39:37.528499+05:30",
-      "readable_time": "2026-11-01 20:39:37 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:39:37.467334+05:30",
-      "readable_time": "2026-11-01 20:39:37 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:39:14.615138+05:30",
-      "readable_time": "2026-11-01 20:39:14 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:38:59.585593+05:30",
-      "readable_time": "2026-11-01 20:38:59 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:38:29.702823+05:30",
-      "readable_time": "2026-11-01 20:38:29 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.335137+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.285085+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.239789+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.189235+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.077948+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-10-30 for all 207 constituents today (2026-11-01). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:52.058886+05:30",
-      "readable_time": "2026-11-01 20:36:52 India Standard Time",
-      "event": "UNIT_TEST_TASK",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Unit test executed successfully.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:51.998823+05:30",
-      "readable_time": "2026-11-01 20:36:51 India Standard Time",
-      "event": "TEST_EVENT",
-      "status": "Everything fine",
-      "message": "Event logged cleanly.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:40.987968+05:30",
-      "readable_time": "2026-11-01 20:36:40 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:40.936569+05:30",
-      "readable_time": "2026-11-01 20:36:40 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:40.888704+05:30",
-      "readable_time": "2026-11-01 20:36:40 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:36:40.835905+05:30",
-      "readable_time": "2026-11-01 20:36:40 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:29:08.023415+05:30",
-      "readable_time": "2026-11-01 20:29:08 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:28:40.239715+05:30",
-      "readable_time": "2026-11-01 20:28:40 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model already trained up to 2026-10-30 today (2026-11-01). Training skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:22:12.244247+05:30",
-      "readable_time": "2026-11-01 20:22:12 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-10-30 for all 207 constituents today (2026-11-01). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:22:12.222335+05:30",
-      "readable_time": "2026-11-01 20:22:12 India Standard Time",
-      "event": "UNIT_TEST_TASK",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Unit test executed successfully.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:22:12.163963+05:30",
-      "readable_time": "2026-11-01 20:22:12 India Standard Time",
-      "event": "TEST_EVENT",
-      "status": "Everything fine",
-      "message": "Event logged cleanly.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:16:04.382684+05:30",
-      "readable_time": "2026-11-01 20:16:04 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Cleaned & combined 252,382 rows across 207 stocks with 133 features in 52.0s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:15:12.420855+05:30",
-      "readable_time": "2026-11-01 20:15:12 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting data consolidation and cleaning for 207 stocks up to 2026-10-30...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:15:01.327205+05:30",
-      "readable_time": "2026-11-01 20:15:01 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-10-30 for all 207 constituents today (2026-11-01). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:09:45.002066+05:30",
-      "readable_time": "2026-11-01 20:09:45 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Features already computed up to 2026-11-01 for all 207 stocks. Generation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:09:36.127337+05:30",
-      "readable_time": "2026-11-01 20:09:36 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended for latest market session (2026-10-30). Current as of today (2026-11-01).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:08:58.156151+05:30",
-      "readable_time": "2026-11-01 20:08:58 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-01). Dataset current as of 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:08:36.675856+05:30",
-      "readable_time": "2026-11-01 20:08:36 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] All 207 stocks already up-to-date with latest market session (2026-10-30).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:08:36.639821+05:30",
-      "readable_time": "2026-11-01 20:08:36 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "All 207 stocks already up-to-date with latest market session (2026-10-30).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T20:07:07.968581+05:30",
-      "readable_time": "2026-11-01 20:07:07 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:54:31.513641+05:30",
-      "readable_time": "2026-11-01 19:54:31 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] All 207 stocks already up-to-date with latest market session (2026-10-30).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:54:31.463728+05:30",
-      "readable_time": "2026-11-01 19:54:31 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "All 207 stocks already up-to-date with latest market session (2026-10-30).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:52:54.716721+05:30",
-      "readable_time": "2026-11-01 19:52:54 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:52:54.679931+05:30",
-      "readable_time": "2026-11-01 19:52:54 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:52:04.558368+05:30",
-      "readable_time": "2026-11-01 19:52:04 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Successfully appended 1656 new market bars across 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:52:04.498352+05:30",
-      "readable_time": "2026-11-01 19:52:04 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Successfully appended 1656 new market bars across 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:50:34.923767+05:30",
-      "readable_time": "2026-11-01 19:50:34 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-21 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:50:34.883083+05:30",
-      "readable_time": "2026-11-01 19:50:34 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:50:14.570044+05:30",
-      "readable_time": "2026-11-01 19:50:14 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:45:26.147173+05:30",
-      "readable_time": "2026-11-01 19:45:26 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Successfully appended 1656 new market bars across 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:45:26.117769+05:30",
-      "readable_time": "2026-11-01 19:45:26 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Successfully appended 1656 new market bars across 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:43:52.320604+05:30",
-      "readable_time": "2026-11-01 19:43:52 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-21 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:33:24.643887+05:30",
-      "readable_time": "2026-11-01 19:33:24 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Completed. Synced 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:33:24.610459+05:30",
-      "readable_time": "2026-11-01 19:33:24 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Downloaded and appended market data for 207 stocks up to 2026-10-30 in 93.3s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:31:51.297343+05:30",
-      "readable_time": "2026-11-01 19:31:51 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:31:51.258512+05:30",
-      "readable_time": "2026-11-01 19:31:51 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:31:43.968575+05:30",
-      "readable_time": "2026-11-01 19:31:43 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:25:30.361300+05:30",
-      "readable_time": "2026-11-01 19:25:30 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Completed. Synced 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:25:30.335003+05:30",
-      "readable_time": "2026-11-01 19:25:30 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Downloaded and appended market data for 207 stocks up to 2026-10-30 in 90.2s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:24:00.215246+05:30",
-      "readable_time": "2026-11-01 19:24:00 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-07 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:24:00.174131+05:30",
-      "readable_time": "2026-11-01 19:24:00 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:23:53.697064+05:30",
-      "readable_time": "2026-11-01 19:23:53 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:04:51.416760+05:30",
-      "readable_time": "2026-11-01 19:04:51 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Completed. Synced 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:04:51.384982+05:30",
-      "readable_time": "2026-11-01 19:04:51 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Downloaded and appended market data for 207 stocks up to 2026-10-30 in 106.6s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:03:04.826606+05:30",
-      "readable_time": "2026-11-01 19:03:04 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:03:04.795367+05:30",
-      "readable_time": "2026-11-01 19:03:04 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:02:56.080044+05:30",
-      "readable_time": "2026-11-01 19:02:56 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T19:00:02.635032+05:30",
-      "readable_time": "2026-11-01 19:00:02 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:54:31.085250+05:30",
-      "readable_time": "2026-11-01 18:54:31 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_ERROR",
-      "status": "Error",
-      "message": "Pipeline crashed: cannot access local variable 'msg' where it is not associated with a value",
-      "error": "cannot access local variable 'msg' where it is not associated with a value"
-    },
-    {
-      "timestamp": "2026-11-01T18:54:31.069504+05:30",
-      "readable_time": "2026-11-01 18:54:31 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:54:31.041873+05:30",
-      "readable_time": "2026-11-01 18:54:31 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:54:16.249356+05:30",
-      "readable_time": "2026-11-01 18:54:16 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:36:09.293921+05:30",
-      "readable_time": "2026-11-01 18:36:09 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Completed. Synced 207 stocks up to 2026-10-30.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:36:09.277167+05:30",
-      "readable_time": "2026-11-01 18:36:09 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Downloaded and appended market data for 207 stocks up to 2026-10-30 in 97.2s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:34:32.064662+05:30",
-      "readable_time": "2026-11-01 18:34:32 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:30:16.639301+05:30",
-      "readable_time": "2026-11-01 18:30:16 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_ERROR",
-      "status": "Error",
-      "message": "Pipeline crashed: cannot access local variable 'msg' where it is not associated with a value",
-      "error": "cannot access local variable 'msg' where it is not associated with a value"
-    },
-    {
-      "timestamp": "2026-11-01T18:30:16.613216+05:30",
-      "readable_time": "2026-11-01 18:30:16 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-10-31 to 2026-11-01...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:30:16.605721+05:30",
-      "readable_time": "2026-11-01 18:30:16 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:29:53.879040+05:30",
-      "readable_time": "2026-11-01 18:29:53 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T18:22:09.290611+05:30",
-      "readable_time": "2026-11-01 18:22:09 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://127.0.0.1:5000",
-      "error": null
     }
   ],
-  "last_event_time": "2026-11-15T17:35:50.803788+05:30"
+  "last_event_time": "2026-11-29T10:51:38.753408+05:30"
 }
