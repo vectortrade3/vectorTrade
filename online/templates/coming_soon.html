@@ -4,29 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home — {{ app_name }}</title>
-    <!-- Tailwind CSS (Restrained Dark Palette) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    colors: {
-                        apple: {
-                            canvas: '#000000',
-                            card: 'rgba(28, 28, 30, 0.55)',
-                            border: 'rgba(255, 255, 255, 0.08)',
-                            blue: '#0A84FF',
-                            green: '#30D158',
-                            amber: '#FF9F0A',
-                            subtext: '#8E8E93'
-                        }
-                    },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -34,70 +24,72 @@
     </script>
     <style>
         body {
-            background-color: #000000;
-            color: #F5F5F7;
-            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            background-color: #0A0D14;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
         }
-        .apple-spring {
-            transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
+        .font-mono { font-variant-numeric: tabular-nums; }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
         }
-        .hairline-border {
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        .vt-card:hover {
+            background-color: #161D2A;
+            border-color: rgba(255, 255, 255, 0.14);
         }
-        .hairline-bottom {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 8px;
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/30 selection:text-blue-200">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-black/75 hairline-bottom">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Brand & Navigation -->
-            <div class="flex items-center space-x-8">
-                <div class="flex items-center space-x-3">
-                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-                        <i data-lucide="crosshair" class="w-5 h-5"></i>
+    <!-- Standardized 56px Top Navigation Header -->
+    <header class="sticky top-0 z-40 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4 flex-nowrap">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i>
                     </div>
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-base font-semibold tracking-tight text-white">VectorTrade</span>
-                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Online</span>
-                        </div>
-                    </div>
-                </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9] whitespace-nowrap">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08] whitespace-nowrap">CLOUD</span>
+                </a>
 
-                <!-- Main Nav Tabs -->
-                <nav class="hidden md:flex items-center space-x-1">
-                    <a href="/" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-white hairline-border apple-spring">
+                <nav class="hidden md:flex items-center space-x-1 flex-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.12] whitespace-nowrap">
                         Home
                     </a>
-                    <a href="/orders" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            {{ armed_orders_count or 0 }}
-                        </span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ armed_orders_count or 0 }}</span>
                     </a>
-                    <a href="/plan" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Execution Plan</span>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        Execution Plan
                     </a>
-                    <a href="/megabull" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>MegaBull</span>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        MegaBull
+                    </a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
+                        <span>Strategies</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">3</span>
                     </a>
                 </nav>
             </div>
 
-            <!-- User Session -->
-            <div class="flex items-center space-x-3">
-                <div class="px-2.5 py-1 rounded-lg hairline-border bg-white/[0.04] text-xs font-mono text-neutral-200 flex items-center space-x-1.5">
-                    <i data-lucide="user" class="w-3.5 h-3.5 text-blue-400"></i>
+            <div class="flex items-center space-x-2.5 shrink-0">
+                <div class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#94A3B8] flex items-center space-x-1.5 whitespace-nowrap">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-[#38BDF8]"></i>
                     <span>{{ user or 'root' }}</span>
                 </div>
-                <a href="/logout" title="Sign Out" class="apple-spring px-2.5 py-1 rounded-lg text-xs font-medium hairline-border bg-white/[0.04] hover:bg-rose-500/15 text-neutral-400 hover:text-rose-400 hover:border-rose-500/30 flex items-center space-x-1">
+                <a href="/logout" title="Sign Out" class="px-2.5 py-1 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-[#EF4444] transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Sign Out</span>
                 </a>
@@ -105,106 +97,106 @@
         </div>
     </header>
 
-    <!-- Main Content: Clean Coming Soon Hub -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center text-center space-y-10">
-        
-        <!-- Status Pill -->
-        <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full text-xs font-mono hairline-border bg-white/[0.03] text-neutral-300">
-            <span class="h-2 w-2 rounded-full bg-blue-400 animate-pulse"></span>
-            <span>Platform Overview & Executive Gateway • Coming Soon</span>
+    <!-- Main Left-Aligned Executive Gateway -->
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-6 py-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+            <div class="space-y-1">
+                <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">Executive Gateway</h1>
+                <p class="text-sm text-[#94A3B8]">Live order staging, risk governance, and MegaBull portfolio operations.</p>
+            </div>
+            <a href="/orders" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] border border-[#3B82F6] text-white text-xs font-semibold transition-colors duration-150 inline-flex items-center space-x-2 whitespace-nowrap self-start">
+                <span>Open Orders Board</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
         </div>
 
-        <!-- Hero Headline -->
-        <div class="space-y-4 max-w-2xl">
-            <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-                VectorTrade Quantum
-            </h1>
-            <p class="text-sm sm:text-base text-apple-subtext leading-relaxed">
-                Autonomous Algorithmic Trading & Analytics Engine. The primary overview experience is currently being finalized. Please select one of the active execution services below:
-            </p>
-        </div>
+        <!-- 4 Executive Summary KPIs -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="vt-card p-4 space-y-1">
+                <span class="text-xs font-medium text-[#94A3B8] block">Active Trading Capital</span>
+                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">₹1,00,000.00</div>
+                <span class="text-xs text-[#64748B]">1% max risk cap (₹1,000/trade)</span>
+            </div>
+            <div class="vt-card p-4 space-y-1">
+                <span class="text-xs font-medium text-[#94A3B8] block">Armed Setups Queue</span>
+                <div class="text-xl font-semibold font-mono text-[#10B981]">{{ armed_orders_count or 0 }} Setups</div>
+                <span class="text-xs text-[#64748B]">Synced from offline scanner</span>
+            </div>
+            <div class="vt-card p-4 space-y-1">
+                <span class="text-xs font-medium text-[#94A3B8] block">MegaBull Execution Engine</span>
+                <div class="text-xl font-semibold font-mono text-[#38BDF8]">Connected</div>
+                <span class="text-xs text-[#64748B]">Idempotent state locks active</span>
+            </div>
+            <div class="vt-card p-4 space-y-1">
+                <span class="text-xs font-medium text-[#94A3B8] block">Active Strategy Engines</span>
+                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">3 Configured</div>
+                <span class="text-xs text-[#64748B]">50 MA, Global Regime, Pair Stat-Arb</span>
+            </div>
+        </section>
 
-        <!-- 3 Gateway Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl text-left">
-            
-            <!-- Gateway 1: Orders Board -->
-            <a href="/orders" class="group rounded-3xl hairline-border bg-white/[0.03] hover:bg-white/[0.06] p-7 backdrop-blur-2xl apple-spring hover:border-white/25 flex flex-col justify-between space-y-6 shadow-2xl">
-                <div class="space-y-3">
-                    <div class="h-12 w-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
-                        <i data-lucide="list-ordered" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-white tracking-tight flex items-center space-x-2">
-                            <span>MongoDB Orders</span>
-                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-apple-subtext group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 apple-spring"></i>
-                        </h2>
-                        <p class="text-xs text-apple-subtext mt-1.5 leading-relaxed">
-                            Live trade setups synced from daily offline scanner. Monitor armed entry triggers, strict 1:2.00 R:R price geometries, and AI model predictions.
-                        </p>
-                    </div>
+        <!-- 4 Clean Navigation Gateway Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="/orders" class="vt-card p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Orders &amp; Staging</h2>
+                    <p class="text-xs text-[#94A3B8] leading-relaxed">
+                        Review confirmed next-day setups, inspect all scanned triggers, and manage the 17-column trade ledger.
+                    </p>
                 </div>
-                <div class="flex items-center justify-between text-xs font-mono text-apple-subtext pt-3 border-t border-white/[0.06]">
-                    <span>Status: <strong class="text-emerald-400">Live</strong></span>
-                    <span class="text-white font-semibold">Inspect Orders →</span>
+                <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
+                    <span class="text-[#10B981]">{{ armed_orders_count or 0 }} Armed</span>
+                    <span class="text-[#2563EB] font-sans font-semibold">Inspect Orders &rarr;</span>
                 </div>
             </a>
 
-            <!-- Gateway 2: Tomorrow's AI Execution Plan -->
-            <a href="/plan" class="group rounded-3xl hairline-border bg-white/[0.03] hover:bg-white/[0.06] p-7 backdrop-blur-2xl apple-spring hover:border-amber-500/30 flex flex-col justify-between space-y-6 shadow-2xl border-amber-500/10">
-                <div class="space-y-3">
-                    <div class="h-12 w-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30">
-                        <i data-lucide="target" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-white tracking-tight flex items-center space-x-2">
-                            <span>Execution Plan</span>
-                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-apple-subtext group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 apple-spring"></i>
-                        </h2>
-                        <p class="text-xs text-apple-subtext mt-1.5 leading-relaxed">
-                            Best trades ranked on top by AI expectancy. Sized to your strict 1% risk rule and budgeted within your active trading capital for tomorrow morning (09:15 AM).
-                        </p>
-                    </div>
+            <a href="/plan" class="vt-card p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Execution Plan</h2>
+                    <p class="text-xs text-[#94A3B8] leading-relaxed">
+                        Adjust your ₹1,00,000 capital budget and customize the 6-stage prioritization filter workflow.
+                    </p>
                 </div>
-                <div class="flex items-center justify-between text-xs font-mono text-apple-subtext pt-3 border-t border-white/[0.06]">
-                    <span>Status: <strong class="text-amber-400">Tomorrow</strong></span>
-                    <span class="text-white font-semibold">Review Plan →</span>
+                <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
+                    <span class="text-[#F59E0B]">09:15 AM Plan</span>
+                    <span class="text-[#2563EB] font-sans font-semibold">Configure Plan &rarr;</span>
                 </div>
             </a>
 
-            <!-- Gateway 3: MegaBull Account -->
-            <a href="/megabull" class="group rounded-3xl hairline-border bg-white/[0.03] hover:bg-white/[0.06] p-7 backdrop-blur-2xl apple-spring hover:border-white/25 flex flex-col justify-between space-y-6 shadow-2xl">
-                <div class="space-y-3">
-                    <div class="h-12 w-12 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center border border-blue-500/30">
-                        <i data-lucide="wallet" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-white tracking-tight flex items-center space-x-2">
-                            <span>MegaBull Account</span>
-                            <i data-lucide="arrow-up-right" class="w-4 h-4 text-apple-subtext group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 apple-spring"></i>
-                        </h2>
-                        <p class="text-xs text-apple-subtext mt-1.5 leading-relaxed">
-                            Live broker portfolio integration. Real-time virtual capital balance, margin utilization, live LTP enriched equity holdings, and open positions.
-                        </p>
-                    </div>
+            <a href="/megabull" class="vt-card p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">MegaBull Portfolio</h2>
+                    <p class="text-xs text-[#94A3B8] leading-relaxed">
+                        Monitor live open holdings, intraday P&amp;L, synthetic SL/Target state, and broker transaction ledger.
+                    </p>
                 </div>
-                <div class="flex items-center justify-between text-xs font-mono text-apple-subtext pt-3 border-t border-white/[0.06]">
-                    <span>Status: <strong class="text-blue-400">Connected</strong></span>
-                    <span class="text-white font-semibold">View Account →</span>
+                <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
+                    <span class="text-[#38BDF8]">Live Sync</span>
+                    <span class="text-[#2563EB] font-sans font-semibold">Open Portfolio &rarr;</span>
                 </div>
             </a>
-        </div>
+
+            <a href="/strategies" class="vt-card p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Strategies &amp; Pairs</h2>
+                    <p class="text-xs text-[#94A3B8] leading-relaxed">
+                        Inspect 50 MA Setup rules, Global Regime classification, and 156 intra-sector pair Z-score diagnostics.
+                    </p>
+                </div>
+                <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
+                    <span class="text-[#94A3B8]">3 Strategies</span>
+                    <span class="text-[#2563EB] font-sans font-semibold">View Diagnostics &rarr;</span>
+                </div>
+            </a>
+        </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="hairline-bottom border-t border-white/[0.08] py-6 text-center text-xs text-apple-subtext font-mono">
-        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>VectorTrade Online Cloud Terminal • Strict 1:2.00 Risk:Reward Geometry</span>
-            <span>Session: <strong class="text-neutral-300">{{ user or 'root' }}</strong></span>
+    <footer class="border-t border-white/[0.07] py-4 text-xs text-[#64748B] font-mono">
+        <div class="max-w-[1400px] mx-auto px-6 flex items-center justify-between">
+            <span>VectorTrade Execution Engine &bull; Strict 1:2.00 R:R Governance</span>
+            <span>Session: {{ user or 'root' }}</span>
         </div>
     </footer>
 
-    <script>
-        lucide.createIcons();
-    </script>
+    <script>lucide.createIcons();</script>
 </body>
 </html>

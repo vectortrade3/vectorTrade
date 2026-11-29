@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MegaBull Full Report &amp; Audit Ledger — {{ app_name }}</title>
     <!-- Tailwind CSS (Restrained Dark Palette) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -29,8 +32,8 @@
                         }
                     },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -53,85 +56,115 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
+
+    <style>
+        /* VT Master Dark Override */
+        body {
+            background-color: #0A0D14 !important;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono, code, pre {
+            font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
+        }
+        .vt-control:hover {
+            background-color: #222B3D;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .apple-spring, .apple-btn, .tab-btn {
+            transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+            transform: none !important;
+        }
+        .glass-panel {
+            background: #121722 !important;
+            backdrop-filter: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05) !important;
+        }
+        .glass-nav {
+            background: rgba(10, 13, 20, 0.95) !important;
+            backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .hairline-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-bottom { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-top { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/30 selection:text-blue-200">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-black/75 hairline-bottom">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Brand & Main Tabs -->
-            <div class="flex items-center space-x-8">
-                <div class="flex items-center space-x-3">
-                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-                        <i data-lucide="crosshair" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-base font-semibold tracking-tight text-white">VectorTrade</span>
-                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Online</span>
-                        </div>
-                    </div>
-                </div>
+    <!-- Top Navigation Header (56px Single-Line) -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 whitespace-nowrap flex-shrink-0">
+                    <span class="text-base font-bold tracking-tight text-[#F1F5F9]">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-blue-500/15 text-blue-400 border border-blue-500/25">CLOUD</span>
+                </a>
 
-                <!-- Main Nav Tabs -->
-                <nav class="hidden md:flex items-center space-x-1">
-                    <a href="/" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring">
-                        Home
-                    </a>
-                    <a href="/orders" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
+                <nav class="hidden md:flex items-center space-x-1 whitespace-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            {{ armed_orders_count or 0 }}
-                        </span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ armed_orders_count or 0 }}</span>
                     </a>
-                    <a href="/plan" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Execution Plan</span>
-                    </a>
-                    <a href="/megabull" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-white hairline-border apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>MegaBull</span>
-                    </a>
-                    <a href="/strategies" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.11]">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">3</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">3</span>
                     </a>
                 </nav>
             </div>
 
-            <!-- Controls & Session -->
-            <div class="flex items-center space-x-3">
-                <a href="/megabull" class="apple-spring px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.04] hover:bg-white/[0.08] text-neutral-300 hover:text-white hairline-border flex items-center space-x-1.5">
+            <div class="flex items-center space-x-2.5 whitespace-nowrap flex-shrink-0">
+                <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#E2E8F0] flex items-center space-x-1.5">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                     <span>Back to Portfolio</span>
+                </a>
+                <a href="/logout" title="Sign Out" class="px-2.5 py-1 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-rose-400 flex items-center space-x-1">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Sign Out</span>
                 </a>
             </div>
         </div>
     </header>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main class="flex-1 max-w-[1400px] w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <!-- MegaBull Sub-Navigation Header: Active Portfolio vs Full Report -->
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-            <div class="flex items-center space-x-2 bg-white/[0.04] p-1.5 rounded-2xl hairline-border text-xs font-mono">
-                <a href="/megabull" class="px-4 py-2 rounded-xl text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-2">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-neutral-400"></i>
-                    <span>Active Portfolio (Main)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-400 font-mono">{{ summary.incomplete_orders_count or summary.running_orders_count }}</span>
+            <div class="flex items-center space-x-1 bg-[#121722] p-1 rounded-xl border border-white/[0.08] text-xs font-mono">
+                <a href="/megabull" class="px-3.5 py-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-2">
+                    <span>Active Portfolio</span>
+                    <span class="px-1.5 py-0.2 rounded text-[11px] bg-blue-500/15 text-blue-400">{{ summary.incomplete_orders_count or summary.running_orders_count }}</span>
                 </a>
-                <a href="/megabull/report" class="px-4 py-2 rounded-xl text-white bg-white/[0.12] font-bold shadow-md apple-spring flex items-center space-x-2 border border-white/10">
-                    <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Full Report &amp; Transactions (Ledger)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-400 font-mono font-bold">{{ summary.completed_orders_count }} Settled</span>
+                <a href="/megabull/report" class="px-3.5 py-1.5 rounded-lg text-[#F1F5F9] bg-[#19202E] font-semibold border border-white/[0.11] flex items-center space-x-2">
+                    <span>Full Report &amp; Ledger</span>
+                    <span class="px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/15 text-emerald-400 font-semibold">{{ summary.completed_orders_count }} Settled</span>
                 </a>
             </div>
 
-            <div class="flex items-center space-x-3 text-xs font-mono text-apple-subtext">
+            <div class="flex items-center space-x-3 text-xs font-mono text-[#94A3B8]">
                 <span>Total Net P&amp;L: <strong class="{{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }} font-bold">{{ '+' if summary.total_net_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.total_net_pnl) }}</strong></span>
-                <span>•</span>
-                <span>Realized: <strong class="text-emerald-400 font-bold">+₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}</strong></span>
+                <span>·</span>
+                <span>Realized: <strong class="{{ 'text-emerald-400' if summary.net_realized_pnl >= 0 else 'text-rose-400' }} font-bold">{{ '+' if summary.net_realized_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}</strong></span>
             </div>
         </div>
 
@@ -139,7 +172,7 @@
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <!-- KPI 1: How much money we have (Total Money) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Total Money We Have</span>
                     <i data-lucide="landmark" class="w-4 h-4 text-blue-400"></i>
@@ -156,7 +189,7 @@
             </div>
 
             <!-- KPI 2: What is limit (Max Limit that can be put in stocks) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Capital Limit</span>
                     <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
@@ -173,7 +206,7 @@
             </div>
 
             <!-- KPI 3: Combined Net P&L (Including incomplete active trades + realized trades) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Combined Net P&amp;L</span>
                     <i data-lucide="trending-up" class="w-4 h-4 {{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }}"></i>
@@ -190,7 +223,7 @@
             </div>
 
             <!-- KPI 4: Net Realised P&L (Strictly from completed trades) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Net Realised P&amp;L</span>
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -200,46 +233,44 @@
                         {{ '+' if summary.net_realized_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}
                     </span>
                 </div>
-                <p class="mt-2 text-[11px] text-apple-subtext font-mono flex items-center justify-between">
+                <p class="mt-2 text-[11px] text-[#94A3B8] font-mono flex items-center justify-between">
                     <span>Completed Trades Only</span>
-                    <span class="text-emerald-400 font-semibold font-mono">TVSMOTOR Settled</span>
+                    <span class="text-emerald-400 font-semibold font-mono">{{ summary.completed_orders_count or 0 }} Settled</span>
                 </p>
             </div>
         </section>
 
-        <!-- Capital Reconciliation & Audit Clarification -->
-        <section class="rounded-3xl hairline-border bg-gradient-to-r from-emerald-950/20 via-black to-blue-950/20 p-5 backdrop-blur-xl border border-white/10 space-y-3">
+        <!-- Capital Reconciliation & Audit Summary -->
+        <section class="vt-card p-5 space-y-3">
             <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                <div class="flex items-center space-x-2.5">
+                <div class="flex items-center space-x-2">
                     <i data-lucide="scale" class="w-4 h-4 text-emerald-400"></i>
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Financial Audit &amp; Balance Reconciliation Breakdown</h3>
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Balance Reconciliation Summary</h2>
                 </div>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    Audit Certified
-                </span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Broker Synced</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-                <div class="p-3.5 rounded-2xl hairline-border bg-white/[0.02] space-y-1">
-                    <span class="text-apple-subtext block text-[10px] uppercase">Base Paper Capital Grant</span>
-                    <div class="text-base font-bold text-white">₹5,00,000.00</div>
-                    <p class="text-[11px] text-apple-subtext">Initial capital grant allocated at MegaBull broker account opening.</p>
+                <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
+                    <span class="text-[#94A3B8] block text-[11px]">Active Capital Baseline</span>
+                    <div class="text-base font-bold text-[#F1F5F9]">₹{{ "{:,.2f}".format(max_limit_in_stocks or 100000.00) }}</div>
+                    <p class="text-[11px] text-[#94A3B8]">Configured active risk capital limit (default ₹1,00,000.00).</p>
                 </div>
-                <div class="p-3.5 rounded-2xl hairline-border bg-white/[0.02] space-y-1">
-                    <span class="text-apple-subtext block text-[10px] uppercase">Net Realized Trade Settlements</span>
-                    <div class="text-base font-bold text-emerald-400">+₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}</div>
-                    <p class="text-[11px] text-apple-subtext">Gross gain +₹1,987.50 minus ₹40 brokerage and ₹147.48 taxes (TVSMOTOR).</p>
+                <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
+                    <span class="text-[#94A3B8] block text-[11px]">Net Realized Trade Settlements</span>
+                    <div class="text-base font-bold {{ 'text-emerald-400' if (summary.net_realized_pnl or 0) >= 0 else 'text-rose-400' }}">{{ '+' if (summary.net_realized_pnl or 0) >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl or 0.00) }}</div>
+                    <p class="text-[11px] text-[#94A3B8]">After ₹{{ "{:,.2f}".format(summary.total_charges_paid or 0.00) }} in brokerage &amp; statutory taxes.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl hairline-border bg-white/[0.02] space-y-1">
-                    <span class="text-apple-subtext block text-[10px] uppercase">Current Virtual Balance</span>
-                    <div class="text-base font-bold text-white">₹{{ "{:,.2f}".format(summary.total_capital_had) }}</div>
-                    <p class="text-[11px] text-apple-subtext">Reconciles 100% with MegaBull `/api/user/my` virtualMoney ledger.</p>
+                <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
+                    <span class="text-[#94A3B8] block text-[11px]">MegaBull Virtual Money</span>
+                    <div class="text-base font-bold text-[#F1F5F9]">₹{{ "{:,.2f}".format(summary.total_capital_had or 0.00) }}</div>
+                    <p class="text-[11px] text-[#94A3B8]">Reconciles with live MegaBull `/api/user/my` ledger.</p>
                 </div>
             </div>
         </section>
 
         <!-- Completed Trades Ledger Table -->
-        <section class="rounded-3xl hairline-border bg-white/[0.02] backdrop-blur-xl overflow-hidden shadow-2xl space-y-0">
+        <section class="rounded-3xl hairline-border bg-white/[0.02]  overflow-hidden shadow-2xl space-y-0">
             <!-- Header Toolbar -->
             <div class="px-6 py-4 hairline-bottom flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-center space-x-3">
@@ -387,7 +418,7 @@
         </section>
 
         <!-- Account Transactions & Ledger History Table -->
-        <section class="rounded-3xl hairline-border bg-white/[0.02] backdrop-blur-xl overflow-hidden shadow-2xl space-y-0">
+        <section class="rounded-3xl hairline-border bg-white/[0.02]  overflow-hidden shadow-2xl space-y-0">
             <!-- Header Toolbar -->
             <div class="px-6 py-4 hairline-bottom flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-center space-x-3">
@@ -490,7 +521,7 @@
         </section>
 
         <!-- Statutory Regulatory Charges Breakdown Grid -->
-        <section class="rounded-3xl hairline-border bg-gradient-to-r from-neutral-900/40 via-black to-neutral-900/40 p-6 backdrop-blur-xl border border-white/10 space-y-4">
+        <section class="rounded-3xl hairline-border from-neutral-900/40 via-black to-neutral-900/40 p-6  border border-white/10 space-y-4">
             <div class="flex items-center space-x-2.5 border-b border-white/[0.06] pb-3">
                 <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i>
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Indian Market Statutory Taxes &amp; Regulatory Charges Structure</h3>

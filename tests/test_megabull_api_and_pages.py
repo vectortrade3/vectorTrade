@@ -47,10 +47,10 @@ class TestMegaBullAPIAndPages(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("text/html", resp.headers["content-type"])
         html = resp.text
-        self.assertIn("VectorTrade Quantum", html)
-        self.assertIn("Coming Soon", html)
-        self.assertIn("MongoDB Orders", html)
-        self.assertIn("MegaBull Account", html)
+        self.assertIn("VectorTrade", html)
+        self.assertIn("Execution Engine", html)
+        self.assertIn("Orders &amp; Staging", html)
+        self.assertIn("MegaBull Portfolio", html)
         self.assertIn("/orders", html)
         self.assertIn("/megabull", html)
 

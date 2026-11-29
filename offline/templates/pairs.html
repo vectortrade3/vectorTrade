@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VectorTrade — Intra-Sector Trading Pairs</title>
     <!-- Tailwind CSS -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -32,8 +35,8 @@
                         }
                     },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -67,21 +70,70 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
+
+    <style>
+        /* VT Master Dark Override */
+        body {
+            background-color: #0A0D14 !important;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono, code, pre {
+            font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
+        }
+        .vt-control:hover {
+            background-color: #222B3D;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .apple-spring, .apple-btn, .tab-btn {
+            transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+            transform: none !important;
+        }
+        .glass-panel {
+            background: #121722 !important;
+            backdrop-filter: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05) !important;
+        }
+        .glass-nav {
+            background: rgba(10, 13, 20, 0.95) !important;
+            backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .hairline-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-bottom { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-top { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-purple-600/30 selection:text-purple-200">
+<body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/25 selection:text-blue-200">
 
     <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-black/75 hairline-bottom">
+    <header class="sticky top-0 z-40  bg-[#0A0D14]/95 hairline-bottom">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center space-x-8">
                 <div class="flex items-center space-x-3">
-                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
+                    <div class="h-9 w-9 rounded-xl bg-[#2563EB] flex items-center justify-center text-white shadow-lg ">
                         <i data-lucide="git-compare" class="w-5 h-5"></i>
                     </div>
                     <div>
                         <div class="flex items-center space-x-2">
                             <span class="text-base font-semibold tracking-tight text-white">VectorTrade</span>
-                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">Pair Trading</span>
+                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/15">Pair Trading</span>
                         </div>
                     </div>
                 </div>
@@ -96,14 +148,14 @@
                     </a>
                     <a href="/pairs" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-white hairline-border apple-spring flex items-center space-x-1.5">
                         <span>Trading Pairs</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">{{ total_pairs }} Pairs</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">{{ total_pairs }} Pairs</span>
                     </a>
                 </nav>
             </div>
 
             <div class="flex items-center space-x-3">
                 <div class="px-3 py-1 rounded-full text-xs font-mono hairline-border bg-white/[0.04] text-neutral-300 flex items-center space-x-1.5">
-                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 "></span>
                     <span>Intra-Sector Co-Movement</span>
                 </div>
             </div>
@@ -114,10 +166,10 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
         <!-- Strategy Hero Banner -->
-        <div class="relative overflow-hidden rounded-2xl hairline-border bg-gradient-to-r from-purple-950/20 via-neutral-900/40 to-black p-6 sm:p-8">
+        <div class="relative overflow-hidden rounded-2xl hairline-border bg-[#121722] p-6 sm:p-8">
             <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div class="space-y-2 max-w-2xl">
-                    <div class="inline-flex items-center space-x-2 px-2.5 py-1 rounded-md text-[11px] font-mono bg-purple-500/10 text-purple-300 border border-purple-500/20">
+                    <div class="inline-flex items-center space-x-2 px-2.5 py-1 rounded-md text-[11px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/15">
                         <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                         <span>Intra-Sector Statistical Pairs Engine</span>
                     </div>
@@ -133,7 +185,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
                     <div class="px-4 py-3 rounded-xl bg-white/[0.03] hairline-border">
                         <p class="text-[10px] uppercase font-mono tracking-wider text-neutral-500">Formed Pairs</p>
-                        <p class="text-xl font-bold font-mono text-purple-400 mt-0.5">{{ total_pairs }}</p>
+                        <p class="text-xl font-bold font-mono text-blue-400 mt-0.5">{{ total_pairs }}</p>
                     </div>
                     <div class="px-4 py-3 rounded-xl bg-white/[0.03] hairline-border">
                         <p class="text-[10px] uppercase font-mono tracking-wider text-neutral-500">Sectors</p>
@@ -152,16 +204,16 @@
         </div>
 
         <!-- Filter & Search Controls -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-neutral-900/30">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-[#121722]">
             <div class="flex items-center space-x-2 flex-1">
                 <div class="relative flex-1 max-w-md">
                     <i data-lucide="search" class="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="text" id="searchInput" placeholder="Search pairs by ticker e.g. SBIN, NTPC, HINDALCO..." 
-                           class="w-full bg-black/60 hairline-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-purple-500/50"
+                           class="w-full bg-[#07090E] hairline-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-blue-500/50"
                            oninput="filterPairs()">
                 </div>
                 <select id="sectorFilter" onchange="filterPairs()" 
-                        class="bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus:border-purple-500/50">
+                        class="bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus:border-blue-500/50">
                     <option value="ALL">All Sectors ({{ total_pairs }})</option>
                     {% for sec in sectors_represented %}
                     <option value="{{ sec }}">{{ sec }}</option>
@@ -178,7 +230,7 @@
         <!-- Curated Pairs Cards Grid -->
         <div id="pairsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {% for p in pairs %}
-            <div class="pair-card group cursor-pointer p-4 rounded-xl hairline-border bg-white/[0.02] hover:bg-white/[0.05] hover:border-purple-500/40 apple-spring transition duration-200"
+            <div class="pair-card group cursor-pointer p-4 rounded-xl hairline-border bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 apple-spring transition duration-200"
                  data-id="{{ p.id }}"
                  data-sector="{{ p.sector }}"
                  data-ticker-a="{{ p.ticker_a }}"
@@ -187,9 +239,9 @@
                 <div class="flex items-start justify-between">
                     <div>
                         <div class="flex items-center space-x-2">
-                            <span class="text-base font-bold text-white group-hover:text-purple-300 apple-spring">{{ p.ticker_a }}</span>
+                            <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_a }}</span>
                             <span class="text-xs text-neutral-500">&harr;</span>
-                            <span class="text-base font-bold text-white group-hover:text-purple-300 apple-spring">{{ p.ticker_b }}</span>
+                            <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_b }}</span>
                         </div>
                         <p class="text-[11px] text-neutral-400 mt-0.5">{{ p.sector }}</p>
                     </div>
@@ -209,7 +261,7 @@
                     </div>
                     <div>
                         <span class="text-neutral-500 text-[10px] block">1Y Corr</span>
-                        <span class="text-purple-400 font-bold">{{ p.correlation_1y }}</span>
+                        <span class="text-blue-400 font-bold">{{ p.correlation_1y }}</span>
                     </div>
                     <div>
                         <span class="text-neutral-500 text-[10px] block">Hedge Ratio</span>
@@ -233,7 +285,7 @@
                 </div>
 
                 <!-- Footer hint -->
-                <div class="mt-3.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-neutral-400 group-hover:text-purple-400 apple-spring">
+                <div class="mt-3.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-neutral-400 group-hover:text-blue-400 apple-spring">
                     <span>Inspect Normalized Price &amp; Spread Graph</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5 transform group-hover:translate-x-0.5 apple-spring"></i>
                 </div>
@@ -243,14 +295,14 @@
     </main>
 
     <!-- Interactive Pair Detail Popup Modal -->
-    <div id="pairModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-        <div class="relative w-full max-w-4xl bg-neutral-950 hairline-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div id="pairModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80  p-4">
+        <div class="relative w-full max-w-4xl bg-[#121722] hairline-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="p-6 hairline-bottom flex items-start justify-between bg-white/[0.02]">
                 <div>
                     <div class="flex items-center space-x-3">
-                        <div class="h-9 w-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-mono font-bold text-sm border border-purple-500/30">
+                        <div class="h-9 w-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center font-mono font-bold text-sm border border-blue-500/30">
                             <i data-lucide="activity" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -277,7 +329,7 @@
                     </div>
                     <div class="p-3 rounded-xl bg-white/[0.02] hairline-border">
                         <p class="text-[10px] uppercase font-mono text-neutral-500">1-Year Correlation</p>
-                        <p id="modalCorr1y" class="text-sm font-bold font-mono text-purple-400 mt-0.5">0.00</p>
+                        <p id="modalCorr1y" class="text-sm font-bold font-mono text-blue-400 mt-0.5">0.00</p>
                     </div>
                     <div class="p-3 rounded-xl bg-white/[0.02] hairline-border">
                         <p class="text-[10px] uppercase font-mono text-neutral-500">Hedge Ratio &beta;</p>
@@ -297,11 +349,11 @@
                 <div class="p-4 rounded-xl hairline-border bg-white/[0.02] space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-2">
-                            <i data-lucide="trending-up" class="w-4 h-4 text-purple-400"></i>
+                            <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
                             <span class="text-xs font-semibold text-white">Normalized Price Trajectory (Base 100)</span>
                         </div>
                         <div class="flex items-center space-x-3 text-xs font-mono">
-                            <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-purple-500"></span><span id="legendTickerA">Stock A</span></span>
+                            <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-blue-500"></span><span id="legendTickerA">Stock A</span></span>
                             <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-sky-400"></span><span id="legendTickerB">Stock B</span></span>
                         </div>
                     </div>

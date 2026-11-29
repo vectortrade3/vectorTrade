@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MegaBull Account & Portfolio — {{ app_name }}</title>
     <!-- Tailwind CSS (Restrained Dark Palette) -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -29,8 +32,8 @@
                         }
                     },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -53,184 +56,185 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
+
+    <style>
+        /* VT Master Dark Override */
+        body {
+            background-color: #0A0D14 !important;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono, code, pre {
+            font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
+        }
+        .vt-control:hover {
+            background-color: #222B3D;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .apple-spring, .apple-btn, .tab-btn {
+            transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+            transform: none !important;
+        }
+        .glass-panel {
+            background: #121722 !important;
+            backdrop-filter: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05) !important;
+        }
+        .glass-nav {
+            background: rgba(10, 13, 20, 0.95) !important;
+            backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .hairline-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-bottom { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-top { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/30 selection:text-blue-200">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-black/75 hairline-bottom">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Brand & Main Tabs -->
-            <div class="flex items-center space-x-8">
-                <div class="flex items-center space-x-3">
-                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-                        <i data-lucide="crosshair" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-base font-semibold tracking-tight text-white">VectorTrade</span>
-                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">Online</span>
-                        </div>
-                    </div>
-                </div>
+    <!-- Top Navigation Header (56px Single-Line) -->
+    <header class="sticky top-0 z-40 glass-nav border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 whitespace-nowrap flex-shrink-0">
+                    <span class="text-base font-bold tracking-tight text-[#F1F5F9]">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-blue-500/15 text-blue-400 border border-blue-500/25">CLOUD</span>
+                </a>
 
-                <!-- Main Nav Tabs -->
-                <nav class="hidden md:flex items-center space-x-1">
-                    <a href="/" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring">
-                        Home
-                    </a>
-                    <a href="/orders" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
+                <nav class="hidden md:flex items-center space-x-1 whitespace-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            {{ armed_orders_count or 0 }}
-                        </span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ armed_orders_count or 0 }}</span>
                     </a>
-                    <a href="/plan" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Execution Plan</span>
-                    </a>
-                    <a href="/megabull" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-white hairline-border apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>MegaBull</span>
-                    </a>
-                    <a href="/strategies" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.11]">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">3</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">3</span>
                     </a>
                 </nav>
             </div>
 
-            <!-- Controls & Session -->
-            <div class="flex items-center space-x-3">
-                <!-- Broker Connection Badge -->
-                <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-mono hairline-border bg-white/[0.02]">
-                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-neutral-300">MegaBull: <strong class="text-emerald-400">Connected</strong></span>
+            <div class="flex items-center space-x-2.5 whitespace-nowrap flex-shrink-0">
+                <div class="hidden sm:flex items-center space-x-2 px-2.5 py-1 rounded-lg text-xs font-mono bg-[#121722] border border-white/[0.08]">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                    <span class="text-[#94A3B8]">MegaBull <strong class="text-emerald-400">Connected</strong></span>
                 </div>
 
-                <!-- Square Off All Button -->
-                <button onclick="openLiquidateAllModal()" id="btnLiquidateAll" class="apple-spring px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white flex items-center space-x-1.5 shadow-lg shadow-rose-600/20 active:scale-95 border border-rose-500/40" title="Emergency Liquidate All: Square off all holdings at market price">
-                    <i data-lucide="flame" class="w-3.5 h-3.5 text-rose-200"></i>
-                    <span>Square Off All</span>
-                </button>
-
-                <!-- Place Order Button -->
-                <button onclick="openManualOrderModal()" class="apple-spring px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white flex items-center space-x-1.5 shadow-lg shadow-blue-600/20 active:scale-95">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Place Order</span>
-                </button>
-
-                <!-- Sync Brackets Button -->
-                <button id="syncBracketsBtn" onclick="triggerSyncBrackets()" title="Sync Target & Stop Loss Bracket Orders on MegaBull" class="apple-spring px-3 py-1.5 rounded-xl text-xs font-medium hairline-border bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 flex items-center space-x-1.5 active:scale-95">
-                    <i data-lucide="shield-check" id="syncBracketsIcon" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Sync Brackets</span>
-                </button>
-
-                <!-- Refresh Button -->
-                <button id="refreshBtn" onclick="refreshMegaBullData()" class="apple-spring px-3 py-1.5 rounded-xl text-xs font-medium hairline-border bg-white/[0.04] hover:bg-white/[0.08] text-white flex items-center space-x-1.5 active:scale-95">
-                    <i data-lucide="refresh-cw" id="refreshIcon" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Refresh</span>
-                </button>
-
-                <!-- User Session & Logout -->
-                <div class="flex items-center space-x-2 pl-2 border-l border-white/[0.08]">
-                    <div class="px-2.5 py-1 rounded-lg hairline-border bg-white/[0.04] text-xs font-mono text-neutral-200 flex items-center space-x-1.5">
-                        <i data-lucide="user" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>{{ user or 'root' }}</span>
-                    </div>
-                    <a href="/logout" title="Sign Out" class="apple-spring px-2.5 py-1 rounded-lg text-xs font-medium hairline-border bg-white/[0.04] hover:bg-rose-500/15 text-neutral-400 hover:text-rose-400 hover:border-rose-500/30 flex items-center space-x-1">
-                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">Sign Out</span>
-                    </a>
+                <div class="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#121722] border border-white/[0.08] text-xs font-mono text-[#E2E8F0]">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span>{{ user or 'root' }}</span>
                 </div>
+                <a href="/logout" title="Sign Out" class="px-2.5 py-1 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-rose-400 flex items-center space-x-1">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Sign Out</span>
+                </a>
             </div>
         </div>
     </header>
 
     <!-- Persistent Emergency Liquidation Banner (Case 2 - Off-Market Scheduled) -->
-    <div id="liquidationBanner" class="{% if not liquidation_status or not liquidation_status.armed or liquidation_status.status != 'SCHEDULED_FOR_MARKET_OPEN' %}hidden{% endif %} bg-gradient-to-r from-rose-950/90 via-red-950/80 to-rose-950/90 border-b border-rose-500/40 px-4 py-3 backdrop-blur-2xl transition-all duration-300">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+    <div id="liquidationBanner" class="{% if not liquidation_status or not liquidation_status.armed or liquidation_status.status != 'SCHEDULED_FOR_MARKET_OPEN' %}hidden{% endif %} bg-rose-950/90 border-b border-rose-500/40 px-4 py-3">
+        <div class="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div class="flex items-center space-x-3 text-rose-100">
-                <span class="flex h-3 w-3 relative flex-shrink-0">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-                </span>
+                <span class="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 flex-shrink-0"></span>
                 <div class="leading-tight">
-                    <span class="font-bold tracking-wide uppercase text-rose-300">Scheduled Portfolio Liquidation Armed:</span>
-                    <span class="text-rose-100 ml-1">
-                        All portfolio stocks are scheduled to be sold at market open (09:15 IST). All buy orders are cancelled and new buying is halted.
-                    </span>
+                    <span class="font-bold text-rose-300">Scheduled Portfolio Liquidation Armed:</span>
+                    <span class="text-rose-100 ml-1">All portfolio stocks are scheduled to be sold at market open (09:15 IST). All buy orders are cancelled and new buying is halted.</span>
                 </div>
             </div>
-            <div class="flex items-center space-x-3 flex-shrink-0">
-                <button onclick="cancelScheduledLiquidation()" id="btnCancelLiquidationBanner" class="apple-spring px-3.5 py-1.5 rounded-xl font-bold bg-white text-rose-950 hover:bg-neutral-100 active:scale-95 shadow-md flex items-center space-x-1.5 cursor-pointer">
-                    <i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-700"></i>
-                    <span>Cancel Scheduled Exit</span>
-                </button>
-            </div>
+            <button onclick="cancelScheduledLiquidation()" id="btnCancelLiquidationBanner" class="px-3.5 py-1.5 rounded-lg font-semibold bg-white text-rose-950 hover:bg-neutral-100 flex items-center space-x-1.5 cursor-pointer flex-shrink-0">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-700"></i>
+                <span>Cancel Scheduled Exit</span>
+            </button>
         </div>
     </div>
 
     <!-- Main Workspace -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main class="flex-1 max-w-[1400px] w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-        <!-- MegaBull Sub-Navigation Header: Active Portfolio vs Full Report -->
+        <!-- MegaBull Sub-Navigation & Execution Controls -->
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-            <div class="flex items-center space-x-2 bg-white/[0.04] p-1.5 rounded-2xl hairline-border text-xs font-mono">
-                <a href="/megabull" class="px-4 py-2 rounded-xl text-white bg-white/[0.12] font-bold shadow-md apple-spring flex items-center space-x-2 border border-white/10">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-400"></i>
-                    <span>Active Portfolio (Main)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-400 font-bold font-mono">{{ summary.incomplete_orders_count or summary.running_orders_count }}</span>
+            <div class="flex items-center space-x-1 bg-[#121722] p-1 rounded-xl border border-white/[0.08] text-xs font-mono">
+                <a href="/megabull" class="px-3.5 py-1.5 rounded-lg text-[#F1F5F9] bg-[#19202E] font-semibold border border-white/[0.11] flex items-center space-x-2">
+                    <span>Active Portfolio</span>
+                    <span class="px-1.5 py-0.2 rounded text-[11px] bg-blue-500/15 text-blue-400 font-semibold">{{ summary.incomplete_orders_count or summary.running_orders_count }}</span>
                 </a>
-                <a href="/megabull/report" class="px-4 py-2 rounded-xl text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-2">
-                    <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
+                <a href="/megabull/report" class="px-3.5 py-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-2">
                     <span>Full Report &amp; Transactions (Ledger)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-400 font-mono">{{ summary.completed_orders_count }} Settled</span>
+                    <span class="px-1.5 py-0.2 rounded text-[11px] bg-emerald-500/15 text-emerald-400">{{ summary.completed_orders_count }} Settled</span>
                 </a>
             </div>
 
-            <div class="flex items-center space-x-3 text-xs font-mono text-apple-subtext">
-                <span>Free Cash Margin: <strong class="text-emerald-400 font-mono font-bold">₹{{ "{:,.2f}".format(summary.capital_remaining) }}</strong></span>
-                <span>•</span>
-                <span>Capital Remaining: <strong class="text-white font-mono font-bold">₹{{ "{:,.2f}".format(summary.capital_remaining) }}</strong></span>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="refreshBtn" onclick="refreshMegaBullData()" class="px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#E2E8F0] flex items-center space-x-1.5 cursor-pointer">
+                    <i data-lucide="refresh-cw" id="refreshIcon" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span>Refresh</span>
+                </button>
+                <button id="syncBracketsBtn" onclick="triggerSyncBrackets()" title="Sync Target & Stop Loss Bracket Orders on MegaBull" class="px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-emerald-400 flex items-center space-x-1.5 cursor-pointer">
+                    <i data-lucide="shield-check" id="syncBracketsIcon" class="w-3.5 h-3.5"></i>
+                    <span>Sync Brackets</span>
+                </button>
+                <button onclick="openLiquidateAllModal()" id="btnLiquidateAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/35 flex items-center space-x-1.5 cursor-pointer" title="Emergency Liquidate All: Square off all holdings at market price">
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                    <span>Square Off All</span>
+                </button>
+                <button onclick="openManualOrderModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center space-x-1.5 cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Place Order</span>
+                </button>
             </div>
         </div>
 
         <!-- Account Profile & Status Header -->
-        <section class="rounded-3xl hairline-border bg-gradient-to-r from-blue-950/20 via-black to-indigo-950/20 p-6 backdrop-blur-2xl border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="flex items-center space-x-4">
-                <div class="h-14 w-14 rounded-2xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold font-mono text-lg shadow-lg">
-                    MB
+        <section class="vt-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <h1 class="text-xl font-bold tracking-tight text-[#F1F5F9]">{{ summary.account.full_name }}</h1>
+                    <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ summary.account.premium_type }} Account</span>
                 </div>
-                <div>
-                    <div class="flex items-center space-x-2.5">
-                        <h1 class="text-xl font-bold tracking-tight text-white">{{ summary.account.full_name }}</h1>
-                        <span class="px-2 py-0.5 text-[10px] font-mono uppercase font-bold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            {{ summary.account.premium_type }} Account
-                        </span>
-                    </div>
-                    <div class="flex items-center space-x-3 text-xs text-apple-subtext font-mono mt-1">
-                        <span>{{ summary.account.email }}</span>
-                        <span>•</span>
-                        <span>Brokerage: ₹{{ "%.2f"|format(summary.account.brokerage) }}</span>
-                    </div>
+                <div class="flex flex-wrap items-center gap-x-3 text-xs text-[#94A3B8] font-mono">
+                    <span>{{ summary.account.email }}</span>
+                    <span>·</span>
+                    <span>Brokerage: ₹{{ "%.2f"|format(summary.account.brokerage) }}</span>
+                    <span>·</span>
+                    <span>Free Cash Margin: <strong class="text-emerald-400 font-semibold">₹{{ "{:,.2f}".format(summary.capital_remaining) }}</strong></span>
+                    <span>·</span>
+                    <span>Capital Remaining: <strong class="text-[#F1F5F9] font-semibold">₹{{ "{:,.2f}".format(summary.capital_remaining) }}</strong></span>
                 </div>
             </div>
 
-            <div class="flex items-center space-x-3 text-xs font-mono">
-                <div class="px-3 py-2 rounded-xl hairline-border bg-white/[0.02]">
-                    <span class="text-neutral-400 block text-[10px]">API Endpoint</span>
-                    <span class="text-neutral-200">api.megabull.in</span>
+            <div class="flex items-center space-x-3 text-xs font-mono flex-shrink-0">
+                <div class="px-3 py-2 rounded-lg bg-[#07090E] border border-white/[0.06]">
+                    <span class="text-[#64748B] block text-[11px]">API Endpoint</span>
+                    <span class="text-[#E2E8F0]">api.megabull.in</span>
                 </div>
-                <div class="px-3 py-2 rounded-xl hairline-border bg-white/[0.02]">
-                    <span class="text-neutral-400 block text-[10px]">Last Sync</span>
+                <div class="px-3 py-2 rounded-lg bg-[#07090E] border border-white/[0.06]">
+                    <span class="text-[#64748B] block text-[11px]">Last Sync</span>
                     <span id="lastSyncLabel" class="text-emerald-400">{{ summary.last_synced }}</span>
                 </div>
             </div>
         </section>
 
         <!-- Trading Capital Allocation & 1% Risk Controller Bar (MongoDB Synced) -->
-        <section class="rounded-3xl hairline-border bg-gradient-to-r from-blue-950/30 via-neutral-900/60 to-indigo-950/30 p-5 backdrop-blur-2xl border border-white/10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 shadow-xl">
+        <section class="rounded-3xl hairline-border from-blue-950/30 via-neutral-900/60 to-blue-950/20 p-5  border border-white/10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 shadow-xl">
             <div class="flex flex-wrap items-center gap-4">
                 <div class="h-12 w-12 rounded-2xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold font-mono text-base shadow-inner">
                     <i data-lucide="calculator" class="w-6 h-6"></i>
@@ -271,7 +275,7 @@
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <!-- KPI 1: Total Money -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Total Money</span>
                     <i data-lucide="landmark" class="w-4 h-4 text-blue-400"></i>
@@ -288,7 +292,7 @@
             </div>
 
             <!-- KPI 2: Max Limit in Stocks -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Max Limit in Stocks</span>
                     <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
@@ -305,7 +309,7 @@
             </div>
 
             <!-- KPI 3: Capital Put in Stocks -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Capital Put in Stocks</span>
                     <i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>
@@ -322,7 +326,7 @@
             </div>
 
             <!-- KPI 4: Current Holdings P&L (Strictly profit or loss from current stocks held) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 backdrop-blur-xl apple-spring hover:border-white/20">
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Holdings P&amp;L</span>
                     <i data-lucide="trending-up" class="w-4 h-4 {{ 'text-emerald-400' if summary.total_pnl >= 0 else 'text-rose-400' }}"></i>
@@ -339,48 +343,39 @@
             </div>
         </section>
 
-        <!-- Capital Ledger Audit & Intraday vs Overnight Clarification Banner -->
-        <section class="rounded-3xl hairline-border bg-gradient-to-r from-emerald-950/20 via-black to-blue-950/20 p-5 backdrop-blur-xl border border-white/10 space-y-3">
+        <!-- Capital Ledger & Margin Accounting Summary -->
+        <section class="vt-card p-5 space-y-3">
             <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                <div class="flex items-center space-x-2.5">
+                <div class="flex items-center space-x-2">
                     <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-white">Virtual Capital Ledger Audit & Position Classification</h3>
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Virtual Capital &amp; Position Routing</h2>
                 </div>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    Reconciled with Broker Report
-                </span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Broker Reconciled</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                <!-- Balance Reconciliation Breakdown -->
-                <div class="p-3 rounded-2xl hairline-border bg-white/[0.02] space-y-1.5">
-                    <div class="text-[11px] font-bold text-neutral-300 flex items-center space-x-1.5">
-                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span>Where did ₹1,800.02 extra balance come from?</span>
-                    </div>
-                    <p class="text-apple-subtext text-[11px] leading-relaxed">
-                        Starting Paper Capital: <strong>₹5,00,000.00</strong>.<br>
-                        On <strong class="text-white">2026-10-29</strong>, a closed delivery trade in <strong class="text-emerald-400">TVSMOTOR</strong> was settled (Bought 15 @ ₹4,135.10, Sold @ ₹4,267.60).
-                        Gross profit was <strong>+₹1,987.50</strong> minus ₹40 brokerage and ₹147.48 taxes = <strong class="text-emerald-400">+₹1,800.02 Net Gain</strong>, bringing total virtual capital to exactly <strong class="text-white">₹5,01,800.02</strong>.
+                <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1.5">
+                    <div class="text-xs font-semibold text-[#E2E8F0]">Realized Balance Accounting</div>
+                    <p class="text-[#94A3B8] text-[11px] leading-relaxed">
+                        Free Cash Margin: <strong class="text-[#F1F5F9]">₹{{ "{:,.2f}".format(summary.capital_remaining or 0.00) }}</strong> ·
+                        Net Realized P&amp;L across {{ summary.completed_orders_count or 0 }} settled trade(s):
+                        <strong class="{{ 'text-emerald-400' if (summary.net_realized_pnl or 0) >= 0 else 'text-rose-400' }}">
+                            {{ '+' if (summary.net_realized_pnl or 0) >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl or 0.00) }}
+                        </strong>.
                     </p>
                 </div>
 
-                <!-- Intraday vs Overnight Short Classification -->
-                <div class="p-3 rounded-2xl hairline-border bg-white/[0.02] space-y-1.5">
-                    <div class="text-[11px] font-bold text-neutral-300 flex items-center space-x-1.5">
-                        <i data-lucide="info" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>Intraday (MIS) vs Overnight Holdings Clarification</span>
-                    </div>
-                    <p class="text-apple-subtext text-[11px] leading-relaxed">
-                        In live cash markets, short selling equity must be squared off as Intraday (MIS). On MegaBull Paper Trading, `/api/position/my` is currently <strong class="text-white">0 (empty)</strong>.
-                        All 8 active trades reside in <strong class="text-white">`/api/holding/my`</strong>. The 7 long positions are <strong class="text-blue-400">CNC Delivery</strong>, while <strong class="text-amber-400">INFY</strong> (-66 qty) is held as an <strong class="text-amber-400">Overnight Paper Short Holding</strong>.
+                <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1.5">
+                    <div class="text-xs font-semibold text-[#E2E8F0]">CNC vs Intraday Holding Storage</div>
+                    <p class="text-[#94A3B8] text-[11px] leading-relaxed">
+                        Long delivery positions and overnight paper short legs settle under MegaBull <strong class="text-[#F1F5F9]">/api/holding/my</strong>, while intraday positions track via <strong class="text-[#F1F5F9]">/api/position/my</strong> with live SL/Target brackets.
                     </p>
                 </div>
             </div>
         </section>
 
         <!-- Margin Utilization Bar -->
-        <section class="rounded-2xl hairline-border bg-white/[0.02] p-4 backdrop-blur-xl space-y-2">
+        <section class="rounded-2xl hairline-border bg-white/[0.02] p-4  space-y-2">
             <div class="flex items-center justify-between text-xs font-mono">
                 <span class="text-apple-subtext">Capital Allocation (Blocked Margin vs Free Cash)</span>
                 <span class="text-neutral-300">
@@ -388,14 +383,14 @@
                     Remaining Cash: <strong id="freePctLabel" class="text-emerald-400">{{ "%.1f"|format(100.0 - summary.account.margin_utilization_pct) }}%</strong>
                 </span>
             </div>
-            <div class="w-full bg-neutral-800 h-2.5 rounded-full overflow-hidden flex">
-                <div id="blockedBar" style="width: {{ summary.account.margin_utilization_pct }}%" class="bg-gradient-to-r from-amber-500 to-amber-400 h-full"></div>
-                <div id="freeBar" style="width: {{ 100.0 - summary.account.margin_utilization_pct }}%" class="bg-gradient-to-r from-emerald-500 to-emerald-400 h-full"></div>
+            <div class="w-full bg-[#19202E] h-2.5 rounded-full overflow-hidden flex">
+                <div id="blockedBar" style="width: {{ summary.account.margin_utilization_pct }}%" class="bg-amber-500 h-full"></div>
+                <div id="freeBar" style="width: {{ 100.0 - summary.account.margin_utilization_pct }}%" class="bg-emerald-500 h-full"></div>
             </div>
         </section>
 
         <!-- MegaBull Orders & Holdings Command Board (Running, Pending, Completed - Excluding Failed & Cancelled) -->
-        <section class="rounded-3xl hairline-border bg-white/[0.02] backdrop-blur-xl overflow-hidden shadow-2xl space-y-0">
+        <section class="rounded-3xl hairline-border bg-white/[0.02]  overflow-hidden shadow-2xl space-y-0">
             <!-- Filter & Search Toolbar -->
             <div class="px-6 py-4 hairline-bottom flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="flex items-center space-x-3">
@@ -607,8 +602,8 @@
                             <!-- Status Badge -->
                             <td class="py-3.5 px-4 text-center">
                                 {% if order.lifecycle_stage == 'WILL_BE_PUT_AMO' or order.status == 'STAGED' %}
-                                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30" title="{{ order.lifecycle_label }}">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+                                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30" title="{{ order.lifecycle_label }}">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400 "></span>
                                     <span>AMO 09:15</span>
                                 </span>
                                 {% elif order.lifecycle_stage == 'PENDING' %}
@@ -618,12 +613,12 @@
                                 </span>
                                 {% elif order.lifecycle_stage == 'RUNNING_BOUGHT' or (order.category == 'RUNNING' and order.action.startswith('BUY')) %}
                                 <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" title="{{ order.lifecycle_label }}">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
                                     <span>BOUGHT</span>
                                 </span>
                                 {% elif order.lifecycle_stage == 'RUNNING_SHORT_SELLED' or (order.category == 'RUNNING' and order.action.startswith('SELL')) %}
                                 <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30" title="{{ order.lifecycle_label }}">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 "></span>
                                     <span>SHORT SELLED</span>
                                 </span>
                                 {% elif order.lifecycle_stage == 'COMPLETED_SHORT_TO_COVERED' %}
@@ -656,22 +651,22 @@
             <!-- Transactions Ledger View Container -->
             <div id="transactionsLedgerContainer" class="hidden overflow-x-auto">
                 <!-- Transactions Ledger KPI summary bar -->
-                <div class="p-4 bg-white/[0.02] hairline-bottom grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-                    <div class="p-3 rounded-xl hairline-border bg-white/[0.01]">
-                        <span class="text-apple-subtext block text-[10px]">Total Base Grant</span>
-                        <span class="text-white font-bold text-sm">₹5,00,000.00</span>
+                <div class="p-4 bg-[#07090E] hairline-bottom grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                    <div class="p-3 rounded-lg bg-[#121722] border border-white/[0.06]">
+                        <span class="text-[#94A3B8] block text-[11px]">Virtual Account Total</span>
+                        <span class="text-[#F1F5F9] font-bold text-sm">₹{{ "{:,.2f}".format(summary.total_capital_had or 0.00) }}</span>
                     </div>
-                    <div class="p-3 rounded-xl hairline-border bg-white/[0.01]">
-                        <span class="text-apple-subtext block text-[10px]">Realized Trade Profits</span>
-                        <span class="text-emerald-400 font-bold text-sm">+₹{{ "{:,.2f}".format(summary.net_realized_pnl or 1800.02) }}</span>
+                    <div class="p-3 rounded-lg bg-[#121722] border border-white/[0.06]">
+                        <span class="text-[#94A3B8] block text-[11px]">Realized Trade P&amp;L</span>
+                        <span class="{{ 'text-emerald-400' if (summary.net_realized_pnl or 0) >= 0 else 'text-rose-400' }} font-bold text-sm">{{ '+' if (summary.net_realized_pnl or 0) >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl or 0.00) }}</span>
                     </div>
-                    <div class="p-3 rounded-xl hairline-border bg-white/[0.01]">
-                        <span class="text-apple-subtext block text-[10px]">Total Fees & Taxes Paid</span>
-                        <span class="text-amber-400 font-bold text-sm">-₹{{ "{:,.2f}".format(summary.total_charges_paid or 187.48) }}</span>
+                    <div class="p-3 rounded-lg bg-[#121722] border border-white/[0.06]">
+                        <span class="text-[#94A3B8] block text-[11px]">Total Fees &amp; Taxes Paid</span>
+                        <span class="text-amber-400 font-bold text-sm">-₹{{ "{:,.2f}".format(summary.total_charges_paid or 0.00) }}</span>
                     </div>
-                    <div class="p-3 rounded-xl hairline-border bg-white/[0.01]">
-                        <span class="text-apple-subtext block text-[10px]">Current Cash Available</span>
-                        <span class="text-emerald-400 font-bold text-sm">₹{{ "{:,.2f}".format(summary.capital_remaining) }}</span>
+                    <div class="p-3 rounded-lg bg-[#121722] border border-white/[0.06]">
+                        <span class="text-[#94A3B8] block text-[11px]">Current Cash Available</span>
+                        <span class="text-emerald-400 font-bold text-sm">₹{{ "{:,.2f}".format(summary.capital_remaining or 0.00) }}</span>
                     </div>
                 </div>
 
@@ -757,7 +752,7 @@
         <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             <!-- Active Positions Card -->
-            <div class="rounded-3xl hairline-border bg-white/[0.02] p-6 backdrop-blur-xl space-y-4">
+            <div class="rounded-3xl hairline-border bg-white/[0.02] p-6  space-y-4">
                 <div class="flex items-center justify-between hairline-bottom pb-4">
                     <div class="flex items-center space-x-3">
                         <i data-lucide="activity" class="w-5 h-5 text-blue-400"></i>
@@ -787,7 +782,7 @@
             </div>
 
             <!-- Order Pipeline Status Card -->
-            <div class="rounded-3xl hairline-border bg-white/[0.02] p-6 backdrop-blur-xl space-y-4">
+            <div class="rounded-3xl hairline-border bg-white/[0.02] p-6  space-y-4">
                 <div class="flex items-center justify-between hairline-bottom pb-4">
                     <div class="flex items-center space-x-3">
                         <i data-lucide="shield" class="w-5 h-5 text-emerald-400"></i>
@@ -826,7 +821,7 @@
     </main>
 
     <!-- Interactive Regulatory Fee Audit Modal -->
-    <div id="feeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div id="feeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 ">
         <div class="max-w-lg w-full rounded-3xl hairline-border bg-neutral-900 border border-white/10 p-6 space-y-5 shadow-2xl">
             <div class="flex items-center justify-between border-b border-white/[0.08] pb-4">
                 <div class="flex items-center space-x-3">
@@ -898,12 +893,12 @@
     </div>
 
     <!-- Manual Order Modal (Any Symbol) -->
-    <div id="manualOrderModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div id="manualOrderModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80  p-4">
         <div class="rounded-3xl hairline-border bg-neutral-900/95 max-w-lg w-full p-6 shadow-2xl text-left space-y-5 border border-white/10 apple-spring">
             <!-- Header -->
             <div class="flex items-center justify-between hairline-bottom pb-4">
                 <div class="flex items-center space-x-3">
-                    <div class="h-10 w-10 rounded-xl bg-purple-500/20 text-purple-400 font-mono font-bold text-sm flex items-center justify-center border border-purple-500/30">
+                    <div class="h-10 w-10 rounded-xl bg-blue-500/15 text-blue-400 font-mono font-bold text-sm flex items-center justify-center border border-blue-500/30">
                         MAN
                     </div>
                     <div>
@@ -930,11 +925,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Symbol (NSE)</label>
-                        <input type="text" id="manualSymbol" placeholder="e.g. RELIANCE, INFY" oninput="this.value = this.value.toUpperCase(); checkManualSymbolDuplicate();" class="w-full bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-white font-bold uppercase focus:outline-none focus:border-purple-500/50">
+                        <input type="text" id="manualSymbol" placeholder="e.g. RELIANCE, INFY" oninput="this.value = this.value.toUpperCase(); checkManualSymbolDuplicate();" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-white font-bold uppercase focus:outline-none focus:border-blue-500/50">
                     </div>
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Strategy</label>
-                        <select id="manualStrategy" class="w-full bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-purple-500/50">
+                        <select id="manualStrategy" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-blue-500/50">
                             <option value="50 MA Setup">50 MA Setup</option>
                             <option value="Global Forecast">Global Forecast</option>
                             <option value="Custom Discretionary">Custom Discretionary</option>
@@ -945,14 +940,14 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Action</label>
-                        <div class="flex rounded-lg hairline-border bg-black/40 p-1 space-x-1">
+                        <div class="flex rounded-lg hairline-border bg-[#07090E] p-1 space-x-1">
                             <button type="button" id="manualBtnBuy" onclick="setManualAction('BUY')" class="flex-1 py-1 rounded text-center font-bold text-emerald-400 bg-emerald-500/20 border border-emerald-500/30">BUY</button>
                             <button type="button" id="manualBtnSell" onclick="setManualAction('SELL')" class="flex-1 py-1 rounded text-center text-neutral-400 hover:text-rose-400">SELL</button>
                         </div>
                     </div>
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Product Duration</label>
-                        <select id="manualProduct" class="w-full bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-purple-500/50">
+                        <select id="manualProduct" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-blue-500/50">
                             <option value="CNC">CNC (Delivery Long)</option>
                             <option value="MIS">MIS (Intraday)</option>
                         </select>
@@ -962,11 +957,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Order Price (₹)</label>
-                        <input type="number" step="0.05" id="manualPrice" placeholder="0.00" class="w-full bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-white font-bold focus:outline-none focus:border-purple-500/50" oninput="calculateManualCapital()">
+                        <input type="number" step="0.05" id="manualPrice" placeholder="0.00" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-white font-bold focus:outline-none focus:border-blue-500/50" oninput="calculateManualCapital()">
                     </div>
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Quantity (Shares)</label>
-                        <input type="number" min="1" id="manualQty" value="1" class="w-full bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-white font-bold focus:outline-none focus:border-purple-500/50" oninput="calculateManualCapital()">
+                        <input type="number" min="1" id="manualQty" value="1" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-white font-bold focus:outline-none focus:border-blue-500/50" oninput="calculateManualCapital()">
                     </div>
                 </div>
 
@@ -974,11 +969,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div class="rounded-xl hairline-border bg-emerald-500/[0.04] p-3 border-emerald-500/20">
                         <label class="text-[10px] text-emerald-400 font-sans uppercase font-semibold block mb-1">Target Price (₹)</label>
-                        <input type="number" step="0.05" id="manualTarget" placeholder="Auto 1:2 R:R" class="w-full bg-black/60 hairline-border rounded-lg px-2.5 py-1 text-emerald-400 font-bold focus:outline-none focus:border-emerald-500/50">
+                        <input type="number" step="0.05" id="manualTarget" placeholder="Auto 1:2 R:R" class="w-full bg-[#07090E] hairline-border rounded-lg px-2.5 py-1 text-emerald-400 font-bold focus:outline-none focus:border-emerald-500/50">
                     </div>
                     <div class="rounded-xl hairline-border bg-rose-500/[0.04] p-3 border-rose-500/20">
                         <label class="text-[10px] text-rose-400 font-sans uppercase font-semibold block mb-1">Stop Loss Price (₹)</label>
-                        <input type="number" step="0.05" id="manualSL" placeholder="Stop Loss" class="w-full bg-black/60 hairline-border rounded-lg px-2.5 py-1 text-rose-400 font-bold focus:outline-none focus:border-rose-500/50">
+                        <input type="number" step="0.05" id="manualSL" placeholder="Stop Loss" class="w-full bg-[#07090E] hairline-border rounded-lg px-2.5 py-1 text-rose-400 font-bold focus:outline-none focus:border-rose-500/50">
                     </div>
                 </div>
 
@@ -993,7 +988,7 @@
                 <button type="button" onclick="closeManualOrderModal()" class="px-4 py-2 rounded-xl text-xs font-medium hairline-border bg-white/[0.04] hover:bg-white/[0.08] text-neutral-300 apple-spring">
                     Cancel
                 </button>
-                <button type="button" id="btnConfirmManualOrder" onclick="submitManualOrder()" class="apple-spring px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white flex items-center space-x-1.5 shadow-lg shadow-purple-600/30">
+                <button type="button" id="btnConfirmManualOrder" onclick="submitManualOrder()" class="apple-spring px-5 py-2 rounded-xl text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center space-x-1.5 shadow-lg shadow-blue-600/25">
                     <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                     <span>Place Order</span>
                 </button>
@@ -1002,7 +997,7 @@
     </div>
 
     <!-- Emergency Liquidate All Confirmation Modal -->
-    <div id="liquidateAllModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div id="liquidateAllModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/85  p-4">
         <div class="rounded-3xl hairline-border bg-neutral-900/95 max-w-xl w-full p-6 sm:p-8 shadow-2xl text-left space-y-5 border border-rose-500/40 apple-spring">
             <!-- Header -->
             <div class="flex items-center justify-between hairline-bottom pb-4">
@@ -1045,7 +1040,7 @@
                     <span>Active Portfolio Holdings to Exit:</span>
                     <span id="liquidateHoldingsCount" class="text-white font-semibold">Loading...</span>
                 </div>
-                <div id="liquidateHoldingsList" class="max-h-44 overflow-y-auto hairline-border rounded-xl bg-black/60 p-2.5 space-y-1.5 font-mono text-xs">
+                <div id="liquidateHoldingsList" class="max-h-44 overflow-y-auto hairline-border rounded-xl bg-[#07090E] p-2.5 space-y-1.5 font-mono text-xs">
                     <!-- Populated dynamically -->
                 </div>
             </div>
@@ -1380,7 +1375,7 @@
             try {
                 const res = await fetch('/api/megabull/orders/place', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: {'Content-Type':'application/json'},
                     body: JSON.stringify(payload)
                 });
                 const result = await res.json();
@@ -1444,7 +1439,7 @@
             const container = document.getElementById('toastContainer');
             if (!container) return;
             const toast = document.createElement('div');
-            toast.className = `pointer-events-auto rounded-2xl hairline-border px-4 py-3 shadow-2xl backdrop-blur-xl flex items-start space-x-3 transition-all duration-300 max-w-sm ${
+            toast.className = `pointer-events-auto rounded-2xl hairline-border px-4 py-3 shadow-2xl  flex items-start space-x-3 transition-all duration-300 max-w-sm ${
                 isSuccess ? 'bg-emerald-950/90 border-emerald-500/30 text-emerald-200' : 'bg-rose-950/90 border-rose-500/30 text-rose-200'
             }`;
             toast.innerHTML = `
@@ -1510,7 +1505,7 @@
                     noticeEl.className = "p-3.5 rounded-2xl hairline-border bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono space-y-1";
                     noticeEl.innerHTML = `
                         <div class="flex items-center space-x-2 font-bold text-emerald-200">
-                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
                             <span>CASE 1: LIVE MARKET OPEN (09:15 – 15:30 IST)</span>
                         </div>
                         <p class="text-emerald-100 text-[11px]">Clicking confirm will immediately transmit MARKET exit orders to MegaBull to sell all holdings at prevailing prices. All pending orders will be cancelled instantly.</p>
@@ -1572,7 +1567,7 @@
             try {
                 const res = await fetch('/api/megabull/liquidate-all', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({})
                 });
                 const data = await res.json();
@@ -1610,7 +1605,7 @@
             try {
                 const res = await fetch('/api/megabull/cancel-liquidation', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type':'application/json' }
                 });
                 const data = await res.json();
 

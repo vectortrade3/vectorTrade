@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VectorTrade — Algorithmic Trading Strategies</title>
     <!-- Tailwind CSS -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -32,8 +35,8 @@
                         }
                     },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -67,58 +70,97 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
+
+    <style>
+        /* VT Master Dark Override */
+        body {
+            background-color: #0A0D14 !important;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono, code, pre {
+            font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
+        }
+        .vt-control:hover {
+            background-color: #222B3D;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .apple-spring, .apple-btn, .tab-btn {
+            transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+            transform: none !important;
+        }
+        .glass-panel {
+            background: #121722 !important;
+            backdrop-filter: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05) !important;
+        }
+        .glass-nav {
+            background: rgba(10, 13, 20, 0.95) !important;
+            backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .hairline-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-bottom { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-top { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-purple-600/30 selection:text-purple-200">
+<body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/25 selection:text-blue-200">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-black/75 hairline-bottom">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-8">
-                <div class="flex items-center space-x-3">
-                    <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
-                        <i data-lucide="layers" class="w-5 h-5"></i>
+    <!-- Standardized 56px Top Navigation Header -->
+    <header class="sticky top-0 z-40 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4 flex-nowrap">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
                     </div>
-                    <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="text-base font-semibold tracking-tight text-white">VectorTrade</span>
-                            <span class="px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">Strategy Center</span>
-                        </div>
-                    </div>
-                </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9] whitespace-nowrap">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08] whitespace-nowrap">{{ 'OFFLINE' if is_offline else 'CLOUD' }}</span>
+                </a>
 
-                <!-- Primary Nav Tabs -->
-                <nav class="hidden md:flex items-center space-x-1">
-                    <a href="/" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring">
+                <nav class="hidden md:flex items-center space-x-1 flex-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
                         Home
                     </a>
-                    <a href="/orders" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            {{ stats.armed_orders_count or 13 }}
-                        </span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ stats.armed_orders_count or 13 }}</span>
                     </a>
                     {% if not is_offline %}
-                    <a href="/plan" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>Execution Plan</span>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
+                        Execution Plan
                     </a>
-                    <a href="/megabull" class="px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>MegaBull</span>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
+                        MegaBull
                     </a>
                     {% endif %}
-                    <a href="/strategies" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/[0.08] text-white hairline-border apple-spring flex items-center space-x-1.5">
-                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.12] flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">3</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#0E1B38] text-[#38BDF8] border border-[#1D4ED8]/50">3</span>
                     </a>
                 </nav>
             </div>
 
-            <div class="flex items-center space-x-3">
-                <div class="px-3 py-1 rounded-full text-xs font-mono hairline-border bg-white/[0.04] text-neutral-300 flex items-center space-x-1.5">
-                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>3 Strategies Active</span>
+            <div class="flex items-center space-x-2 shrink-0">
+                <div class="px-2.5 py-1 rounded-lg text-xs font-mono vt-control text-[#94A3B8] flex items-center space-x-1.5 whitespace-nowrap">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span>
+                    <span>3 Active Engines</span>
                 </div>
             </div>
         </div>
@@ -138,7 +180,7 @@
             </div>
 
             <!-- 3 Main Strategy Switcher Buttons -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-1.5 rounded-2xl hairline-border bg-neutral-950/80 backdrop-blur-xl">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
                 <!-- Button 1: 50 MA Setup Strategy -->
                 <button type="button" id="strat-btn-ma50" onclick="switchStrategyView('ma50')" 
                         class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-white/[0.02] hover:bg-white/[0.05] border-white/5">
@@ -181,18 +223,18 @@
 
                 <!-- Button 3: Pair Trading Strategy (Highlighted) -->
                 <button type="button" id="strat-btn-pairs" onclick="switchStrategyView('pairs')" 
-                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-purple-500/15 border-purple-500/40 shadow-lg shadow-purple-500/10">
-                    <div class="h-10 w-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold border border-purple-500/30 shrink-0">
+                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-blue-500/15 border-blue-500/40 shadow-lg ">
+                    <div class="h-10 w-10 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold border border-blue-500/30 shrink-0">
                         <i data-lucide="git-compare" class="w-5 h-5"></i>
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
                             <span class="text-sm font-bold text-white tracking-tight">Pair Trading</span>
-                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold">156 Pairs</span>
+                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold">156 Pairs</span>
                         </div>
                         <p class="text-xs text-neutral-300 mt-1 line-clamp-1">Intra-sector statistical co-movement</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-400 flex items-center space-x-2">
-                            <span>Pairs: <strong class="text-purple-300">{{ total_pairs }}</strong></span>
+                            <span>Pairs: <strong class="text-blue-300">{{ total_pairs }}</strong></span>
                             <span>&bull;</span>
                             <span>Corr &ge; 0.85</span>
                         </div>
@@ -207,21 +249,21 @@
         <section id="view-pairs" class="space-y-6">
 
             <!-- Secondary Navigation Bar for Pair Trading -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl hairline-border bg-neutral-900/40 backdrop-blur-md">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl hairline-border bg-[#121722] ">
                 <div class="flex items-center space-x-2">
-                    <div class="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 flex items-center space-x-1.5">
+                    <div class="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 flex items-center space-x-1.5">
                         <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
                         <span>Pair Trading Strategy Navigation</span>
                     </div>
 
                     <!-- Secondary Nav Buttons -->
-                    <div class="flex items-center space-x-1 bg-black/60 p-1 rounded-xl hairline-border">
+                    <div class="flex items-center space-x-1 bg-[#07090E] p-1 rounded-xl hairline-border">
                         <!-- BUTTON: Pairs (Selected) -->
                         <button type="button" id="subnav-pairs" onclick="switchPairSubTab('pairs_list')" 
-                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-purple-600/30 border border-purple-500/40 shadow-sm flex items-center space-x-1.5 apple-spring">
-                            <i data-lucide="list" class="w-3.5 h-3.5 text-purple-300"></i>
+                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm flex items-center space-x-1.5 apple-spring">
+                            <i data-lucide="list" class="w-3.5 h-3.5 text-blue-300"></i>
                             <span>Pairs</span>
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-purple-500/30 text-purple-200 ml-1">{{ total_pairs }}</span>
+                            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-blue-500/30 text-blue-200 ml-1">{{ total_pairs }}</span>
                         </button>
 
                         <!-- BUTTON: Strategy Rules -->
@@ -234,14 +276,14 @@
                         <!-- BUTTON: Model Diagnostics & Backtest (Phase 3 & 4) -->
                         <button type="button" id="subnav-model" onclick="switchPairSubTab('pairs_model')" 
                                 class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring">
-                            <i data-lucide="activity" class="w-3.5 h-3.5 text-purple-400"></i>
+                            <i data-lucide="activity" class="w-3.5 h-3.5 text-blue-400"></i>
                             <span>Model Diagnostics &amp; Backtest</span>
                         </button>
                     </div>
                 </div>
 
                 <div class="text-xs text-neutral-400 font-mono flex items-center space-x-2">
-                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 "></span>
                     <span>Intra-Sector Trading Pairs Ready</span>
                 </div>
             </div>
@@ -249,16 +291,16 @@
             <!-- Subtab 1: Pairs List (The Grid of Pairs) -->
             <div id="subtab-pairs-list" class="space-y-6">
                 <!-- Search & Sector Filter Controls -->
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-neutral-900/30">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-[#121722]">
                     <div class="flex items-center space-x-2 flex-1">
                         <div class="relative flex-1 max-w-md">
                             <i data-lucide="search" class="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
                             <input type="text" id="searchInput" placeholder="Search pairs e.g. SBIN, NTPC, HINDALCO..." 
-                                   class="w-full bg-black/60 hairline-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-purple-500/50"
+                                   class="w-full bg-[#07090E] hairline-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-blue-500/50"
                                    oninput="filterPairs()">
                         </div>
                         <select id="sectorFilter" onchange="filterPairs()" 
-                                class="bg-black/60 hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus:border-purple-500/50">
+                                class="bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus:border-blue-500/50">
                             <option value="ALL">All Sectors ({{ total_pairs }})</option>
                             {% for sec in sectors_represented %}
                             <option value="{{ sec }}">{{ sec }}</option>
@@ -275,7 +317,7 @@
                 <!-- Pairs Cards Grid -->
                 <div id="pairsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {% for p in pairs %}
-                    <div class="pair-card group cursor-pointer p-4 rounded-xl hairline-border bg-white/[0.02] hover:bg-white/[0.05] hover:border-purple-500/40 apple-spring transition duration-200"
+                    <div class="pair-card group cursor-pointer p-4 rounded-xl hairline-border bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 apple-spring transition duration-200"
                          data-id="{{ p.id }}"
                          data-sector="{{ p.sector }}"
                          data-ticker-a="{{ p.ticker_a }}"
@@ -284,9 +326,9 @@
                         <div class="flex items-start justify-between">
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <span class="text-base font-bold text-white group-hover:text-purple-300 apple-spring">{{ p.ticker_a }}</span>
+                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_a }}</span>
                                     <span class="text-xs text-neutral-500">&harr;</span>
-                                    <span class="text-base font-bold text-white group-hover:text-purple-300 apple-spring">{{ p.ticker_b }}</span>
+                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_b }}</span>
                                 </div>
                                 <p class="text-[11px] text-neutral-400 mt-0.5">{{ p.sector }}</p>
                             </div>
@@ -306,7 +348,7 @@
                             </div>
                             <div>
                                 <span class="text-neutral-500 text-[10px] block">1Y Corr</span>
-                                <span class="text-purple-400 font-bold">{{ p.correlation_1y }}</span>
+                                <span class="text-blue-400 font-bold">{{ p.correlation_1y }}</span>
                             </div>
                             <div>
                                 <span class="text-neutral-500 text-[10px] block">Hedge Ratio</span>
@@ -329,7 +371,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-3.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-neutral-400 group-hover:text-purple-400 apple-spring">
+                        <div class="mt-3.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-neutral-400 group-hover:text-blue-400 apple-spring">
                             <span>Inspect Normalized Price &amp; Spread Graph</span>
                             <i data-lucide="arrow-right" class="w-3.5 h-3.5 transform group-hover:translate-x-0.5 apple-spring"></i>
                         </div>
@@ -340,17 +382,17 @@
 
             <!-- Subtab 2: Strategy Rules & Config -->
             <div id="subtab-pairs-rules" class="hidden space-y-4">
-                <div class="p-6 rounded-2xl hairline-border bg-neutral-900/30 space-y-4">
+                <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-lg font-bold text-white tracking-tight">Pair Trading Strategy Execution Config</h3>
                             <p class="text-xs text-neutral-400">Institutional Cointegrated Stat-Arb v4 Configuration (from pair_strategy_v4_config.json)</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-purple-500/10 text-purple-300 border border-purple-500/20">v4.0.0</span>
+                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-blue-500/10 text-blue-300 border border-blue-500/15">v4.0.0</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                        <div class="p-4 rounded-xl bg-black/60 hairline-border space-y-2">
+                        <div class="p-4 rounded-xl bg-[#07090E] hairline-border space-y-2">
                             <span class="text-neutral-500 uppercase font-bold text-[10px] block">Divergence Triggers</span>
                             <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Entry Hurdle:</span><span class="text-amber-400 font-bold">2.10 &sigma;</span></div>
                             <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Entry Max:</span><span class="text-neutral-300">3.00 &sigma;</span></div>
@@ -359,9 +401,9 @@
                             <div class="flex justify-between py-1"><span>Lookback Window:</span><span class="text-neutral-300">90 Days</span></div>
                         </div>
 
-                        <div class="p-4 rounded-xl bg-black/60 hairline-border space-y-2">
+                        <div class="p-4 rounded-xl bg-[#07090E] hairline-border space-y-2">
                             <span class="text-neutral-500 uppercase font-bold text-[10px] block">Risk &amp; Horizon Limits</span>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Half-Life Time Stop:</span><span class="text-purple-300 font-bold">2.5 &times; Half-Life</span></div>
+                            <div class="flex justify-between py-1 border-b border-white/5"><span>Half-Life Time Stop:</span><span class="text-blue-300 font-bold">2.5 &times; Half-Life</span></div>
                             <div class="flex justify-between py-1 border-b border-white/5"><span>Max Holding Days Cap:</span><span class="text-neutral-300">22 Trading Days</span></div>
                             <div class="flex justify-between py-1 border-b border-white/5"><span>Target Spread Volatility:</span><span class="text-neutral-300">3.5%</span></div>
                             <div class="flex justify-between py-1 border-b border-white/5"><span>VIX Macro Panic Freeze:</span><span class="text-rose-400 font-bold">VIX &ge; 25.0</span></div>
@@ -375,7 +417,7 @@
             <div id="subtab-pairs-model" class="hidden space-y-6">
                 <!-- Overview KPIs Banner -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="p-4 rounded-xl hairline-border bg-neutral-900/30">
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
                         <span class="text-neutral-500 text-[10px] font-mono uppercase block">Holdout Win Rate</span>
                         <div class="flex items-baseline space-x-1.5 mt-1">
                             <span class="text-2xl font-bold text-emerald-400">{{ pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.win_rate_pct or 55.2 }}%</span>
@@ -384,16 +426,16 @@
                         <span class="text-[11px] text-neutral-400 mt-1 block">1Y Out-of-Sample Holdout</span>
                     </div>
 
-                    <div class="p-4 rounded-xl hairline-border bg-neutral-900/30">
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
                         <span class="text-neutral-500 text-[10px] font-mono uppercase block">Profit Factor</span>
                         <div class="flex items-baseline space-x-1.5 mt-1">
-                            <span class="text-2xl font-bold text-purple-300">{{ pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.profit_factor or 1.67 }}</span>
-                            <span class="text-[10px] text-purple-400 font-mono">Gate &ge; 1.65 &#10003;</span>
+                            <span class="text-2xl font-bold text-blue-300">{{ pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.profit_factor or 1.67 }}</span>
+                            <span class="text-[10px] text-blue-400 font-mono">Gate &ge; 1.65 &#10003;</span>
                         </div>
                         <span class="text-[11px] text-neutral-400 mt-1 block">Institutional Benchmark Passed</span>
                     </div>
 
-                    <div class="p-4 rounded-xl hairline-border bg-neutral-900/30">
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
                         <span class="text-neutral-500 text-[10px] font-mono uppercase block">Precision (Win Class)</span>
                         <div class="flex items-baseline space-x-1.5 mt-1">
                             <span class="text-2xl font-bold text-blue-400">{{ (pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.precision * 100)|round(1) if pair_model_metrics.holdout_test_comparison else 65.5 }}%</span>
@@ -402,7 +444,7 @@
                         <span class="text-[11px] text-neutral-400 mt-1 block">Reliable Setup Qualification</span>
                     </div>
 
-                    <div class="p-4 rounded-xl hairline-border bg-neutral-900/30">
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
                         <span class="text-neutral-500 text-[10px] font-mono uppercase block">Average Holding Time</span>
                         <div class="flex items-baseline space-x-1.5 mt-1">
                             <span class="text-2xl font-bold text-amber-400">{{ pair_analytics_report.test_1y_analytics.holding_time_stats.mean_days or 15.8 }}d</span>
@@ -415,28 +457,28 @@
                 <!-- Backtest Comparison & Exit Mechanics Breakdown -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <!-- Raw vs ML Filter Comparison -->
-                    <div class="p-6 rounded-2xl hairline-border bg-neutral-900/30 space-y-4">
+                    <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                                <i data-lucide="scale" class="w-4 h-4 text-purple-400"></i>
+                                <i data-lucide="scale" class="w-4 h-4 text-blue-400"></i>
                                 <span>1-Year Holdout Test Comparison</span>
                             </h3>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/20 text-purple-300">2025-11-19 &rarr; 2026-11-19</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-300">2025-11-19 &rarr; 2026-11-19</span>
                         </div>
 
                         <div class="space-y-3 text-xs font-mono">
-                            <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                                 <span class="text-neutral-400">Raw Strategy Rules (No ML):</span>
                                 <div class="text-right">
                                     <span class="text-neutral-300 font-bold block">50.7% Win Rate | 1.09 PF</span>
                                     <span class="text-[11px] text-neutral-500">272 total trades | +0.25% avg</span>
                                 </div>
                             </div>
-                            <div class="p-3 rounded-xl bg-purple-950/20 border border-purple-500/30 flex items-center justify-between">
-                                <span class="text-purple-300 font-semibold">With Calibrated ML Quality Filter:</span>
+                            <div class="p-3 rounded-xl bg-blue-950/20 border border-blue-500/30 flex items-center justify-between">
+                                <span class="text-blue-300 font-semibold">With Calibrated ML Quality Filter:</span>
                                 <div class="text-right">
                                     <span class="text-emerald-400 font-bold block">55.2% Win Rate | 1.67 PF</span>
-                                    <span class="text-[11px] text-purple-300">29 qualified trades | +1.64% avg</span>
+                                    <span class="text-[11px] text-blue-300">29 qualified trades | +1.64% avg</span>
                                 </div>
                             </div>
                         </div>
@@ -452,7 +494,7 @@
                     </div>
 
                     <!-- Exit Breakdown Card -->
-                    <div class="p-6 rounded-2xl hairline-border bg-neutral-900/30 space-y-4">
+                    <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-sm font-bold text-white flex items-center space-x-2">
                                 <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
@@ -462,20 +504,20 @@
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                            <div class="p-3 rounded-xl bg-black/60 hairline-border">
+                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
                                 <span class="text-emerald-400 font-bold block text-base">186</span>
                                 <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Target Exits</span>
                                 <span class="text-[10px] text-emerald-500/80 mt-1 block">|Z| &le; 0.40</span>
                             </div>
-                            <div class="p-3 rounded-xl bg-black/60 hairline-border">
+                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
                                 <span class="text-rose-400 font-bold block text-base">530</span>
                                 <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Barrier Stops</span>
                                 <span class="text-[10px] text-rose-500/80 mt-1 block">Avg: 2.2 days</span>
                             </div>
-                            <div class="p-3 rounded-xl bg-black/60 hairline-border">
-                                <span class="text-purple-300 font-bold block text-base">960</span>
+                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
+                                <span class="text-blue-300 font-bold block text-base">960</span>
                                 <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Time Stops</span>
-                                <span class="text-[10px] text-purple-400/80 mt-1 block">2.5x Half-Life</span>
+                                <span class="text-[10px] text-blue-400/80 mt-1 block">2.5x Half-Life</span>
                             </div>
                         </div>
 
@@ -486,40 +528,40 @@
                 </div>
 
                 <!-- Feature Importance Table -->
-                <div class="p-6 rounded-2xl hairline-border bg-neutral-900/30 space-y-4">
+                <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-400"></i>
+                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-400"></i>
                                 <span>Top Predictive Features (Calibrated XGBoost)</span>
                             </h3>
                             <p class="text-xs text-neutral-400">Ranked influence across dual-stock indicators, cointegration parameters, and momentum slopes.</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-purple-500/10 text-purple-300 border border-purple-500/20">23 Active Features</span>
+                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-blue-500/10 text-blue-300 border border-blue-500/15">23 Active Features</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
                         {% for item in pair_model_metrics.ranked_feature_importances[:8] %}
-                        <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                             <span class="text-neutral-300">{{ item.feature }}</span>
-                            <span class="text-purple-300 font-bold">{{ item.importance_pct }}%</span>
+                            <span class="text-blue-300 font-bold">{{ item.importance_pct }}%</span>
                         </div>
                         {% else %}
-                        <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                             <span class="text-neutral-300">z_score_entry</span>
-                            <span class="text-purple-300 font-bold">10.31%</span>
+                            <span class="text-blue-300 font-bold">10.31%</span>
                         </div>
-                        <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                             <span class="text-neutral-300">half_life_days</span>
-                            <span class="text-purple-300 font-bold">5.38%</span>
+                            <span class="text-blue-300 font-bold">5.38%</span>
                         </div>
-                        <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                             <span class="text-neutral-300">a_rsi_14</span>
-                            <span class="text-purple-300 font-bold">4.43%</span>
+                            <span class="text-blue-300 font-bold">4.43%</span>
                         </div>
-                        <div class="p-3 rounded-xl bg-black/60 hairline-border flex items-center justify-between">
+                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
                             <span class="text-neutral-300">hedge_ratio_beta</span>
-                            <span class="text-purple-300 font-bold">4.32%</span>
+                            <span class="text-blue-300 font-bold">4.32%</span>
                         </div>
                         {% endfor %}
                     </div>
@@ -531,7 +573,7 @@
         <!-- VIEW 2: 50 MA SETUP STRATEGY                                    -->
         <!-- =============================================================== -->
         <section id="view-ma50" class="hidden space-y-4">
-            <div class="p-6 rounded-2xl hairline-border bg-gradient-to-r from-blue-950/20 via-neutral-900/30 to-black p-6 space-y-4">
+            <div class="p-6 rounded-2xl hairline-border bg-[#121722] p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/20">
@@ -547,15 +589,15 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono">
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Entry Rule</span>
                         <p class="text-white font-bold mt-1">Buy = High + &#8377;1.00</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Stop Loss</span>
                         <p class="text-rose-400 font-bold mt-1">SL = Low - &#8377;1.00</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Target Payoff</span>
                         <p class="text-emerald-400 font-bold mt-1">Target = 1:2.00 R:R (2x Risk)</p>
                     </div>
@@ -567,7 +609,7 @@
         <!-- VIEW 3: GLOBAL REGIME STRATEGY                                  -->
         <!-- =============================================================== -->
         <section id="view-global" class="hidden space-y-4">
-            <div class="p-6 rounded-2xl hairline-border bg-gradient-to-r from-emerald-950/20 via-neutral-900/30 to-black p-6 space-y-4">
+            <div class="p-6 rounded-2xl hairline-border bg-[#121722] p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
@@ -583,15 +625,15 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono">
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Model</span>
                         <p class="text-white font-bold mt-1">Calibrated XGBoost Ensemble</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Forecast Horizon</span>
-                        <p class="text-purple-300 font-bold mt-1">7 Forward Trading Days</p>
+                        <p class="text-blue-300 font-bold mt-1">7 Forward Trading Days</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-black/60 hairline-border">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Probability Hurdle</span>
                         <p class="text-emerald-400 font-bold mt-1">Gain Prob &ge; 60%</p>
                     </div>
@@ -602,14 +644,14 @@
     </main>
 
     <!-- Interactive Pair Detail Popup Modal -->
-    <div id="pairModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-        <div class="relative w-full max-w-4xl bg-neutral-950 hairline-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div id="pairModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80  p-4">
+        <div class="relative w-full max-w-4xl bg-[#121722] hairline-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="p-6 hairline-bottom flex items-start justify-between bg-white/[0.02]">
                 <div>
                     <div class="flex items-center space-x-3">
-                        <div class="h-9 w-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-mono font-bold text-sm border border-purple-500/30">
+                        <div class="h-9 w-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center font-mono font-bold text-sm border border-blue-500/30">
                             <i data-lucide="activity" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -636,7 +678,7 @@
                     </div>
                     <div class="p-3 rounded-xl bg-white/[0.02] hairline-border">
                         <p class="text-[10px] uppercase font-mono text-neutral-500">1-Year Correlation</p>
-                        <p id="modalCorr1y" class="text-sm font-bold font-mono text-purple-400 mt-0.5">0.00</p>
+                        <p id="modalCorr1y" class="text-sm font-bold font-mono text-blue-400 mt-0.5">0.00</p>
                     </div>
                     <div class="p-3 rounded-xl bg-white/[0.02] hairline-border">
                         <p class="text-[10px] uppercase font-mono text-neutral-500">Hedge Ratio &beta;</p>
@@ -656,11 +698,11 @@
                 <div class="p-4 rounded-xl hairline-border bg-white/[0.02] space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-2">
-                            <i data-lucide="trending-up" class="w-4 h-4 text-purple-400"></i>
+                            <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
                             <span class="text-xs font-semibold text-white">Normalized Price Trajectory (Base 100)</span>
                         </div>
                         <div class="flex items-center space-x-3 text-xs font-mono">
-                            <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-purple-500"></span><span id="legendTickerA">Stock A</span></span>
+                            <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-blue-500"></span><span id="legendTickerA">Stock A</span></span>
                             <span class="flex items-center space-x-1.5"><span class="h-2 w-2 rounded-full bg-sky-400"></span><span id="legendTickerB">Stock B</span></span>
                         </div>
                     </div>
@@ -709,11 +751,11 @@
                 const btn = document.getElementById(`strat-btn-${s}`);
                 const view = document.getElementById(`view-${s}`);
                 if (s === strat) {
-                    btn.classList.add('bg-purple-500/15', 'border-purple-500/40', 'shadow-lg', 'shadow-purple-500/10');
+                    btn.classList.add('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
                     btn.classList.remove('bg-white/[0.02]', 'border-white/5');
                     view.classList.remove('hidden');
                 } else {
-                    btn.classList.remove('bg-purple-500/15', 'border-purple-500/40', 'shadow-lg', 'shadow-purple-500/10');
+                    btn.classList.remove('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
                     btn.classList.add('bg-white/[0.02]', 'border-white/5');
                     view.classList.add('hidden');
                 }
@@ -735,7 +777,7 @@
             if (modelTab) modelTab.classList.add('hidden');
 
             const inactiveCls = 'subnav-btn px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring';
-            const activeCls = 'subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-purple-600/30 border border-purple-500/40 shadow-sm flex items-center space-x-1.5 apple-spring';
+            const activeCls = 'subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm flex items-center space-x-1.5 apple-spring';
 
             btnPairs.className = inactiveCls;
             btnRules.className = inactiveCls;

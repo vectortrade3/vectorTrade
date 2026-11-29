@@ -4,30 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In — {{ app_name }}</title>
-    <!-- Tailwind CSS (Restrained Dark Palette) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    colors: {
-                        apple: {
-                            canvas: '#000000',
-                            card: 'rgba(28, 28, 30, 0.55)',
-                            border: 'rgba(255, 255, 255, 0.08)',
-                            blue: '#0A84FF',
-                            green: '#30D158',
-                            amber: '#FF9F0A',
-                            red: '#FF453A',
-                            subtext: '#8E8E93'
-                        }
-                    },
                     fontFamily: {
-                        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Helvetica Neue', 'sans-serif'],
-                        mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     }
                 }
             }
@@ -35,113 +24,113 @@
     </script>
     <style>
         body {
-            background-color: #000000;
-            color: #F5F5F7;
-            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            background-color: #0A0D14;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-font-smoothing: antialiased;
         }
-        .apple-spring {
-            transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .hairline-border {
+        .vt-card {
+            background-color: #121722;
             border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-well {
+            background-color: #07090E;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+            transition: border-color 150ms ease-out;
+        }
+        .vt-well:focus {
+            outline: none;
+            border-color: #2563EB;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px #2563EB;
+        }
+        .vt-btn-primary {
+            background-color: #2563EB;
+            border: 1px solid #3B82F6;
+            border-radius: 8px;
+            color: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+            transition: background-color 150ms ease-out;
+        }
+        .vt-btn-primary:hover {
+            background-color: #1D4ED8;
         }
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 selection:bg-blue-600/30 selection:text-blue-200">
 
-    <!-- Ambient Subtle Glow -->
-    <div class="fixed inset-0 pointer-events-none flex items-center justify-center">
-        <div class="w-[500px] h-[500px] bg-blue-500/[0.04] rounded-full blur-3xl"></div>
-    </div>
-
-    <!-- Login Container Card -->
-    <div class="relative w-full max-w-md rounded-3xl hairline-border bg-white/[0.03] backdrop-blur-2xl p-8 sm:p-10 shadow-2xl shadow-black space-y-7 border border-white/10 apple-spring">
-        
-        <!-- Header Branding -->
-        <div class="text-center space-y-3">
-            <div class="h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 mx-auto flex items-center justify-center text-white shadow-xl shadow-blue-500/25">
-                <i data-lucide="crosshair" class="w-7 h-7"></i>
+    <div class="w-full max-w-[380px] vt-card p-8 space-y-6">
+        <div class="flex items-center space-x-3">
+            <div class="h-9 w-9 rounded-lg bg-[#2563EB] flex items-center justify-center text-white shrink-0">
+                <i data-lucide="crosshair" class="w-5 h-5"></i>
             </div>
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-white">VectorTrade Online</h1>
-                <p class="text-xs text-apple-subtext font-mono mt-1">Cloud Orders & Execution Terminal</p>
+                <h1 class="text-lg font-semibold tracking-tight text-[#F1F5F9]">VectorTrade Online</h1>
+                <p class="text-xs text-[#94A3B8]">Algorithmic Order Terminal</p>
             </div>
         </div>
 
-        <!-- Error Alert (Conditional) -->
         {% if error %}
-        <div id="errorAlert" class="rounded-xl hairline-border bg-rose-500/10 border-rose-500/20 px-4 py-3 flex items-center space-x-3 text-xs text-rose-300 apple-spring">
-            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+        <div id="errorAlert" class="rounded-lg bg-[#280F12] border border-[#7F1D1D] px-3.5 py-2.5 flex items-center space-x-2.5 text-xs text-[#FCA5A5]">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-[#EF4444] shrink-0"></i>
             <span class="flex-1">{{ error }}</span>
         </div>
         {% endif %}
 
-        <!-- Login Form -->
         <form method="POST" action="/login" class="space-y-4">
-            <!-- Next redirect preserved -->
             <input type="hidden" name="next" value="{{ next or '/orders' }}">
 
-            <!-- Username Field -->
             <div class="space-y-1.5">
-                <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-apple-subtext">
+                <label for="username" class="block text-xs font-medium text-[#94A3B8]">
                     Username
                 </label>
                 <div class="relative">
-                    <i data-lucide="user" class="w-4 h-4 text-apple-subtext absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <i data-lucide="user" class="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="text" id="username" name="username" required autofocus autocomplete="username"
                            placeholder="Enter username"
-                           class="w-full bg-black/60 hairline-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-apple-subtext focus:outline-none focus:border-blue-500/60 apple-spring font-mono">
+                           class="w-full vt-well pl-9 pr-3.5 py-2.5 text-sm text-[#F1F5F9] placeholder-[#64748B] font-mono">
                 </div>
             </div>
 
-            <!-- Password Field -->
             <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                    <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-apple-subtext">
-                        Password
-                    </label>
-                </div>
+                <label for="password" class="block text-xs font-medium text-[#94A3B8]">
+                    Password
+                </label>
                 <div class="relative">
-                    <i data-lucide="lock" class="w-4 h-4 text-apple-subtext absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <i data-lucide="lock" class="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="password" id="password" name="password" required autocomplete="current-password"
                            placeholder="Enter password"
-                           class="w-full bg-black/60 hairline-border rounded-xl pl-10 pr-11 py-2.5 text-sm text-white placeholder-apple-subtext focus:outline-none focus:border-blue-500/60 apple-spring font-mono">
-                    <button type="button" onclick="togglePasswordVisibility()" 
-                            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-apple-subtext hover:text-white apple-spring">
+                           class="w-full vt-well pl-9 pr-10 py-2.5 text-sm text-[#F1F5F9] placeholder-[#64748B] font-mono">
+                    <button type="button" onclick="togglePasswordVisibility()"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#F1F5F9] transition-colors duration-150">
                         <i data-lucide="eye" id="eyeIcon" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Remember Session -->
-            <div class="flex items-center justify-between pt-1">
-                <label class="flex items-center space-x-2 text-xs text-apple-subtext cursor-pointer select-none">
-                    <input type="checkbox" name="remember" checked class="rounded border-white/20 bg-black/60 text-blue-500 focus:ring-0">
-                    <span>Remember on this browser</span>
+            <div class="flex items-center justify-between pt-0.5">
+                <label class="flex items-center space-x-2 text-xs text-[#94A3B8] cursor-pointer select-none">
+                    <input type="checkbox" name="remember" checked class="rounded border-white/20 bg-[#07090E] text-[#2563EB] focus:ring-0">
+                    <span>Remember session</span>
                 </label>
-                <span class="text-[11px] text-neutral-500 font-mono">v2.0</span>
             </div>
 
-            <!-- Submit Button -->
-            <button type="submit" class="w-full rounded-xl bg-white text-black font-semibold text-sm py-2.5 hover:bg-neutral-200 active:scale-[0.98] apple-spring shadow-lg flex items-center justify-center space-x-2">
+            <button type="submit" class="w-full vt-btn-primary text-sm py-2.5 flex items-center justify-center space-x-2">
                 <span>Sign In</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
         </form>
 
-        <!-- Security Footer -->
-        <div class="pt-2 border-t border-white/[0.06] text-center space-y-1">
-            <p class="text-[11px] text-neutral-400 font-mono flex items-center justify-center space-x-1.5">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>Protected Terminal • End-to-End Encrypted Session</span>
-            </p>
+        <div class="pt-3 border-t border-white/[0.06] text-center">
+            <p class="text-[11px] text-[#64748B] font-mono">VectorTrade Risk Engine &bull; Authorized Access</p>
         </div>
     </div>
 
     <script>
         lucide.createIcons();
-
         function togglePasswordVisibility() {
             const pwdInput = document.getElementById('password');
             const eyeIcon = document.getElementById('eyeIcon');

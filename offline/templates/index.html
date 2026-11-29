@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VectorTrade — Institutional Quant Terminal</title>
     <!-- Tailwind CSS CDN -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -14,23 +17,8 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: [
-                            '-apple-system',
-                            'BlinkMacSystemFont',
-                            '"SF Pro Display"',
-                            '"SF Pro Text"',
-                            '"Helvetica Neue"',
-                            'Helvetica',
-                            'Arial',
-                            'sans-serif'
-                        ],
-                        mono: [
-                            '"SF Mono"',
-                            'Menlo',
-                            'Monaco',
-                            'Consolas',
-                            'monospace'
-                        ]
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
                     },
                     colors: {
                         apple: {
@@ -48,7 +36,7 @@
                         }
                     },
                     transitionTimingFunction: {
-                        'apple-spring': 'cubic-bezier(0.16, 1, 0.3, 1)',
+                        'apple-spring':'cubic-bezier(0.16, 1, 0.3, 1)',
                     }
                 }
             }
@@ -99,161 +87,167 @@
             transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1);
         }
     </style>
+
+    <style>
+        /* VT Master Dark Override */
+        body {
+            background-color: #0A0D14 !important;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono, code, pre {
+            font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, monospace !important;
+            font-variant-numeric: tabular-nums;
+        }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+            transition: background-color 150ms ease-out, border-color 150ms ease-out;
+        }
+        .vt-control:hover {
+            background-color: #222B3D;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .apple-spring, .apple-btn, .tab-btn {
+            transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+            transform: none !important;
+        }
+        .glass-panel {
+            background: #121722 !important;
+            backdrop-filter: none !important;
+            border: 1px solid rgba(255, 255, 255, 0.07) !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05) !important;
+        }
+        .glass-nav {
+            background: rgba(10, 13, 20, 0.95) !important;
+            backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .hairline-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-bottom { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .hairline-top { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-blue-600/30">
 
-    <!-- APPLE-STYLE NAVIGATION BAR -->
-    <header class="sticky top-0 z-50 glass-nav">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-            <!-- Brand Logo -->
-            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <i data-lucide="activity" class="w-4 h-4 text-white"></i>
+    <!-- STANDARDIZED 56PX SINGLE-LINE HEADER -->
+    <header class="sticky top-0 z-50 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4 flex-nowrap">
+            <div class="flex items-center space-x-6 min-w-0">
+                <div class="flex items-center space-x-2.5 cursor-pointer shrink-0" onclick="switchTab('dashboard')">
+                    <div class="w-7 h-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9] whitespace-nowrap">VectorTrade</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08] whitespace-nowrap">OFFLINE</span>
                 </div>
-                <div class="flex flex-col">
-                    <span class="text-sm font-semibold tracking-tight text-white flex items-center gap-1.5">
-                        VectorTrade
-                        <span class="text-[10px] font-medium tracking-wide uppercase px-1.5 py-0.5 rounded-full bg-white/10 text-slate-300">Offline</span>
-                    </span>
-                    <span class="text-[11px] text-apple-textSecondary">Local Quantitative Engine</span>
-                </div>
+
+                <nav class="hidden md:flex items-center space-x-1 flex-nowrap">
+                    <button id="nav-dashboard" onclick="switchTab('dashboard')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[#F1F5F9] bg-[#19202E] border border-white/[0.12] flex items-center gap-1.5 whitespace-nowrap">
+                        <span>Dashboard</span>
+                    </button>
+                    <button id="nav-ma50" onclick="switchTab('ma50')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>50MA Trades</span>
+                    </button>
+                    <a href="/orders" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>Orders</span>
+                    </a>
+                    <a href="/strategies" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>Strategies</span>
+                    </a>
+                </nav>
             </div>
 
-            <!-- Navigation Links -->
-            <nav class="hidden md:flex items-center space-x-1 bg-black/40 p-1.5 rounded-full border border-white/5">
-                <!-- 0. Dashboard (Default Homepage) -->
-                <button id="nav-dashboard" onclick="switchTab('dashboard')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-white bg-white/15 shadow-sm flex items-center gap-1.5">
-                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
-                    <span>Dashboard</span>
-                </button>
-
-                <!-- 1. Download -->
-                <button id="nav-download" onclick="switchTab('download')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <span>Download</span>
-                </button>
-
-                <!-- 2. Feature Gen -->
-                <button id="nav-features" onclick="switchTab('features')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <span>Feature Gen</span>
-                </button>
-
-                <!-- 3. Data Cleaning -->
-                <button id="nav-cleaning" onclick="switchTab('cleaning')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <span>Data Cleaning</span>
-                </button>
-
-                <!-- 4. Model Training -->
-                <button id="nav-training" onclick="switchTab('training')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <span>Model Training</span>
-                </button>
-
-                <!-- 5. Inference -->
-                <button id="nav-inference" onclick="switchTab('inference')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <span>Inference</span>
-                </button>
-
-                <!-- 6. Analysis (Daily Market Scanner & AI Trade Finalizer) -->
-                <button id="nav-analysis" onclick="switchTab('analysis')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span>Analysis</span>
-                </button>
-
-                <!-- 7. 50MA Strategy Data & Trades Visualizer -->
-                <button id="nav-ma50" onclick="switchTab('ma50')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
-                    <i data-lucide="candlestick-chart" class="w-3.5 h-3.5 text-purple-400"></i>
-                    <span>50MA Trades</span>
-                </button>
-
-                <!-- 7. Logs -->
-                <button id="nav-logs" onclick="switchTab('logs')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-apple-textSecondary hover:text-white flex items-center gap-1.5">
+            <div class="flex items-center space-x-2.5 shrink-0">
+                <button id="nav-logs" onclick="switchTab('logs')" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-[#F1F5F9] flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
                     <span>Task Logs</span>
                 </button>
-
-                <!-- 8. Orders & Trade Book (Synced with MongoDB Atlas) -->
-                <a href="/orders" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-emerald-300 hover:text-white flex items-center gap-1.5 border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 apple-spring">
-                    <i data-lucide="book-marked" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span>Orders &amp; Trade Book</span>
-                </a>
-
-                <!-- 9. Strategies & Pairs -->
-                <a href="/strategies" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-purple-300 hover:text-white flex items-center gap-1.5 border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 apple-spring">
-                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-purple-400"></i>
-                    <span>Strategies</span>
-                </a>
-            </nav>
-
-            <!-- Real-Time WebSocket Engine Status Indicator -->
-            <div class="flex items-center space-x-2 bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
-                <span id="systemPulseDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span id="systemStatusText" class="text-xs font-medium text-slate-300 font-mono">Ready</span>
+                <div class="flex items-center space-x-2 vt-control px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    <span id="systemPulseDot" class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                    <span id="systemStatusText" class="text-xs font-medium text-[#94A3B8] font-mono">Ready</span>
+                </div>
             </div>
         </div>
     </header>
 
     <!-- MAIN APP CONTAINER -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-6 py-8">
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-6 py-6 space-y-5">
+
+        <!-- 6-STAGE HORIZONTAL PIPELINE STRIP (1-Click Stage Navigation) -->
+        <div class="vt-card p-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5">
+            <button id="nav-download" onclick="switchTab('download')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>1. Download</span>
+                <span class="w-1.5 h-1.5 rounded-full {% if download_info.status == 'COMPLETED' %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+            </button>
+            <button id="nav-features" onclick="switchTab('features')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>2. Feature Gen</span>
+                <span class="w-1.5 h-1.5 rounded-full {% if feature_gen_info.status == 'COMPLETED' %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+            </button>
+            <button id="nav-cleaning" onclick="switchTab('cleaning')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>3. Cleaning</span>
+                <span class="w-1.5 h-1.5 rounded-full {% if data_cleaning_info.status == 'COMPLETED' %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+            </button>
+            <button id="nav-training" onclick="switchTab('training')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>4. Training</span>
+                <span class="w-1.5 h-1.5 rounded-full {% if models_info.status == 'COMPLETED' %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+            </button>
+            <button id="nav-inference" onclick="switchTab('inference')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>5. Inference</span>
+                <span class="w-1.5 h-1.5 rounded-full {% if inference_info.status == 'COMPLETED' %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+            </button>
+            <button id="nav-analysis" onclick="switchTab('analysis')" class="tab-btn flex-1 min-w-[130px] px-3 py-2 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center justify-between whitespace-nowrap">
+                <span>6. Daily Scan</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
+            </button>
+        </div>
 
         <!-- ============================================================= -->
         <!-- TAB 0: DASHBOARD (PRIMARY HOMEPAGE & COMMAND CENTER) -->
         <!-- ============================================================= -->
         <section id="tab-dashboard-view" class="space-y-6">
 
-            <!-- Main Hero Banner with Run All Analysis CTA -->
-            <div class="glass-panel rounded-3xl p-8 relative overflow-hidden border border-white/10 shadow-2xl">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-                    <div class="space-y-3 max-w-xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium">
-                            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
-                            Central Command Center &bull; Pipeline Orchestrator
-                        </div>
-                        <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-white">
+            <!-- Main Command Banner (No Floating Pills, No Glossy Blobs, Single Primary CTA) -->
+            <div class="vt-card p-6 sm:p-8">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-2xl">
+                        <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">
                             Quantitative Pipeline Dashboard
                         </h1>
-                        <p class="text-sm text-apple-textSecondary leading-relaxed">
-                            Monitor and trigger all quantitative stages: market data synchronization, alpha engineering, dataset hygiene, estimator calibration, and out-of-sample strategy inference.
+                        <p class="text-sm text-[#94A3B8] leading-relaxed">
+                            Offline market data synchronization, feature engineering, dataset cleaning, model calibration, and daily signal scanning.
                         </p>
 
-                        <!-- Pipeline Status Strip -->
-                        <div class="flex items-center gap-3 pt-1">
+                        <div class="flex items-center gap-2 pt-1 text-xs font-mono text-[#94A3B8]">
                             {% set all_completed = (download_info.status == 'COMPLETED' and feature_gen_info.status == 'COMPLETED' and data_cleaning_info.status == 'COMPLETED' and models_info.status == 'COMPLETED' and inference_info.status == 'COMPLETED') %}
-                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono">
-                                <span id="pipelineStatusDot" class="w-2.5 h-2.5 rounded-full {% if all_completed %}bg-emerald-400{% else %}bg-slate-400{% endif %}"></span>
-                                <span id="pipelineStatusText" class="text-slate-300">{% if all_completed %}All 5 Stages Completed &bull; Pipeline Up-To-Date{% else %}System Idle &bull; Click Run All Analysis to begin{% endif %}</span>
-                            </div>
+                            <span id="pipelineStatusDot" class="w-2 h-2 rounded-full {% if all_completed %}bg-[#10B981]{% else %}bg-[#64748B]{% endif %}"></span>
+                            <span id="pipelineStatusText">{% if all_completed %}All 5 Stages Completed &bull; Ready for Market Scan{% else %}Idle &bull; Run Daily Analysis to execute full pipeline{% endif %}</span>
                         </div>
                     </div>
 
-                    <!-- Master Action & System Pulse Status Card -->
-                    <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
-                        <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                            <button id="btnRunAllAnalysis" onclick="triggerRunAllAnalysis()" class="apple-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-indigo-500/25 disabled:opacity-50 disabled:pointer-events-none transition-all">
-                                <i data-lucide="play-circle" class="w-5 h-5"></i>
-                                <span>Run All Analysis</span>
-                            </button>
-                            <button id="btnAbortPipeline" onclick="abortPipeline()" class="hidden px-4 py-3.5 rounded-2xl bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center gap-1.5 transition-all">
-                                <i data-lucide="square" class="w-3.5 h-3.5"></i>
-                                <span>Abort</span>
-                            </button>
+                    <div class="flex flex-wrap items-center gap-3 shrink-0">
+                        <div class="text-xs font-mono text-[#64748B] vt-well px-3 py-2">
+                            Port <span id="dashHostBadge" class="text-[#94A3B8]">30307</span>
                         </div>
-                        <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 shadow-inner">
-                            <div class="text-left">
-                                <div class="text-[10px] uppercase tracking-wider text-apple-textSecondary font-medium">Engine Mode</div>
-                                <div class="text-xs font-semibold text-white flex items-center gap-2">
-                                    VectorTrade Local
-                                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                                </div>
-                            </div>
-                            <div class="h-6 w-px bg-white/10"></div>
-                            <div class="text-[11px] text-apple-textSecondary font-mono">
-                                Port 30307 &bull; <span id="dashHostBadge">vectortrade:30307</span>
-                            </div>
-                        </div>
+                        <button id="btnRunAllAnalysis" onclick="triggerRunAllAnalysis()" class="px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] border border-[#3B82F6] text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none transition-colors duration-150">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>Run All Analysis</span>
+                        </button>
+                        <button id="btnAbortPipeline" onclick="abortPipeline()" class="hidden px-4 py-2.5 rounded-lg vt-control border-[#7F1D1D] text-[#EF4444] text-xs font-semibold flex items-center gap-1.5">
+                            <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                            <span>Abort</span>
+                        </button>
                     </div>
                 </div>
-
-                <!-- Subtle Background Grid/Glow -->
-                <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="absolute -left-20 -top-20 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
             </div>
 
             <!-- Executive KPI Strip (4 Pillars) -->
@@ -269,7 +263,7 @@
                 <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
                     <span class="text-xs font-medium text-apple-textSecondary uppercase tracking-wider">Alpha Signals</span>
                     <div class="mt-2">
-                        <span id="dashKpiFeatureDate" class="text-xl font-semibold text-purple-400 font-mono">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
+                        <span id="dashKpiFeatureDate" class="text-xl font-semibold text-blue-400 font-mono">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
                         <div class="text-xs text-apple-textSecondary mt-0.5">137 Signal Indicators</div>
                     </div>
                 </div>
@@ -291,7 +285,7 @@
                 <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
                     <span class="text-xs font-medium text-apple-textSecondary uppercase tracking-wider">Estimators Calibrated</span>
                     <div class="mt-2">
-                        <span id="dashKpiModelsState" class="text-xl font-semibold text-indigo-400 font-mono">{{ models_info.status or 'COMPLETED' }}</span>
+                        <span id="dashKpiModelsState" class="text-xl font-semibold text-blue-400 font-mono">{{ models_info.status or 'COMPLETED' }}</span>
                         <div class="text-xs text-apple-textSecondary mt-0.5">Strategy &amp; Global Models</div>
                     </div>
                 </div>
@@ -300,13 +294,13 @@
             <!-- ============================================================= -->
             <!-- DYNAMIC STRATEGY SELECTION & MODEL EXECUTION CONTROL -->
             <!-- ============================================================= -->
-            <div class="glass-panel rounded-2xl p-6 border border-white/10 bg-gradient-to-r from-slate-900/60 via-purple-950/20 to-slate-900/60 shadow-xl space-y-4">
+            <div class="glass-panel rounded-2xl p-6 border border-white/10 from-slate-900/60 via-blue-950/20 to-slate-900/60 shadow-xl space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-medium">Modular Alpha Engines</span>
+                            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-medium">Modular Alpha Engines</span>
                             <h2 class="text-base font-semibold text-white tracking-tight flex items-center gap-2">
-                                <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
+                                <i data-lucide="cpu" class="w-4 h-4 text-blue-400"></i>
                                 Strategy Model Selection &amp; Execution Control
                             </h2>
                             <span id="dashActiveStrategiesCountBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
@@ -404,7 +398,7 @@
                             </div>
                         </div>
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                            <div id="dashDownloadBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="dashDownloadBarFill" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashDownloadMessage">Connecting to market feed...</span>
@@ -418,12 +412,12 @@
                 <div id="dashCard-features" class="glass-panel rounded-2xl p-6 transition-all border {% if is_features_done %}border-emerald-500/35 bg-emerald-500/[0.02]{% else %}border-white/5 hover:border-white/10{% endif %}">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="cpu" class="w-5 h-5 text-purple-400"></i>
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/15 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="cpu" class="w-5 h-5 text-blue-400"></i>
                             </div>
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-medium">Stage 02</span>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-medium">Stage 02</span>
                                     <h3 class="text-base font-semibold text-white">Quantitative Feature Engineering</h3>
                                     <span id="dashBadge-features" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full {% if is_features_done %}bg-emerald-500/15 text-emerald-400 border border-emerald-500/25{% else %}bg-white/5 text-apple-textSecondary border border-white/10{% endif %}">{% if is_features_done %}DONE{% else %}IDLE{% endif %}</span>
                                     <span id="dashFeatBadge" class="hidden">{% if is_features_done %}DONE{% else %}IDLE{% endif %}</span>
@@ -433,12 +427,12 @@
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Alpha Generated:</span>
-                                    <span id="dashDate-features" class="font-mono text-purple-300 font-medium">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
+                                    <span id="dashDate-features" class="font-mono text-blue-300 font-medium">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
-                                        <i data-lucide="clock" class="w-3 h-3 text-purple-400"></i>
+                                        <i data-lucide="clock" class="w-3 h-3 text-blue-400"></i>
                                         <span class="text-apple-textSecondary">Completed:</span>
-                                        <span id="dashCompleted-features" class="font-medium text-purple-300">
+                                        <span id="dashCompleted-features" class="font-medium text-blue-300">
                                             {% if feature_gen_info.last_run_timestamp %}
                                                 {{ feature_gen_info.last_run_timestamp[:19].replace('T', ' ') }}
                                             {% else %}
@@ -453,7 +447,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3 shrink-0 self-end md:self-center">
-                            <button id="btnDashFeatureGen" onclick="triggerFeatureGen()" class="btn-apple-primary px-5 py-2.5 rounded-xl text-xs font-medium text-white flex items-center gap-2 shadow-lg shadow-purple-500/20">
+                            <button id="btnDashFeatureGen" onclick="triggerFeatureGen()" class="btn-apple-primary px-5 py-2.5 rounded-xl text-xs font-medium text-white flex items-center gap-2 shadow-lg ">
                                 <i data-lucide="sparkles" class="w-4 h-4"></i>
                                 <span>Generate Features</span>
                             </button>
@@ -466,7 +460,7 @@
                             <div class="flex items-center gap-2">
                                 <span id="dashFeatPhase" class="font-medium text-white">Computing Alpha Indicators</span>
                                 <span class="text-white/20">&bull;</span>
-                                <span id="dashFeatStock" class="text-purple-400 font-mono">Constituent</span>
+                                <span id="dashFeatStock" class="text-blue-400 font-mono">Constituent</span>
                             </div>
                             <div class="flex items-center gap-3 font-mono">
                                 <span id="dashFeatPercent" class="text-white font-semibold">0%</span>
@@ -474,7 +468,7 @@
                             </div>
                         </div>
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                            <div id="dashFeatBarFill" class="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="dashFeatBarFill" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashFeatMessage">Initializing indicators...</span>
@@ -523,10 +517,10 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2.5 shrink-0 self-end md:self-center">
-                            <button id="btnDash50MATrades" onclick="switchTab('ma50')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-white bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 flex items-center gap-2 transition-all shadow-md shadow-purple-500/10">
-                                <i data-lucide="candlestick-chart" class="w-4 h-4 text-purple-400"></i>
+                            <button id="btnDash50MATrades" onclick="switchTab('ma50')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-white bg-blue-500/15 hover:bg-[#1D4ED8]/25 border border-blue-500/30 flex items-center gap-2 transition-all shadow-md ">
+                                <i data-lucide="candlestick-chart" class="w-4 h-4 text-blue-400"></i>
                                 <span>50MA Strategy Trades</span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-500/30 text-purple-200">8,667</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-500/30 text-blue-200">8,667</span>
                             </button>
                             <button id="btnDashDataClean" onclick="triggerDataClean()" class="btn-apple-primary px-5 py-2.5 rounded-xl text-xs font-medium text-white flex items-center gap-2 shadow-lg shadow-teal-500/20">
                                 <i data-lucide="play" class="w-4 h-4"></i>
@@ -549,7 +543,7 @@
                             </div>
                         </div>
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                            <div id="dashCleanBarFill" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="dashCleanBarFill" class="h-full from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashCleanMessage">Combining datasets...</span>
@@ -563,12 +557,12 @@
                 <div id="dashCard-training" class="glass-panel rounded-2xl p-6 transition-all border {% if is_training_done %}border-emerald-500/35 bg-emerald-500/[0.02]{% else %}border-white/5 hover:border-white/10{% endif %}">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex items-start gap-4">
-                            <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                <i data-lucide="brain" class="w-5 h-5 text-indigo-400"></i>
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="brain" class="w-5 h-5 text-blue-400"></i>
                             </div>
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-medium">Stage 04</span>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-medium">Stage 04</span>
                                     <h3 class="text-base font-semibold text-white">Machine Learning Model Training</h3>
                                     <span id="dashBadge-training" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full {% if is_training_done %}bg-emerald-500/15 text-emerald-400 border border-emerald-500/25{% else %}bg-white/5 text-apple-textSecondary border border-white/10{% endif %}">{% if is_training_done %}DONE{% else %}IDLE{% endif %}</span>
                                     <span id="dashTrainBadge" class="hidden">{% if is_training_done %}DONE{% else %}IDLE{% endif %}</span>
@@ -578,12 +572,12 @@
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Models Calibrated:</span>
-                                    <span id="dashDate-training" class="font-mono text-indigo-300 font-medium">{{ models_info.last_trained_date or '2026-10-30' }}</span>
+                                    <span id="dashDate-training" class="font-mono text-blue-300 font-medium">{{ models_info.last_trained_date or '2026-10-30' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
-                                        <i data-lucide="clock" class="w-3 h-3 text-indigo-400"></i>
+                                        <i data-lucide="clock" class="w-3 h-3 text-blue-400"></i>
                                         <span class="text-apple-textSecondary">Completed:</span>
-                                        <span id="dashCompleted-training" class="font-medium text-indigo-300">
+                                        <span id="dashCompleted-training" class="font-medium text-blue-300">
                                             {% if models_info.last_run_timestamp %}
                                                 {{ models_info.last_run_timestamp[:19].replace('T', ' ') }}
                                             {% else %}
@@ -600,12 +594,12 @@
                         <div class="flex flex-col md:flex-row items-end md:items-center gap-3 shrink-0 self-end md:self-center">
                             <!-- Direct Page Link Button (Step 4 Requirement) -->
                             <div id="dashTrainingResultLink" class="{% if models_info.status == 'COMPLETED' %}{% else %}hidden{% endif %}">
-                                <button onclick="switchTab('training')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-indigo-300 hover:text-white bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 flex items-center gap-1.5 transition-all">
+                                <button onclick="switchTab('training')" class="px-4 py-2.5 rounded-xl text-xs font-medium text-blue-300 hover:text-white bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 flex items-center gap-1.5 transition-all">
                                     <span>View Model Training Results</span>
                                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
-                            <button id="btnDashTrainAll" onclick="triggerTrainAll(true)" class="btn-apple-primary px-5 py-2.5 rounded-xl text-xs font-medium text-white flex items-center gap-2 shadow-lg shadow-indigo-500/20">
+                            <button id="btnDashTrainAll" onclick="triggerTrainAll(true)" class="btn-apple-primary px-5 py-2.5 rounded-xl text-xs font-medium text-white flex items-center gap-2 shadow-lg shadow-blue-500/20">
                                 <i data-lucide="flame" class="w-4 h-4"></i>
                                 <span>Train All Models</span>
                             </button>
@@ -618,7 +612,7 @@
                             <div class="flex items-center gap-2">
                                 <span id="dashTrainPhase" class="font-medium text-white">Calibrating Estimators</span>
                                 <span class="text-white/20">&bull;</span>
-                                <span id="dashTrainModel" class="text-indigo-400 font-mono">5_year_xgboost_model.pkl</span>
+                                <span id="dashTrainModel" class="text-blue-400 font-mono">5_year_xgboost_model.pkl</span>
                             </div>
                             <div class="flex items-center gap-3 font-mono">
                                 <span id="dashTrainPercent" class="text-white font-semibold">0%</span>
@@ -626,7 +620,7 @@
                             </div>
                         </div>
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                            <div id="dashTrainBarFill" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="dashTrainBarFill" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashTrainMessage">Optimizing hyperparameters...</span>
@@ -703,7 +697,7 @@
                             </div>
                         </div>
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden">
-                            <div id="dashInferBarFill" class="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="dashInferBarFill" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashInferMessage">Validating predictions on unseen test split...</span>
@@ -720,7 +714,7 @@
             <!-- ============================================================= -->
             {% set is_analysis_done = (daily_analysis_info and daily_analysis_info.status == 'COMPLETED') %}
             {% set setups_count = (daily_analysis_info.finalized_trades|length) if (daily_analysis_info and daily_analysis_info.finalized_trades) else 0 %}
-            <div id="dashCard-daily-analysis" class="glass-panel rounded-3xl p-7 relative overflow-hidden border border-emerald-500/25 bg-gradient-to-br from-emerald-950/20 via-slate-900/40 to-slate-950/80 shadow-2xl transition-all">
+            <div id="dashCard-daily-analysis" class="glass-panel rounded-3xl p-7 relative overflow-hidden border border-emerald-500/25 from-emerald-950/20 via-slate-900/40 to-slate-950/80 shadow-2xl transition-all">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                     <div class="space-y-2 max-w-2xl">
                         <div class="flex flex-wrap items-center gap-2">
@@ -729,7 +723,7 @@
                                 Production Alpha Engine
                             </span>
                             <span id="dashBadge-analysis-market" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 text-xs font-mono">
-                                <span class="w-2 h-2 rounded-full {% if market_schedule and market_schedule.is_open %}bg-emerald-400 animate-pulse{% else %}bg-slate-400{% endif %}"></span>
+                                <span class="w-2 h-2 rounded-full {% if market_schedule and market_schedule.is_open %}bg-emerald-400 {% else %}bg-slate-400{% endif %}"></span>
                                 <span id="dashScheduleStatusText">
                                     {% if market_schedule and market_schedule.market_status %}
                                         {{ market_schedule.market_status }}
@@ -775,7 +769,7 @@
 
                     <!-- Action Buttons -->
                     <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
-                        <button id="btnDashRunAnalysis" onclick="triggerDailyAnalysis(false)" class="apple-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/20 disabled:opacity-50 disabled:pointer-events-none transition-all">
+                        <button id="btnDashRunAnalysis" onclick="triggerDailyAnalysis(false)" class="apple-btn px-6 py-3.5 rounded-2xl from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/20 disabled:opacity-50 disabled:pointer-events-none transition-all">
                             <i data-lucide="play" class="w-4 h-4 fill-white"></i>
                             <span>Run Daily Market Analysis</span>
                         </button>
@@ -800,7 +794,7 @@
                         </div>
                     </div>
                     <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <div id="dashAnalysisBarFill" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        <div id="dashAnalysisBarFill" class="h-full from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                     <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                         <span id="dashAnalysisMessage">Initializing daily market pipeline...</span>
@@ -824,7 +818,7 @@
                     </div>
                     <div class="bg-white/[0.02] border border-white/5 rounded-xl p-3">
                         <div class="text-[10px] text-apple-textSecondary uppercase tracking-wider">Global Regime Only</div>
-                        <div id="dashStatGlobal" class="text-base font-semibold text-purple-400 font-mono mt-1">
+                        <div id="dashStatGlobal" class="text-base font-semibold text-blue-400 font-mono mt-1">
                             {{ daily_analysis_info.strategies_breakdown.get('Global Regime', 0) if daily_analysis_info and daily_analysis_info.strategies_breakdown else 0 }} Setups
                         </div>
                     </div>
@@ -947,8 +941,8 @@
                     </div>
 
                     <!-- Progress Bar Track & Fluid Fill -->
-                    <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden p-0.5 border border-white/5">
-                        <div id="progressBarFill" class="progress-bar-fill h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 shadow-sm" style="width: 0%"></div>
+                    <div class="w-full h-2.5 bg-[#07090E] rounded-full overflow-hidden p-0.5 border border-white/5">
+                        <div id="progressBarFill" class="progress-bar-fill h-full rounded-full bg-blue-500 shadow-sm" style="width: 0%"></div>
                     </div>
                 </div>
 
@@ -1002,7 +996,7 @@
             <div class="glass-panel rounded-3xl p-8 relative overflow-hidden">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                     <div class="space-y-2 max-w-xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-medium">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/15 text-blue-400 text-xs font-medium">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                             Alpha & Momentum Signals
                         </div>
@@ -1016,7 +1010,7 @@
 
                     <!-- Action Button -->
                     <div class="flex items-center gap-3">
-                        <button id="btnFeatureGen" onclick="triggerFeatureGen()" class="apple-btn px-6 py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/25 disabled:opacity-40 disabled:pointer-events-none">
+                        <button id="btnFeatureGen" onclick="triggerFeatureGen()" class="apple-btn px-6 py-3.5 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 disabled:opacity-40 disabled:pointer-events-none">
                             <i data-lucide="zap" class="w-4 h-4"></i>
                             <span>Generate Features</span>
                         </button>
@@ -1035,7 +1029,7 @@
                     <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                         <div class="text-[11px] font-medium text-apple-textSecondary">Engineered Scope</div>
                         <div class="text-base font-semibold text-white mt-1">
-                            <span class="text-purple-400 font-mono">207</span> Stocks
+                            <span class="text-blue-400 font-mono">207</span> Stocks
                         </div>
                     </div>
 
@@ -1077,7 +1071,7 @@
                     <!-- Stock Counter & Active Stock Indicator -->
                     <div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5">
                         <div class="flex items-center gap-2">
-                            <i data-lucide="cpu" class="w-4 h-4 text-purple-400"></i>
+                            <i data-lucide="cpu" class="w-4 h-4 text-blue-400"></i>
                             <span class="text-apple-textSecondary">Active Stock:</span>
                             <span id="featStockName" class="font-mono font-semibold text-white">RELIANCE</span>
                         </div>
@@ -1088,15 +1082,15 @@
                     </div>
 
                     <!-- Progress Bar Track & Fluid Fill -->
-                    <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden p-0.5 border border-white/5">
-                        <div id="featProgressBarFill" class="progress-bar-fill h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 shadow-sm" style="width: 0%"></div>
+                    <div class="w-full h-2.5 bg-[#07090E] rounded-full overflow-hidden p-0.5 border border-white/5">
+                        <div id="featProgressBarFill" class="progress-bar-fill h-full rounded-full bg-blue-500 shadow-sm" style="width: 0%"></div>
                     </div>
                 </div>
 
                 <!-- Stage 2: SAVING DATA (Heading = Saving Data, NO Progress Line) -->
                 <div id="viewFeatSaving" class="hidden py-6 text-center space-y-3">
-                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 mb-1">
-                        <i data-lucide="hard-drive-download" class="w-6 h-6 animate-pulse"></i>
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/15 text-blue-400 mb-1">
+                        <i data-lucide="hard-drive-download" class="w-6 h-6 "></i>
                     </div>
                     <div class="space-y-1">
                         <h2 class="text-lg font-semibold tracking-tight text-white uppercase font-mono">
@@ -1140,7 +1134,7 @@
                 <!-- IDLE / READY STATE -->
                 <div id="viewFeatIdle" class="py-3 flex items-center justify-between text-xs text-apple-textSecondary">
                     <div class="flex items-center gap-2">
-                        <i data-lucide="info" class="w-4 h-4 text-purple-400"></i>
+                        <i data-lucide="info" class="w-4 h-4 text-blue-400"></i>
                         <span>Click <strong class="text-white">Generate Features</strong> to compute indicators across all constituent CSVs.</span>
                     </div>
                     <span class="text-apple-textTertiary font-mono">207 Stocks Ready</span>
@@ -1172,10 +1166,10 @@
 
                     <!-- Action Button -->
                     <div class="flex flex-wrap items-center gap-3">
-                        <button onclick="switchTab('ma50')" class="apple-btn px-5 py-3.5 rounded-2xl bg-purple-600/25 hover:bg-purple-600/40 text-white text-sm font-semibold flex items-center justify-center gap-2.5 border border-purple-500/30 transition-all shadow-lg shadow-purple-500/15">
-                            <i data-lucide="candlestick-chart" class="w-4 h-4 text-purple-300"></i>
+                        <button onclick="switchTab('ma50')" class="apple-btn px-5 py-3.5 rounded-2xl bg-blue-600/20 hover:bg-blue-600/30 text-white text-sm font-semibold flex items-center justify-center gap-2.5 border border-blue-500/30 transition-all shadow-lg shadow-blue-500/15">
+                            <i data-lucide="candlestick-chart" class="w-4 h-4 text-blue-300"></i>
                             <span>View 50MA Strategy Data</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-purple-500/30 text-purple-200">8,667 Setups</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-mono bg-blue-500/30 text-blue-200">8,667 Setups</span>
                         </button>
                         <button id="btnDataClean" onclick="triggerDataClean()" class="apple-btn px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:pointer-events-none transition-all">
                             <i data-lucide="filter" class="w-4 h-4"></i>
@@ -1249,8 +1243,8 @@
                     </div>
 
                     <!-- Progress Bar Track & Fluid Fill -->
-                    <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden p-0.5 border border-white/5">
-                        <div id="cleanProgressBarFill" class="progress-bar-fill h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 shadow-sm" style="width: 0%"></div>
+                    <div class="w-full h-2.5 bg-[#07090E] rounded-full overflow-hidden p-0.5 border border-white/5">
+                        <div id="cleanProgressBarFill" class="progress-bar-fill h-full rounded-full from-emerald-500 to-teal-500 shadow-sm" style="width: 0%"></div>
                     </div>
                 </div>
 
@@ -1272,7 +1266,7 @@
                 <!-- Stage 3: SAVING DATA (Pulsing Hard Drive Icon) -->
                 <div id="viewCleanSaving" class="hidden py-6 text-center space-y-3">
                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-teal-400 mb-1">
-                        <i data-lucide="hard-drive-download" class="w-6 h-6 animate-pulse"></i>
+                        <i data-lucide="hard-drive-download" class="w-6 h-6 "></i>
                     </div>
                     <div class="space-y-1">
                         <h2 class="text-lg font-semibold tracking-tight text-white uppercase font-mono">
@@ -1334,7 +1328,7 @@
             <div class="glass-panel rounded-3xl p-8 relative overflow-hidden">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                     <div class="space-y-2 max-w-xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-medium">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium">
                             <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
                             Machine Learning Calibration Engine
                         </div>
@@ -1342,13 +1336,13 @@
                             Model Training & Optimization
                         </h1>
                         <p class="text-sm text-apple-textSecondary leading-relaxed">
-                            Calibrates the 50MA Pullback Setup Strategy model (predicting <span class="font-mono text-indigo-400 text-xs font-medium">max_r_achieved</span>) alongside dual-head Global Market Regime models (predicting 7D forward <span class="font-mono text-indigo-400 text-xs font-medium">Max Gain</span> & <span class="font-mono text-indigo-400 text-xs font-medium">Max Drop</span>).
+                            Calibrates the 50MA Pullback Setup Strategy model (predicting <span class="font-mono text-blue-400 text-xs font-medium">max_r_achieved</span>) alongside dual-head Global Market Regime models (predicting 7D forward <span class="font-mono text-blue-400 text-xs font-medium">Max Gain</span> & <span class="font-mono text-blue-400 text-xs font-medium">Max Drop</span>).
                         </p>
                     </div>
 
                     <!-- Hero Actions -->
                     <div class="flex items-center gap-3">
-                        <button id="btnTrainAll" onclick="triggerTrainAll()" class="apple-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 disabled:opacity-40 disabled:pointer-events-none transition-all">
+                        <button id="btnTrainAll" onclick="triggerTrainAll()" class="apple-btn px-6 py-3.5 rounded-2xl bg-blue-500 hover:from-blue-500 hover:to-purple-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg  disabled:opacity-40 disabled:pointer-events-none transition-all">
                             <i data-lucide="layers" class="w-4 h-4"></i>
                             <span>Train All Models</span>
                         </button>
@@ -1367,7 +1361,7 @@
                     <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                         <div class="text-[11px] font-medium text-apple-textSecondary">Active Production Models</div>
                         <div id="statTrainModelCount" class="text-base font-semibold text-white mt-1">
-                            <span class="text-indigo-400 font-mono">3</span> Architectures
+                            <span class="text-blue-400 font-mono">3</span> Architectures
                         </div>
                     </div>
 
@@ -1380,8 +1374,8 @@
 
                     <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                         <div class="text-[11px] font-medium text-apple-textSecondary">Engine State</div>
-                        <div id="statTrainState" class="text-xs font-semibold text-indigo-400 mt-1 flex items-center gap-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                        <div id="statTrainState" class="text-xs font-semibold text-blue-400 mt-1 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
                             {{ models_info.status or 'READY' }}
                         </div>
                     </div>
@@ -1463,7 +1457,7 @@
                 <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between space-y-6 border border-white/5 relative overflow-hidden">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
-                            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-[11px] font-medium">
+                            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/15 text-blue-400 text-[11px] font-medium">
                                 <i data-lucide="globe" class="w-3 h-3"></i>
                                 Notebook 4.2 • Global Regime Forecasters
                             </div>
@@ -1475,7 +1469,7 @@
                         <div>
                             <h2 class="text-xl font-semibold text-white tracking-tight">Global Market Regime Models</h2>
                             <p class="text-xs text-apple-textSecondary mt-1 leading-relaxed">
-                                Dual-head XGBoost regressors forecasting 7-day forward <span class="font-mono text-purple-400 text-[11px]">max_gain_7d</span> and <span class="font-mono text-purple-400 text-[11px]">max_loss_7d</span> across all 207 constituent stocks and market phases.
+                                Dual-head XGBoost regressors forecasting 7-day forward <span class="font-mono text-blue-400 text-[11px]">max_gain_7d</span> and <span class="font-mono text-blue-400 text-[11px]">max_loss_7d</span> across all 207 constituent stocks and market phases.
                             </p>
                         </div>
 
@@ -1489,13 +1483,13 @@
                             </div>
                             <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
                                 <div class="text-[10px] text-apple-textTertiary uppercase font-semibold">Max Gain MAE</div>
-                                <div id="statGlobalGainMae" class="text-base font-semibold text-purple-400 mt-0.5 font-mono">
+                                <div id="statGlobalGainMae" class="text-base font-semibold text-blue-400 mt-0.5 font-mono">
                                     {{ "{:.4f}".format(models_info.global_models.mae_gain) if models_info and models_info.global_models and models_info.global_models.mae_gain else '0.0420' }}
                                 </div>
                             </div>
                             <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
                                 <div class="text-[10px] text-apple-textTertiary uppercase font-semibold">Max Drop MAE</div>
-                                <div id="statGlobalDropMae" class="text-sm font-semibold text-purple-400/90 mt-0.5 font-mono">
+                                <div id="statGlobalDropMae" class="text-sm font-semibold text-blue-400/90 mt-0.5 font-mono">
                                     {{ "{:.4f}".format(models_info.global_models.mae_drop) if models_info and models_info.global_models and models_info.global_models.mae_drop else '0.0380' }}
                                 </div>
                             </div>
@@ -1511,8 +1505,8 @@
                         <div class="pt-2 border-t border-white/5 space-y-1.5">
                             <div class="text-[10px] text-apple-textTertiary uppercase tracking-wider font-semibold">Trained Output Artifacts</div>
                             <div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-apple-textSecondary">
-                                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-purple-300">5_year_global_gain_model.pkl</span>
-                                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-purple-300">5_year_global_drop_model.pkl</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-blue-300">5_year_global_gain_model.pkl</span>
+                                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-blue-300">5_year_global_drop_model.pkl</span>
                                 <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/5">global_features.txt</span>
                             </div>
                         </div>
@@ -1520,7 +1514,7 @@
 
                     <!-- Global Action Button -->
                     <div class="pt-2">
-                        <button id="btnTrainGlobal" onclick="triggerTrainGlobal()" class="apple-btn w-full py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 disabled:opacity-40 disabled:pointer-events-none transition-all">
+                        <button id="btnTrainGlobal" onclick="triggerTrainGlobal()" class="apple-btn w-full py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg  disabled:opacity-40 disabled:pointer-events-none transition-all">
                             <i data-lucide="play" class="w-3.5 h-3.5"></i>
                             <span>Train Global Models</span>
                         </button>
@@ -1537,7 +1531,7 @@
                     <div class="flex items-center justify-between">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
-                                <span id="trainSectionBadge" class="text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+                                <span id="trainSectionBadge" class="text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/20">
                                     Training Pipeline
                                 </span>
                                 <h2 id="trainPhaseHeading" class="text-base font-semibold text-white tracking-tight">
@@ -1559,9 +1553,9 @@
                     <!-- Active Model Target Indicator -->
                     <div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5">
                         <div class="flex items-center gap-2">
-                            <i data-lucide="cpu" class="w-4 h-4 text-indigo-400"></i>
+                            <i data-lucide="cpu" class="w-4 h-4 text-blue-400"></i>
                             <span class="text-apple-textSecondary">Active Artifact:</span>
-                            <span id="trainActiveModel" class="font-mono font-semibold text-indigo-300">5_year_xgboost_model.pkl</span>
+                            <span id="trainActiveModel" class="font-mono font-semibold text-blue-300">5_year_xgboost_model.pkl</span>
                         </div>
                         <div class="flex items-center gap-1.5 font-mono text-apple-textSecondary">
                             <span>Stage:</span>
@@ -1570,21 +1564,21 @@
                     </div>
 
                     <!-- Progress Bar Track & Fluid Fill -->
-                    <div class="w-full h-2.5 bg-black/40 rounded-full overflow-hidden p-0.5 border border-white/5">
-                        <div id="trainProgressBarFill" class="progress-bar-fill h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 shadow-sm" style="width: 0%"></div>
+                    <div class="w-full h-2.5 bg-[#07090E] rounded-full overflow-hidden p-0.5 border border-white/5">
+                        <div id="trainProgressBarFill" class="progress-bar-fill h-full rounded-full from-blue-500 via-purple-500 to-pink-500 shadow-sm" style="width: 0%"></div>
                     </div>
                 </div>
 
                 <!-- Stage 2: COMPLETED STATE -->
                 <div id="viewTrainCompleted" class="hidden py-4 text-center space-y-3">
-                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-1">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-1">
                         <i data-lucide="check-circle" class="w-6 h-6"></i>
                     </div>
                     <div class="space-y-1">
                         <h2 class="text-lg font-semibold tracking-tight text-white uppercase font-mono">
                             Done
                         </h2>
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold">
+                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold">
                             Calibration Complete
                         </div>
                         <p id="trainCompletedDetail" class="text-xs text-apple-textSecondary pt-1 max-w-lg mx-auto">
@@ -1607,7 +1601,7 @@
                 <!-- Stage 4: IDLE / READY STATE -->
                 <div id="viewTrainIdle" class="py-3 flex items-center justify-between text-xs text-apple-textSecondary">
                     <div class="flex items-center gap-2">
-                        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+                        <i data-lucide="info" class="w-4 h-4 text-blue-400"></i>
                         <span>Click <strong class="text-white">Train Strategy Model</strong>, <strong class="text-white">Train Global Models</strong>, or <strong class="text-white">Train All Models</strong> to calibrate predictors.</span>
                     </div>
                     <span class="text-apple-textTertiary font-mono">XGBoost &bull; Scikit-Learn</span>
@@ -1632,7 +1626,7 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div class="space-y-2 max-w-2xl">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-medium">
-                            <span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-violet-400 "></span>
                             Out-of-Sample Quantitative Inference & Model Validation
                         </div>
                         <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-white">
@@ -1649,11 +1643,11 @@
                             <i data-lucide="crosshair" class="w-3.5 h-3.5 text-blue-400"></i>
                             <span>Evaluate 50 MA Strategy</span>
                         </button>
-                        <button id="btnInferGlobal" onclick="triggerInferenceGlobal(true)" class="apple-btn px-4 py-3 rounded-2xl bg-purple-500/15 hover:bg-purple-500/25 text-white text-xs font-semibold flex items-center gap-2 border border-purple-500/30 shadow-lg shadow-purple-500/10 disabled:opacity-40 disabled:pointer-events-none transition-all">
-                            <i data-lucide="globe" class="w-3.5 h-3.5 text-purple-400"></i>
+                        <button id="btnInferGlobal" onclick="triggerInferenceGlobal(true)" class="apple-btn px-4 py-3 rounded-2xl bg-blue-500/15 hover:bg-[#1D4ED8]/25 text-white text-xs font-semibold flex items-center gap-2 border border-blue-500/30 shadow-lg  disabled:opacity-40 disabled:pointer-events-none transition-all">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-blue-400"></i>
                             <span>Evaluate Global Regime</span>
                         </button>
-                        <button id="btnInferAll" onclick="triggerInferenceAll(true)" class="apple-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-violet-500/25 disabled:opacity-40 disabled:pointer-events-none transition-all">
+                        <button id="btnInferAll" onclick="triggerInferenceAll(true)" class="apple-btn px-5 py-3 rounded-2xl bg-blue-500 hover:from-violet-500 hover:to-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-violet-500/25 disabled:opacity-40 disabled:pointer-events-none transition-all">
                             <i data-lucide="play" class="w-3.5 h-3.5 fill-white"></i>
                             <span>Evaluate Both</span>
                         </button>
@@ -1678,7 +1672,7 @@
 
                     <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                         <div class="text-[11px] font-medium text-apple-textSecondary">Global Directional Acc</div>
-                        <div id="statInferGlobalDirAcc" class="text-base font-semibold text-indigo-400 mt-1 font-mono">
+                        <div id="statInferGlobalDirAcc" class="text-base font-semibold text-blue-400 mt-1 font-mono">
                             {{ (inference_info.global_inference and inference_info.global_inference.directional_accuracy) or '48.7%' }}
                         </div>
                     </div>
@@ -1717,7 +1711,7 @@
                     <div class="flex items-center justify-between">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+                                <span class="w-2 h-2 rounded-full bg-violet-400 "></span>
                                 <h2 id="inferHeading" class="text-base font-semibold tracking-tight text-white">Evaluating Models</h2>
                                 <span id="inferPhaseBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 uppercase tracking-wider">Out-of-sample Test</span>
                             </div>
@@ -1729,7 +1723,7 @@
                     <!-- Fluid Apple-Style Progress Bar -->
                     <div class="space-y-2">
                         <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden p-0.5 border border-white/5">
-                            <div id="inferProgressBarFill" class="h-full bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+                            <div id="inferProgressBarFill" class="h-full from-violet-500 via-blue-500 to-emerald-400 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary font-mono">
                             <span id="inferModelName">5_year_xgboost_model.pkl</span>
@@ -1770,7 +1764,7 @@
                 <div onclick="openStrategyPage('50ma')" class="glass-panel rounded-3xl p-6 space-y-5 cursor-pointer hover:border-blue-500/40 hover:bg-white/[0.04] transition-all group relative">
                     <div class="flex items-center justify-between border-b border-white/5 pb-4">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400 border border-blue-500/30 group-hover:scale-105 transition-transform">
+                            <div class="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400 border border-blue-500/30 group- transition-transform">
                                 <i data-lucide="crosshair" class="w-4 h-4"></i>
                             </div>
                             <div>
@@ -1871,14 +1865,14 @@
                 </div>
 
                 <!-- SECTION 2: GLOBAL REGIME BENCHMARK (CLICKABLE CARD) -->
-                <div onclick="openStrategyPage('global')" class="glass-panel rounded-3xl p-6 space-y-5 cursor-pointer hover:border-purple-500/40 hover:bg-white/[0.04] transition-all group relative">
+                <div onclick="openStrategyPage('global')" class="glass-panel rounded-3xl p-6 space-y-5 cursor-pointer hover:border-blue-500/40 hover:bg-white/[0.04] transition-all group relative">
                     <div class="flex items-center justify-between border-b border-white/5 pb-4">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 border border-purple-500/30 group-hover:scale-105 transition-transform">
+                            <div class="w-8 h-8 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-400 border border-blue-500/30 group- transition-transform">
                                 <i data-lucide="globe" class="w-4 h-4"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-semibold text-white group-hover:text-purple-300 transition-colors">Section 2: Global Regime Inference</h3>
+                                <h3 class="text-sm font-semibold text-white group-hover:text-blue-300 transition-colors">Section 2: Global Regime Inference</h3>
                                 <div class="text-[11px] text-apple-textSecondary">7-day Max Gain & Max Drop predictors (Notebook 5.2)</div>
                             </div>
                         </div>
@@ -1891,7 +1885,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 text-xs font-mono">
                         <div>
                             <div class="text-[10px] text-apple-textSecondary uppercase">Directional Acc</div>
-                            <div id="valInferGlobDirAccSummary" class="text-sm font-semibold text-indigo-400 mt-0.5">
+                            <div id="valInferGlobDirAccSummary" class="text-sm font-semibold text-blue-400 mt-0.5">
                                 {{ (inference_info.global_inference and inference_info.global_inference.directional_accuracy) or '48.7%' }}
                             </div>
                         </div>
@@ -1938,10 +1932,10 @@
                         </div>
 
                         <!-- Refined Models (Pruned) -->
-                        <div class="p-4 rounded-2xl bg-purple-500/[0.04] border border-purple-500/20 space-y-2">
-                            <div class="text-[11px] font-medium text-purple-400 flex items-center justify-between">
+                        <div class="p-4 rounded-2xl bg-blue-500/[0.04] border border-blue-500/15 space-y-2">
+                            <div class="text-[11px] font-medium text-blue-400 flex items-center justify-between">
                                 <span>Refined Global</span>
-                                <span class="text-[10px] font-mono text-purple-300">5_year_global</span>
+                                <span class="text-[10px] font-mono text-blue-300">5_year_global</span>
                             </div>
                             <div class="text-[11px] text-apple-textSecondary flex justify-between font-mono pt-1">
                                 <span>Gain MAE:</span>
@@ -1953,7 +1947,7 @@
                             </div>
                             <div class="text-[11px] text-apple-textSecondary flex justify-between font-mono">
                                 <span>Directional Acc:</span>
-                                <span class="text-indigo-400 font-semibold" id="valInferGlobDirAcc">{{ (inference_info.global_inference and inference_info.global_inference.directional_accuracy) or '48.7%' }}</span>
+                                <span class="text-blue-400 font-semibold" id="valInferGlobDirAcc">{{ (inference_info.global_inference and inference_info.global_inference.directional_accuracy) or '48.7%' }}</span>
                             </div>
                         </div>
                     </div>
@@ -1967,9 +1961,9 @@
                     </div>
 
                     <!-- Action Link / Card Prompt -->
-                    <div class="pt-3 border-t border-white/5 flex items-center justify-between text-xs text-purple-400 group-hover:text-purple-300 font-medium transition-colors">
+                    <div class="pt-3 border-t border-white/5 flex items-center justify-between text-xs text-blue-400 group-hover:text-blue-300 font-medium transition-colors">
                         <span class="flex items-center gap-1.5">
-                            <i data-lucide="arrow-right-circle" class="w-4 h-4 text-purple-400"></i>
+                            <i data-lucide="arrow-right-circle" class="w-4 h-4 text-blue-400"></i>
                             <span>Open Dedicated Global Regime Page & Allocation Ledger</span>
                         </span>
                         <i data-lucide="arrow-right" class="w-4 h-4 transform group-hover:translate-x-1 transition-transform"></i>
@@ -2141,13 +2135,13 @@
                         </div>
 
                         <!-- Scenario Quick Filter Buttons -->
-                        <div class="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 text-xs self-start md:self-auto">
+                        <div class="flex items-center bg-[#07090E] p-1 rounded-xl border border-white/10 text-xs self-start md:self-auto">
                             <button id="pillScenarioFilterInfer-ALL" onclick="filterScenarioTableInfer('ALL')" class="px-3 py-1 rounded-lg font-medium text-white bg-white/15 transition-all">All Scenarios</button>
                             <button id="pillScenarioFilterInfer-5Y" onclick="filterScenarioTableInfer('5Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-apple-textSecondary hover:text-white transition-all">5Y All</button>
-                            <button id="pillScenarioFilterInfer-1Y" onclick="filterScenarioTableInfer('1Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-purple-300 hover:text-white transition-all">1Y All</button>
+                            <button id="pillScenarioFilterInfer-1Y" onclick="filterScenarioTableInfer('1Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-blue-300 hover:text-white transition-all">1Y All</button>
                             <button id="pillScenarioFilterInfer-MODEL" onclick="filterScenarioTableInfer('1Y_MODEL')" class="px-3 py-1 rounded-lg font-medium text-emerald-400 hover:text-white flex items-center gap-1.5 transition-all">
                                 <span>1Y + AI Model</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
                             </button>
                         </div>
                     </div>
@@ -2214,7 +2208,7 @@
                                             <span class="w-2 h-2 rounded-full bg-purple-400"></span>
                                             <div>
                                                 <div class="font-semibold text-white text-xs">All Trades (Last 1 Year)</div>
-                                                <div class="text-[10px] text-purple-300/80 font-sans mt-0.5">1Y Raw Baseline (No AI) &bull; 2025-10-06 to 2026-10-05</div>
+                                                <div class="text-[10px] text-blue-300/80 font-sans mt-0.5">1Y Raw Baseline (No AI) &bull; 2025-10-06 to 2026-10-05</div>
                                             </div>
                                         </div>
                                     </td>
@@ -2248,7 +2242,7 @@
                                 <tr data-scenario-id="1Y_MODEL" class="hover:bg-white/[0.03] transition-colors bg-emerald-500/[0.04] border-l-2 border-emerald-400">
                                     <td class="py-3 px-3.5">
                                         <div class="flex items-center gap-2">
-                                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400 "></span>
                                             <div>
                                                 <div class="font-semibold text-white text-xs">Last 1 Year + AI Model Filter</div>
                                                 <div class="text-[10px] text-emerald-300 font-sans mt-0.5">XGBoost ML Guided &bull; 2025-10-06 to 2026-10-05</div>
@@ -2348,8 +2342,8 @@
                         <i data-lucide="arrow-left" class="w-4 h-4"></i>
                         <span>Back to All Strategies</span>
                     </button>
-                    <button onclick="triggerInferenceGlobal(true)" class="apple-btn px-4 py-2.5 rounded-2xl bg-purple-500/15 hover:bg-purple-500/25 text-white text-xs font-semibold flex items-center gap-2 border border-purple-500/30 shadow-lg shadow-purple-500/10 transition-all w-fit">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-purple-400"></i>
+                    <button onclick="triggerInferenceGlobal(true)" class="apple-btn px-4 py-2.5 rounded-2xl bg-blue-500/15 hover:bg-[#1D4ED8]/25 text-white text-xs font-semibold flex items-center gap-2 border border-blue-500/30 shadow-lg  transition-all w-fit">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i>
                         <span>Re-Evaluate Global Regime</span>
                     </button>
                 </div>
@@ -2357,7 +2351,7 @@
                 <!-- Strategy Header Card -->
                 <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-3">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-2xl bg-purple-500/15 flex items-center justify-center text-purple-400 border border-purple-500/30 shadow-md shadow-purple-500/10">
+                        <div class="w-9 h-9 rounded-2xl bg-blue-500/15 flex items-center justify-center text-blue-400 border border-blue-500/30 shadow-md ">
                             <i data-lucide="globe" class="w-5 h-5"></i>
                         </div>
                         <div>
@@ -2369,7 +2363,7 @@
                         </div>
                     </div>
                     <p class="text-xs sm:text-sm text-apple-textSecondary leading-relaxed max-w-3xl">
-                        Predicts maximum upside gain and maximum downside risk over rolling forward 7-day windows using dual XGBoost regressors. Directs capital allocation dynamically between <span class="text-purple-300 font-mono">LONG</span> exposure (when predicted gain exceeds risk) and <span class="text-apple-textTertiary font-mono">CASH</span> capital preservation.
+                        Predicts maximum upside gain and maximum downside risk over rolling forward 7-day windows using dual XGBoost regressors. Directs capital allocation dynamically between <span class="text-blue-300 font-mono">LONG</span> exposure (when predicted gain exceeds risk) and <span class="text-apple-textTertiary font-mono">CASH</span> capital preservation.
                     </p>
                 </div>
 
@@ -2377,7 +2371,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
                     <div class="glass-panel p-4 rounded-2xl border border-white/5 space-y-1">
                         <div class="text-[10px] text-apple-textSecondary uppercase font-mono tracking-wider">Directional Acc</div>
-                        <div id="subviewGlobalDirAcc" class="text-lg font-semibold text-indigo-400 font-mono">
+                        <div id="subviewGlobalDirAcc" class="text-lg font-semibold text-blue-400 font-mono">
                             {{ (inference_info.global_inference and inference_info.global_inference.directional_accuracy) or '48.7%' }}
                         </div>
                         <div class="text-[10px] text-apple-textTertiary font-mono">1,744 Test Periods</div>
@@ -2448,29 +2442,29 @@
                     </div>
 
                     <!-- Refined Global Models Card -->
-                    <div class="glass-panel rounded-3xl p-6 space-y-4 border border-purple-500/20">
+                    <div class="glass-panel rounded-3xl p-6 space-y-4 border border-blue-500/15">
                         <div class="flex items-center justify-between border-b border-white/5 pb-3">
                             <div class="flex items-center gap-2">
-                                <div class="w-6 h-6 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                                <div class="w-6 h-6 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
                                     <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                                 </div>
                                 <div>
-                                    <h3 class="text-sm font-semibold text-purple-300">Refined Global Models</h3>
-                                    <span class="text-[10px] font-mono text-purple-400/70">5_year_global_gain/drop_model.pkl</span>
+                                    <h3 class="text-sm font-semibold text-blue-300">Refined Global Models</h3>
+                                    <span class="text-[10px] font-mono text-blue-400/70">5_year_global_gain/drop_model.pkl</span>
                                 </div>
                             </div>
-                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300">Pruned & Refined</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">Pruned & Refined</span>
                         </div>
                         <div class="grid grid-cols-3 gap-3 text-center">
-                            <div class="p-3 rounded-2xl bg-purple-500/[0.04] border border-purple-500/20">
+                            <div class="p-3 rounded-2xl bg-blue-500/[0.04] border border-blue-500/15">
                                 <div class="text-[10px] text-apple-textSecondary font-mono uppercase">Gain MAE</div>
                                 <div class="text-base font-semibold text-emerald-400 font-mono mt-1">{{ (inference_info.global_inference and inference_info.global_inference.mae_gain_refined) or 15.485 }}%</div>
                             </div>
-                            <div class="p-3 rounded-2xl bg-purple-500/[0.04] border border-purple-500/20">
+                            <div class="p-3 rounded-2xl bg-blue-500/[0.04] border border-blue-500/15">
                                 <div class="text-[10px] text-apple-textSecondary font-mono uppercase">Drop MAE</div>
                                 <div class="text-base font-semibold text-emerald-400 font-mono mt-1">{{ (inference_info.global_inference and inference_info.global_inference.mae_drop_refined) or 9.889 }}%</div>
                             </div>
-                            <div class="p-3 rounded-2xl bg-purple-500/[0.04] border border-purple-500/20">
+                            <div class="p-3 rounded-2xl bg-blue-500/[0.04] border border-blue-500/15">
                                 <div class="text-[10px] text-apple-textSecondary font-mono uppercase">Pruned</div>
                                 <div class="text-base font-semibold text-emerald-400 font-mono mt-1">{{ (inference_info.global_inference and inference_info.global_inference.pruned_features_count) or 46 }} <span class="text-[10px] font-normal text-apple-textSecondary">/ 137</span></div>
                             </div>
@@ -2486,7 +2480,7 @@
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4">
                         <div>
                             <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                                <div class="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400">
                                     <i data-lucide="list-ordered" class="w-4 h-4"></i>
                                 </div>
                                 <h3 class="text-base font-semibold text-white">Global Regime Allocation Ledger</h3>
@@ -2541,7 +2535,7 @@
         <section id="tab-analysis-view" class="hidden space-y-6">
 
             <!-- Hero Section -->
-            <div class="glass-panel rounded-3xl p-8 relative overflow-hidden border border-emerald-500/20 bg-gradient-to-br from-emerald-950/20 via-slate-900/40 to-slate-950/80 shadow-2xl">
+            <div class="glass-panel rounded-3xl p-8 relative overflow-hidden border border-emerald-500/20 from-emerald-950/20 via-slate-900/40 to-slate-950/80 shadow-2xl">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                     <div class="space-y-3 max-w-2xl">
                         <div class="flex flex-wrap items-center gap-2">
@@ -2550,7 +2544,7 @@
                                 Production Trade Finalizer
                             </span>
                             <span id="analysisPageMarketBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 text-xs font-mono">
-                                <span class="w-2 h-2 rounded-full {% if market_schedule and market_schedule.is_open %}bg-emerald-400 animate-pulse{% else %}bg-slate-400{% endif %}"></span>
+                                <span class="w-2 h-2 rounded-full {% if market_schedule and market_schedule.is_open %}bg-emerald-400 {% else %}bg-slate-400{% endif %}"></span>
                                 <span id="analysisPageScheduleText">
                                     {% if market_schedule and market_schedule.market_status %}
                                         {{ market_schedule.market_status }}
@@ -2597,7 +2591,7 @@
                     <!-- Actions -->
                     <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
                         <div class="flex items-center gap-2">
-                            <button id="btnAnalysisRunPage" onclick="triggerDailyAnalysis(false)" class="apple-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-emerald-500/25 disabled:opacity-50 disabled:pointer-events-none transition-all">
+                            <button id="btnAnalysisRunPage" onclick="triggerDailyAnalysis(false)" class="apple-btn px-6 py-3.5 rounded-2xl from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs md:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl shadow-emerald-500/25 disabled:opacity-50 disabled:pointer-events-none transition-all">
                                 <i data-lucide="play" class="w-4 h-4 fill-white"></i>
                                 <span>Run Market Analysis</span>
                             </button>
@@ -2626,7 +2620,7 @@
                         </div>
                     </div>
                     <div class="h-2.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <div id="analysisProgressBarFill" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        <div id="analysisProgressBarFill" class="h-full from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                     <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                         <span id="analysisProgressMessage">Evaluating market session schedule...</span>
@@ -2752,7 +2746,7 @@
                                 All Outcomes (<span id="countPill-status-all">0</span>)
                             </button>
                             <button onclick="setAnalysisOutcomeFilter('ARMED')" id="filterOutcomePill-ARMED" class="outcome-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-apple-textSecondary hover:text-white border border-white/5 transition-all flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
                                 Armed for Tomorrow (<span id="countPill-status-armed">0</span>)
                             </button>
                             <button onclick="setAnalysisOutcomeFilter('ACTIVE')" id="filterOutcomePill-ACTIVE" class="outcome-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-apple-textSecondary hover:text-white border border-white/5 transition-all flex items-center gap-1.5">
@@ -2776,7 +2770,7 @@
                         <!-- Row 2: 50MA Setup Sub-Classification -->
                         <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/5">
                             <span class="text-[11px] font-mono text-apple-textTertiary uppercase mr-1">50MA Setup:</span>
-                            <button onclick="setAnalysisSetupFilter('ALL')" id="filterSetupPill-ALL" class="setup-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            <button onclick="setAnalysisSetupFilter('ALL')" id="filterSetupPill-ALL" class="setup-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30 transition-all">
                                 All Setups (<span id="countPill-setup-all">0</span>)
                             </button>
                             <button onclick="setAnalysisSetupFilter(1)" id="filterSetupPill-1" class="setup-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-apple-textSecondary hover:text-white border border-white/5 transition-all">
@@ -2875,7 +2869,7 @@
             <div class="glass-panel rounded-3xl p-8 relative overflow-hidden">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                     <div class="space-y-2 max-w-2xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-medium">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/15 text-blue-300 text-xs font-medium">
                             <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>
                             Algorithmic Strategy Engine &bull; 50MA Bollinger Pullback
                         </div>
@@ -2889,7 +2883,7 @@
 
                     <div class="flex flex-wrap items-center gap-3">
                         <button onclick="refresh50MALedger()" class="apple-btn px-5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white text-xs font-semibold flex items-center gap-2 border border-white/10 transition-all">
-                            <i data-lucide="refresh-cw" class="w-4 h-4 text-purple-400"></i>
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-400"></i>
                             <span>Refresh Ledger</span>
                         </button>
                         <button onclick="triggerDataClean()" class="apple-btn px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all">
@@ -2906,13 +2900,13 @@
                         <div id="stat50MATotalTrades" class="text-xl font-bold text-white mt-1 font-mono">--</div>
                         <div id="stat50MAOutcomes" class="text-[10px] text-apple-textSecondary mt-0.5">-- Won &bull; -- Lost</div>
                     </div>
-                    <div class="p-4 rounded-2xl bg-purple-500/[0.04] border border-purple-500/20">
+                    <div class="p-4 rounded-2xl bg-blue-500/[0.04] border border-blue-500/15">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-medium text-purple-300 uppercase tracking-wider">1Y Raw Baseline</span>
-                            <span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-purple-500/20 text-purple-200">No AI</span>
+                            <span class="text-[11px] font-medium text-blue-300 uppercase tracking-wider">1Y Raw Baseline</span>
+                            <span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-blue-500/15 text-blue-200">No AI</span>
                         </div>
-                        <div id="stat50MAWinRate1Y" class="text-xl font-bold text-purple-400 mt-1 font-mono">--%</div>
-                        <div id="stat50MATrades1Y" class="text-[10px] text-purple-300/70 mt-0.5">-- / -- Setups</div>
+                        <div id="stat50MAWinRate1Y" class="text-xl font-bold text-blue-400 mt-1 font-mono">--%</div>
+                        <div id="stat50MATrades1Y" class="text-[10px] text-blue-300/70 mt-0.5">-- / -- Setups</div>
                     </div>
                     <div class="p-4 rounded-2xl bg-emerald-500/[0.04] border border-emerald-500/20">
                         <div class="flex items-center justify-between">
@@ -2992,13 +2986,13 @@
                     </div>
 
                     <!-- Scenario Quick Filter Buttons -->
-                    <div class="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 text-xs self-start md:self-auto">
+                    <div class="flex items-center bg-[#07090E] p-1 rounded-xl border border-white/10 text-xs self-start md:self-auto">
                         <button id="pillScenarioFilter-ALL" onclick="filterScenarioTable('ALL')" class="px-3 py-1 rounded-lg font-medium text-white bg-white/15 transition-all">All Scenarios</button>
                         <button id="pillScenarioFilter-5Y" onclick="filterScenarioTable('5Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-apple-textSecondary hover:text-white transition-all">5Y All</button>
-                        <button id="pillScenarioFilter-1Y" onclick="filterScenarioTable('1Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-purple-300 hover:text-white transition-all">1Y All</button>
+                        <button id="pillScenarioFilter-1Y" onclick="filterScenarioTable('1Y_ALL')" class="px-3 py-1 rounded-lg font-medium text-blue-300 hover:text-white transition-all">1Y All</button>
                         <button id="pillScenarioFilter-MODEL" onclick="filterScenarioTable('1Y_MODEL')" class="px-3 py-1 rounded-lg font-medium text-emerald-400 hover:text-white flex items-center gap-1.5 transition-all">
                             <span>1Y + AI Model</span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
                         </button>
                     </div>
                 </div>
@@ -3072,7 +3066,7 @@
                                         <span class="w-2 h-2 rounded-full bg-purple-400"></span>
                                         <div>
                                             <div class="font-semibold text-white text-xs">All Trades (Last 1 Year)</div>
-                                            <div class="text-[10px] text-purple-300/80 font-sans mt-0.5">1Y Raw Baseline (No AI) &bull; 2025-10-06 to 2026-10-05</div>
+                                            <div class="text-[10px] text-blue-300/80 font-sans mt-0.5">1Y Raw Baseline (No AI) &bull; 2025-10-06 to 2026-10-05</div>
                                         </div>
                                     </div>
                                 </td>
@@ -3112,7 +3106,7 @@
                             <tr data-scenario-id="1Y_MODEL" class="hover:bg-white/[0.03] transition-colors bg-emerald-500/[0.04] border-l-2 border-emerald-400">
                                 <td class="py-3 px-3.5">
                                     <div class="flex items-center gap-2">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                        <span class="w-2 h-2 rounded-full bg-emerald-400 "></span>
                                         <div>
                                             <div class="font-semibold text-white text-xs">Last 1 Year + AI Model Filter</div>
                                             <div class="text-[10px] text-emerald-300 font-sans mt-0.5">XGBoost ML Guided &bull; 2025-10-06 to 2026-10-05</div>
@@ -3175,21 +3169,21 @@
                     <!-- Left Filter Controls -->
                     <div class="flex flex-wrap items-center gap-2">
                         <!-- Split Filter -->
-                        <div class="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 text-xs">
+                        <div class="flex items-center bg-[#07090E] p-1 rounded-xl border border-white/10 text-xs">
                             <button id="pill50MASplit-ALL" onclick="set50MASplit('ALL')" class="px-3 py-1 rounded-lg font-medium text-white bg-white/15 transition-all">All (5Y)</button>
                             <button id="pill50MASplit-TRAIN" onclick="set50MASplit('TRAIN')" class="px-3 py-1 rounded-lg font-medium text-apple-textSecondary hover:text-white transition-all">Train (4Y)</button>
-                            <button id="pill50MASplit-TEST_1Y" onclick="set50MASplit('TEST_1Y')" class="px-3 py-1 rounded-lg font-medium text-purple-300 hover:text-white flex items-center gap-1 transition-all">
+                            <button id="pill50MASplit-TEST_1Y" onclick="set50MASplit('TEST_1Y')" class="px-3 py-1 rounded-lg font-medium text-blue-300 hover:text-white flex items-center gap-1 transition-all">
                                 <span>Last 1 Year</span>
                                 <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
                             </button>
                             <button id="pill50MASplit-MODEL_TAKE" onclick="set50MASplit('MODEL_TAKE')" class="px-3 py-1 rounded-lg font-medium text-emerald-400 hover:text-white flex items-center gap-1 transition-all">
                                 <span>AI Model (279)</span>
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
                             </button>
                         </div>
 
                         <!-- Outcome Filter -->
-                        <div class="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 text-xs">
+                        <div class="flex items-center bg-[#07090E] p-1 rounded-xl border border-white/10 text-xs">
                             <button id="pill50MAOutcome-ALL" onclick="set50MAOutcome('ALL')" class="px-2.5 py-1 rounded-lg font-medium text-white bg-white/15 transition-all">All</button>
                             <button id="pill50MAOutcome-SUCCESS" onclick="set50MAOutcome('SUCCESS')" class="px-2.5 py-1 rounded-lg font-medium text-emerald-400 hover:text-emerald-300 transition-all">Success</button>
                             <button id="pill50MAOutcome-LOSS" onclick="set50MAOutcome('LOSS')" class="px-2.5 py-1 rounded-lg font-medium text-rose-400 hover:text-rose-300 transition-all">Loss</button>
@@ -3197,7 +3191,7 @@
                         </div>
 
                         <!-- Setup Subclass Filter -->
-                        <select id="select50MASetup" onchange="handle50MASetupChange(this.value)" class="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                        <select id="select50MASetup" onchange="handle50MASetupChange(this.value)" class="bg-[#07090E] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">
                             <option value="ALL">All Subclasses</option>
                             <option value="1">Setup 1 (Confluence)</option>
                             <option value="2">Setup 2 (Extended)</option>
@@ -3205,7 +3199,7 @@
                         </select>
 
                         <!-- Sector Filter -->
-                        <select id="select50MASector" onchange="handle50MASectorChange(this.value)" class="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500 max-w-[160px]">
+                        <select id="select50MASector" onchange="handle50MASectorChange(this.value)" class="bg-[#07090E] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 max-w-[160px]">
                             <option value="">All Sectors</option>
                         </select>
                     </div>
@@ -3215,11 +3209,11 @@
                         <!-- Symbol Search -->
                         <div class="relative">
                             <i data-lucide="search" class="w-3.5 h-3.5 text-apple-textSecondary absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input id="input50MASearch" type="text" placeholder="Search Symbol..." oninput="handle50MASearch(this.value)" class="bg-black/40 border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-apple-textSecondary focus:outline-none focus:border-purple-500 w-36 sm:w-44 font-mono uppercase">
+                            <input id="input50MASearch" type="text" placeholder="Search Symbol..." oninput="handle50MASearch(this.value)" class="bg-[#07090E] border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-apple-textSecondary focus:outline-none focus:border-blue-500 w-36 sm:w-44 font-mono uppercase">
                         </div>
 
                         <!-- Sort By Selector -->
-                        <select id="select50MASort" onchange="handle50MASortChange(this.value)" class="bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                        <select id="select50MASort" onchange="handle50MASortChange(this.value)" class="bg-[#07090E] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">
                             <option value="setup_date:desc">Newest Setups</option>
                             <option value="setup_date:asc">Oldest Setups</option>
                             <option value="realized_r:desc">Highest R First</option>
@@ -3272,7 +3266,7 @@
                             <tr>
                                 <td colspan="13" class="py-12 text-center text-apple-textSecondary">
                                     <div class="flex flex-col items-center justify-center gap-2">
-                                        <i data-lucide="loader-2" class="w-5 h-5 animate-spin text-purple-400"></i>
+                                        <i data-lucide="loader-2" class="w-5 h-5 animate-spin text-blue-400"></i>
                                         <span>Loading 50MA Trade Ledger...</span>
                                     </div>
                                 </td>
@@ -3285,7 +3279,7 @@
                 <div class="p-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                     <div class="flex items-center gap-2">
                         <span class="text-apple-textSecondary">Rows per page:</span>
-                        <select id="select50MAPageSize" onchange="handle50MAPageSizeChange(this.value)" class="bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-xs text-white">
+                        <select id="select50MAPageSize" onchange="handle50MAPageSizeChange(this.value)" class="bg-[#07090E] border border-white/10 rounded-lg px-2 py-1 text-xs text-white">
                             <option value="25">25</option>
                             <option value="50" selected>50</option>
                             <option value="100">100</option>
@@ -3332,7 +3326,7 @@
     <!-- ============================================================= -->
     <!-- CUSTOM TRADINGVIEW-STYLE CANDLESTICK CHART MODAL -->
     <!-- ============================================================= -->
-    <div id="modal50MAChart" onclick="if (event.target === this) close50MAChartModal()" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 transition-all duration-300">
+    <div id="modal50MAChart" onclick="if (event.target === this) close50MAChartModal()" class="fixed inset-0 z-50 hidden bg-black/85  flex items-center justify-center p-2 sm:p-5 transition-all duration-300">
         <div class="glass-panel rounded-3xl w-full max-w-6xl max-h-[95vh] flex flex-col border border-white/10 shadow-2xl overflow-hidden bg-[#0a0e17]">
             
             <!-- Modal Header -->
@@ -3342,7 +3336,7 @@
                         <h2 id="modalChartSymbol" class="text-xl sm:text-2xl font-bold text-white font-mono tracking-tight">--</h2>
                         <span id="modalChartSector" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-white/10 text-apple-textSecondary">--</span>
                     </div>
-                    <span id="modalChartSetupName" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">Setup 1</span>
+                    <span id="modalChartSetupName" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-blue-500/15 text-blue-300 border border-blue-500/30">Setup 1</span>
                     <span id="modalChartSplitBadge" class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 text-slate-300 border border-white/10">TRAIN</span>
                     <span id="modalChartOutcome" class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold">SUCCESS</span>
                 </div>
@@ -3355,7 +3349,7 @@
             </div>
 
             <!-- Execution Coordinates Strip -->
-            <div class="px-5 py-2.5 bg-black/40 border-b border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <div class="px-5 py-2.5 bg-[#07090E] border-b border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <div class="flex flex-wrap items-center gap-4">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>
@@ -3404,7 +3398,7 @@
                     <span id="modalInspDate" class="text-white font-medium">Hover over any candle to inspect coordinates</span>
                 </div>
                 <div id="modalInspectorRight" class="flex flex-wrap items-center gap-3 text-right">
-                    <span id="modalInspMA50" class="text-purple-400">MA50: --</span>
+                    <span id="modalInspMA50" class="text-blue-400">MA50: --</span>
                     <span id="modalInspBBLower" class="text-sky-400">BB Lower: --</span>
                 </div>
             </div>
@@ -3415,15 +3409,15 @@
             </div>
 
             <!-- Chart Legend & Instructions Bar -->
-            <div class="px-5 py-2.5 bg-black/60 border-t border-white/5 flex flex-wrap items-center justify-between text-[11px] text-apple-textSecondary">
+            <div class="px-5 py-2.5 bg-[#07090E] border-t border-white/5 flex flex-wrap items-center justify-between text-[11px] text-apple-textSecondary">
                 <div class="flex flex-wrap items-center gap-4 font-mono">
                     <span class="flex items-center gap-1.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 ring-2 ring-cyan-400/30 inline-block"></span>
                         <span class="text-white">Setup Day Bar</span>
                     </span>
                     <span class="flex items-center gap-1.5">
-                        <span class="w-4 h-0.5 bg-purple-500 inline-block"></span>
-                        <span class="text-purple-300">50 MA (Past 7d)</span>
+                        <span class="w-4 h-0.5 bg-blue-500 inline-block"></span>
+                        <span class="text-blue-300">50 MA (Past 7d)</span>
                     </span>
                     <span class="flex items-center gap-1.5">
                         <span class="w-4 h-0.5 bg-sky-400 border-t border-dashed border-sky-400 inline-block"></span>
@@ -3589,7 +3583,7 @@
                             </div>
                             <div class="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
                                 <span class="inline-flex items-center gap-1.5 font-medium ${isEnabled ? 'text-emerald-400' : 'text-slate-400'}">
-                                    <span class="w-2 h-2 rounded-full ${isEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}"></span>
+                                    <span class="w-2 h-2 rounded-full ${isEnabled ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
                                     ${isEnabled ? 'Active (Scanning & Trading)' : 'Deselected (Skipped)'}
                                 </span>
                                 <span class="text-[11px] font-mono text-apple-textTertiary">v${s.version || '1.0.0'}</span>
@@ -3625,7 +3619,7 @@
                 updateSystemStatus(`Updating strategy ${strategyId}...`, 'blue', true);
                 const res = await fetch('/api/strategies/toggle', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ strategy_id: strategyId })
                 });
                 const data = await res.json();
@@ -3676,7 +3670,7 @@
                         netBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Internet: Connected';
                     } else {
                         netBadge.className = 'text-xs font-mono px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 flex items-center gap-1';
-                        netBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span> Internet: Offline';
+                        netBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400 "></span> Internet: Offline';
                     }
                 }
 
@@ -3719,7 +3713,7 @@
                 const closeEl = document.getElementById('schedulerSelfCloseStatus');
                 if (closeEl) {
                     if (s.self_close_scheduled) {
-                        closeEl.className = 'font-medium text-emerald-400 text-xs mt-0.5 animate-pulse';
+                        closeEl.className = 'font-medium text-emerald-400 text-xs mt-0.5 ';
                         closeEl.innerText = 'Completed! Process exiting gracefully...';
                     } else if (s.today_analysis_done && s.is_active_window) {
                         closeEl.className = 'font-medium text-emerald-400 text-xs mt-0.5';
@@ -3741,7 +3735,7 @@
                 updateSystemStatus("Checking schedule...", "blue", true);
                 const res = await fetch('/api/scheduler/tick', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 const data = await res.json();
@@ -3782,7 +3776,7 @@
                 textClass = 'text-blue-300';
             } else if (color === 'purple') {
                 colorClass = 'bg-purple-400';
-                textClass = 'text-purple-300';
+                textClass = 'text-blue-300';
             } else if (color === 'red') {
                 colorClass = 'bg-red-400';
                 textClass = 'text-red-300';
@@ -3791,7 +3785,7 @@
                 textClass = 'text-amber-300';
             }
 
-            dot.className = `w-2 h-2 rounded-full ${colorClass} ${pulse ? 'animate-pulse' : ''}`;
+            dot.className = `w-2 h-2 rounded-full ${colorClass} ${pulse ? '' : ''}`;
             label.className = `text-xs font-medium font-mono ${textClass}`;
 
             if (autoResetAfterMs > 0) {
@@ -3897,17 +3891,17 @@
                 if (btn) btn.disabled = true;
             } else if (state === 'running') {
                 const borderGlow = cfg.color === 'blue' ? 'border-blue-500/50 shadow-lg shadow-blue-500/10 bg-blue-500/[0.03]' :
-                                  (cfg.color === 'purple' ? 'border-purple-500/50 shadow-lg shadow-purple-500/10 bg-purple-500/[0.03]' :
+                                  (cfg.color === 'purple' ? 'border-blue-500/50 shadow-lg  bg-blue-500/[0.03]' :
                                   (cfg.color === 'teal' ? 'border-teal-500/50 shadow-lg shadow-teal-500/10 bg-teal-500/[0.03]' :
-                                  (cfg.color === 'indigo' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/10 bg-indigo-500/[0.03]' :
+                                  (cfg.color === 'indigo' ? 'border-blue-500/50 shadow-lg shadow-blue-500/10 bg-blue-500/[0.03]' :
                                   'border-violet-500/50 shadow-lg shadow-violet-500/10 bg-violet-500/[0.03]')));
                 const badgeColor = cfg.color === 'blue' ? 'bg-blue-500/20 text-blue-300 border-blue-500/30' :
-                                  (cfg.color === 'purple' ? 'bg-purple-500/20 text-purple-300 border-purple-500/30' :
+                                  (cfg.color === 'purple' ? 'bg-blue-500/15 text-blue-300 border-blue-500/30' :
                                   (cfg.color === 'teal' ? 'bg-teal-500/20 text-teal-300 border-teal-500/30' :
-                                  (cfg.color === 'indigo' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' :
+                                  (cfg.color === 'indigo' ? 'bg-blue-500/20 text-blue-300 border-blue-500/30' :
                                   'bg-violet-500/20 text-violet-300 border-violet-500/30')));
                 if (card) card.className = `glass-panel rounded-2xl p-6 transition-all border ${borderGlow}`;
-                updateBadge('RUNNING', `text-[11px] font-mono px-2.5 py-0.5 rounded-full ${badgeColor} border animate-pulse`);
+                updateBadge('RUNNING', `text-[11px] font-mono px-2.5 py-0.5 rounded-full ${badgeColor} border `);
                 if (progressBox) progressBox.classList.remove('hidden');
                 if (btn) btn.disabled = true;
             } else if (state === 'done') {
@@ -4357,7 +4351,7 @@
             }
             if (btnAbort) btnAbort.classList.remove('hidden');
             if (statusDot) {
-                statusDot.className = "w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse";
+                statusDot.className = "w-2.5 h-2.5 rounded-full bg-blue-400 ";
             }
             if (statusText) {
                 statusText.innerText = "Initializing Pipeline • Setting all stages to WAITING";
@@ -4438,7 +4432,7 @@
                 }
 
                 if (statusText) statusText.innerText = `Executing Stage ${i + 1}/5: ${currentStage.toUpperCase()}...`;
-                if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse";
+                if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-blue-400 ";
 
                 // Mark current as running (progress bar appears)
                 setPipelineStageCardState(currentStage, 'running');
@@ -4505,7 +4499,7 @@
                 startUrl = '/api/training/start_all';
                 startOptions = {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: true })
                 };
                 pollUrl = '/api/training/progress';
@@ -4517,7 +4511,7 @@
                 startUrl = '/api/inference/start_all';
                 startOptions = {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: true })
                 };
                 pollUrl = '/api/inference/progress';
@@ -4649,11 +4643,11 @@
             // Dynamically synchronize the Pipeline State badge in the hero bar
             if (elPipelineState) {
                 if (status === 'CHECKING') {
-                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> CHECKING';
+                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 "></span> CHECKING';
                 } else if (status === 'DOWNLOADING') {
-                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span> DOWNLOADING';
+                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-400 "></span> DOWNLOADING';
                 } else if (status === 'APPENDING') {
-                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span> APPENDING';
+                    elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 "></span> APPENDING';
                 } else if (status === 'COMPLETED') {
                     elPipelineState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> COMPLETED';
                 } else if (status === 'ERROR') {
@@ -4868,9 +4862,9 @@
 
             if (elFeatState) {
                 if (status === 'GENERATING') {
-                    elFeatState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span> GENERATING';
+                    elFeatState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 "></span> GENERATING';
                 } else if (status === 'SAVING') {
-                    elFeatState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span> SAVING';
+                    elFeatState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-purple-400 "></span> SAVING';
                 } else if (status === 'COMPLETED') {
                     elFeatState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> COMPLETED';
                 } else if (status === 'ERROR') {
@@ -5043,11 +5037,11 @@
 
             if (elCleanState) {
                 if (status === 'COMBINING') {
-                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> COMBINING';
+                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span> COMBINING';
                 } else if (status === 'CLEANING') {
-                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> CLEANING';
+                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-400 "></span> CLEANING';
                 } else if (status === 'SAVING') {
-                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span> SAVING';
+                    elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-400 "></span> SAVING';
                 } else if (status === 'COMPLETED') {
                     elCleanState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> COMPLETED';
                 } else if (status === 'ERROR') {
@@ -5229,7 +5223,7 @@
             }
             if (info.status) {
                 const el = document.getElementById('statTrainState');
-                if (el) el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span> ${info.status}`;
+                if (el) el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span> ${info.status}`;
             }
 
             // Section 1: Strategy Model
@@ -5403,7 +5397,7 @@
             try {
                 const res = await fetch('/api/training/start_strategy', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -5434,7 +5428,7 @@
             try {
                 const res = await fetch('/api/training/start_global', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -5467,7 +5461,7 @@
             try {
                 const res = await fetch('/api/training/start_all', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -5728,7 +5722,7 @@
 
             if (elState) {
                 if (status === 'EVALUATING') {
-                    elState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse"></span> EVALUATING';
+                    elState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-violet-400 "></span> EVALUATING';
                 } else if (status === 'COMPLETED') {
                     elState.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> COMPLETED';
                 } else if (status === 'ERROR') {
@@ -5849,7 +5843,7 @@
             try {
                 const res = await fetch('/api/inference/start_strategy', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -5879,7 +5873,7 @@
             try {
                 const res = await fetch('/api/inference/start_global', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -5911,7 +5905,7 @@
             try {
                 const res = await fetch('/api/inference/start_all', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type':'application/json' },
                     body: JSON.stringify({ force: force })
                 });
                 if (res.status === 409) {
@@ -6239,7 +6233,7 @@
                         rows.forEach(r => {
                             const isLong = r.decision === 'LONG';
                             const decisionBadge = isLong
-                                ? '<span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 font-semibold text-[10px]">LONG</span>'
+                                ? '<span class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 font-semibold text-[10px]">LONG</span>'
                                 : '<span class="px-2 py-0.5 rounded-md bg-white/5 text-apple-textSecondary font-semibold text-[10px]">CASH</span>';
 
                             const pnlColor = r.trade_pnl_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
@@ -6601,7 +6595,7 @@
             if (s === 'RUNNING') {
                 [badgeDash, badgePage].forEach(b => {
                     if (b) {
-                        b.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse mr-1.5"></span>RUNNING`;
+                        b.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-400  mr-1.5"></span>RUNNING`;
                         b.className = "text-xs font-mono px-3 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center";
                     }
                 });
@@ -6677,7 +6671,7 @@
 
             fetch('/api/analysis/start', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type':'application/json' },
                 body: JSON.stringify({ force_download: forceDownload })
             })
             .then(async r => {
@@ -6883,7 +6877,7 @@
         function loadFinalizedTradesData() {
             fetch('/api/analysis/results')
                 .then(r => {
-                    if (!r.ok) throw new Error("HTTP " + r.status);
+                    if (!r.ok) throw new Error("HTTP" + r.status);
                     return r.json();
                 })
                 .then(res => {
@@ -6925,7 +6919,7 @@
 
             const activeBtn = document.getElementById(`filterSetupPill-${setupNum}`);
             if (activeBtn) {
-                activeBtn.className = "setup-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all";
+                activeBtn.className = "setup-filter-btn px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-500/30 transition-all";
             }
 
             applyAnalysisFilters();
@@ -7061,7 +7055,7 @@
                         // Outcome Badge
                         let outcomeBadge = '';
                         if (t.outcome === 'ARMED') {
-                            outcomeBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm shadow-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>ARMED FOR TOMORROW</span>`;
+                            outcomeBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm shadow-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>ARMED FOR TOMORROW</span>`;
                         } else if (t.outcome === 'ACTIVE') {
                             outcomeBadge = `<span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"><i data-lucide="clock" class="w-3 h-3"></i>ACTIVE (${t.days_held}d)</span>`;
                         } else if (t.outcome === 'TARGET_HIT') {
@@ -7073,9 +7067,9 @@
                         }
 
                         // Setup Badge
-                        let setupBadgeClass = "bg-indigo-500/15 text-indigo-300 border-indigo-500/30";
+                        let setupBadgeClass = "bg-blue-500/15 text-blue-300 border-blue-500/30";
                         if (t.setup_num === 2) setupBadgeClass = "bg-sky-500/15 text-sky-300 border-sky-500/30";
-                        else if (t.setup_num === 3) setupBadgeClass = "bg-purple-500/15 text-purple-300 border-purple-500/30";
+                        else if (t.setup_num === 3) setupBadgeClass = "bg-blue-500/15 text-blue-300 border-blue-500/30";
                         else if (t.setup_num === 0) setupBadgeClass = "bg-amber-500/15 text-amber-300 border-amber-500/30";
 
                         const actionClass = t.action === 'STRONG BUY' ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' : 'text-blue-400 bg-blue-500/15 border-blue-500/30';
@@ -7136,7 +7130,7 @@
                                         </div>
                                         <div class="flex items-center justify-between bg-white/[0.01] px-2 py-1 rounded">
                                             <span>Low - 50MA:</span>
-                                            <span class="text-indigo-300 font-medium">${distMaStr}</span>
+                                            <span class="text-blue-300 font-medium">${distMaStr}</span>
                                         </div>
                                         <div class="flex items-center justify-between bg-white/[0.01] px-2 py-1 rounded">
                                             <span>50MA 7D Trend:</span>
@@ -7328,10 +7322,10 @@
         function filterScenarioTable(filter) {
             currentScenarioFilter = filter;
             const filterMap = {
-                'ALL': 'ALL',
-                '5Y_ALL': '5Y',
-                '1Y_ALL': '1Y',
-                '1Y_MODEL': 'MODEL'
+                'ALL':'ALL',
+                '5Y_ALL':'5Y',
+                '1Y_ALL':'1Y',
+                '1Y_MODEL':'MODEL'
             };
             ['ALL', '5Y_ALL', '1Y_ALL', '1Y_MODEL'].forEach(f => {
                 const btnKey = filterMap[f];
@@ -7368,10 +7362,10 @@
 
         function filterScenarioTableInfer(filter) {
             const filterMap = {
-                'ALL': 'ALL',
-                '5Y_ALL': '5Y',
-                '1Y_ALL': '1Y',
-                '1Y_MODEL': 'MODEL'
+                'ALL':'ALL',
+                '5Y_ALL':'5Y',
+                '1Y_ALL':'1Y',
+                '1Y_MODEL':'MODEL'
             };
             ['ALL', '5Y_ALL', '1Y_ALL', '1Y_MODEL'].forEach(f => {
                 const btnKey = filterMap[f];
@@ -7406,7 +7400,7 @@
             const rowsHtml = scData.scenarios.map(sc => {
                 const isModel = sc.id === '1Y_MODEL';
                 const is1Y = sc.id === '1Y_ALL';
-                const dotColor = isModel ? 'bg-emerald-400 animate-pulse' : (is1Y ? 'bg-purple-400' : 'bg-blue-400');
+                const dotColor = isModel ? 'bg-emerald-400' : (is1Y ? 'bg-purple-400' : 'bg-blue-400');
                 const rowClass = isModel ? 'bg-emerald-500/[0.04] border-l-2 border-emerald-400' : '';
                 const pnlClass = sc.overall_pnl_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
                 const pnlSign = sc.overall_pnl_pct >= 0 ? '+' : '';
@@ -7483,7 +7477,7 @@
                 <tr>
                     <td colspan="13" class="py-12 text-center text-apple-textSecondary">
                         <div class="flex flex-col items-center justify-center gap-2">
-                            <i data-lucide="loader-2" class="w-5 h-5 animate-spin text-purple-400"></i>
+                            <i data-lucide="loader-2" class="w-5 h-5 animate-spin text-blue-400"></i>
                             <span>Fetching 50MA trade executions...</span>
                         </div>
                     </td>
@@ -7571,11 +7565,11 @@
 
                     // Split Pill
                     const splitPill = t.split === 'TEST_1Y'
-                        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">1Y TEST</span>'
+                        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-blue-500/15 text-blue-300 border border-blue-500/30">1Y TEST</span>'
                         : '<span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-white/5 text-slate-400 border border-white/10">TRAIN</span>';
 
                     // Subclass Badge
-                    let subBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/15 text-purple-300">Setup ${t.setup_num || 1}</span>`;
+                    let subBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-300">Setup ${t.setup_num || 1}</span>`;
 
                     // Realized values formatting
                     const pnlVal = t.realized_pnl_pct || 0;
@@ -7628,7 +7622,7 @@
                                 ${rStr}
                             </td>
                             <td class="py-3 px-4 text-center whitespace-nowrap">
-                                <button onclick="event.stopPropagation(); open50MAChartModal('${t.trade_id}')" class="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/30 text-purple-300 hover:text-white border border-purple-500/30 transition-all flex items-center gap-1 font-mono text-[11px] mx-auto shadow-sm shadow-purple-500/10">
+                                <button onclick="event.stopPropagation(); open50MAChartModal('${t.trade_id}')" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/30 text-blue-300 hover:text-white border border-blue-500/30 transition-all flex items-center gap-1 font-mono text-[11px] mx-auto shadow-sm ">
                                     <i data-lucide="candlestick-chart" class="w-3.5 h-3.5"></i>
                                     <span>Chart</span>
                                 </button>
@@ -7658,11 +7652,11 @@
                 if (el) {
                     if (s === split) {
                         el.classList.add('bg-white/15', 'text-white');
-                        el.classList.remove('text-apple-textSecondary', 'text-purple-300', 'text-emerald-400');
+                        el.classList.remove('text-apple-textSecondary', 'text-blue-300', 'text-emerald-400');
                     } else {
                         el.classList.remove('bg-white/15', 'text-white');
                         if (s === 'TEST_1Y') {
-                            el.classList.add('text-purple-300');
+                            el.classList.add('text-blue-300');
                         } else if (s === 'MODEL_TAKE') {
                             el.classList.add('text-emerald-400');
                         } else {
@@ -7803,7 +7797,7 @@
                 if (splitBadge) {
                     splitBadge.innerText = trade.split === 'TEST_1Y' ? 'LAST 1 YEAR TEST' : 'HISTORICAL TRAIN';
                     splitBadge.className = trade.split === 'TEST_1Y'
-                        ? 'px-2 py-0.5 rounded-md text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                        ? 'px-2 py-0.5 rounded-md text-[10px] font-mono bg-blue-500/15 text-blue-300 border border-blue-500/30'
                         : 'px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 text-slate-300 border border-white/10';
                 }
 
