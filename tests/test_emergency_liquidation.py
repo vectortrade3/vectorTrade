@@ -317,6 +317,54 @@ class TestEmergencyLiquidation(unittest.TestCase):
         self.assertEqual(self.service._liquidation_state["status"], "IDLE")
         self.assertEqual(self.service._liquidation_state["holdings_count"], 0)
 
+    def test_13_liquidation_stages_exit_orders_and_blocks_new_buys_all_day(self):
+        """Verifies Case 2 stages exit docs, /orders shows them, and buys stay blocked all session day."""
+        from online.services.risk_calculator import risk_calculator
+
+        # 1. Off-market liquidation should upsert STAGED_LIQ_* docs into staged_orders
+        with patch.object(self.service, "is_market_open", return_value=False), \
+             patch.object(self.service, "get_holdings", return_value=self.sample_holdings), \
+             patch.object(self.service, "get_positions", return_value=[]):
+            res = self.service.liquidate_all_positions(force_market_open=False)
+            self.assertEqual(res["status"], "SUCCESS")
+            self.assertEqual(res["case"], "CASE_2_MARKET_CLOSED")
+            self.assertEqual(self.mock_staged_orders.update_one.call_count, 2)
+
+        # 2. While armed, risk_calculator & execute-confirmed must halt all new buy entries
+        armed_state = {"armed": True, "status": "SCHEDULED_FOR_MARKET_OPEN", "holdings_snapshot": res["holdings_snapshot"]}
+        with patch("online.services.megabull_service.megabull_service.get_liquidation_status", return_value=armed_state), \
+             patch("online.services.megabull_service.megabull_service.get_scheduled_liquidation_orders", return_value=[
+                 {"symbol": "TITAN", "action": "SELL", "quantity": 12, "avg_buy_price": 4379.0, "ltp": 4400.0,
+                  "est_exit_value": 52800.0, "est_pnl": 252.0, "duration": "CNC", "order_type": "MKT", "status": "STAGED_OFFMARKET"}
+             ]):
+            with patch.object(risk_calculator, "get_candidate_setups", return_value=[
+                {"symbol": "PNB", "entry_price": 125.0, "sl_price": 121.0, "action": "BUY", "predicted_r": 2.2, "profit_pct": 5.5}
+            ]):
+                plan = risk_calculator.evaluate_and_allocate_candidate_orders(custom_capital_limit=100000.0, auto_stage_confirmed=False)
+                self.assertTrue(plan["liquidation_halted"])
+                self.assertEqual(plan["confirmed_orders_count"], 0)
+                self.assertEqual(plan["skipped_orders"][0]["allocation_status"], "SKIPPED_LIQUIDATION_HALTED")
+
+            resp_exec = self.client.post("/api/trading/execute-confirmed")
+            self.assertEqual(resp_exec.status_code, 400)
+            self.assertEqual(resp_exec.json()["code"], "LIQUIDATION_ACTIVE")
+
+            resp_orders = self.client.get("/orders")
+            self.assertEqual(resp_orders.status_code, 200)
+            self.assertIn("Scheduled Square-Off Exit Orders", resp_orders.text)
+            self.assertIn("TITAN", resp_orders.text)
+            self.assertIn("New Buy Entries Halted", resp_orders.text)
+
+        # 3. After execution completes at 09:15 IST on same session day (armed=False, EXECUTED_AT_MARKET_OPEN), buys stay halted all day
+        ist_now_str = self.service.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
+        executed_today_state = {"armed": False, "status": "EXECUTED_AT_MARKET_OPEN", "executed_at": ist_now_str}
+        with patch.object(self.service, "get_liquidation_status", return_value=executed_today_state):
+            halted, _, _ = self.service.is_buying_halted_by_liquidation()
+            self.assertTrue(halted)
+            buy_res = self.service.place_order(symbol="SBIN", action="BUY", quantity=5, price=800.0, enforce_duplicate_check=False)
+            self.assertEqual(buy_res["status"], "ERROR")
+            self.assertEqual(buy_res["code"], "LIQUIDATION_ACTIVE")
+
 
 if __name__ == "__main__":
     unittest.main()

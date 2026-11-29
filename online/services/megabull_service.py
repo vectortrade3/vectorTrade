@@ -7,7 +7,7 @@ portfolio holdings with live LTP, active positions, and trade logs.
 import time
 import logging
 import threading
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import requests
 
 from online.config import settings
@@ -1309,18 +1309,8 @@ class MegaBullService:
                 }
 
         # Emergency Liquidation Guard: block any buying on the day of liquidation or while scheduled
-        liq = self.get_liquidation_status()
-        is_armed = bool(liq.get("armed", False))
-        today_str = time.strftime("%Y-%m-%d")
-        executed_today = str(liq.get("executed_at") or "").startswith(today_str)
-        status_str = str(liq.get("status", ""))
-
-        if (is_armed or (executed_today and "EXECUTED" in status_str)) and act == "BUY":
-            err_msg = (
-                "Emergency liquidation is currently scheduled for market open. Buying is halted until liquidation completes or is cancelled."
-                if is_armed
-                else f"Emergency liquidation was triggered for today ({today_str}). All new buying is halted for the remainder of the session."
-            )
+        halted, err_msg, liq = self.is_buying_halted_by_liquidation()
+        if halted and act == "BUY":
             logger.warning(f"Order rejected for {sym}: {err_msg}")
             return {
                 "status": "ERROR",
@@ -1562,6 +1552,146 @@ class MegaBullService:
         state["is_market_open_now"] = self.is_market_open()
         return state
 
+    @staticmethod
+    def get_ist_now():
+        """Returns current timezone-aware datetime in IST (Asia/Kolkata)."""
+        from datetime import datetime
+        import pytz
+        return datetime.now(pytz.timezone("Asia/Kolkata"))
+
+    def is_buying_halted_by_liquidation(self) -> Tuple[bool, str, Dict[str, Any]]:
+        """
+        Single source of truth for whether new BUY entries must be blocked:
+        - True while emergency liquidation is armed/scheduled (`armed == True`).
+        - True for the entire IST session date on which liquidation executed.
+        """
+        liq = self.get_liquidation_status()
+        is_armed = bool(liq.get("armed", False))
+        try:
+            today_str = self.get_ist_now().strftime("%Y-%m-%d")
+        except Exception:
+            today_str = time.strftime("%Y-%m-%d")
+        executed_at = str(liq.get("executed_at") or "")
+        executed_today = bool(executed_at and (executed_at.startswith(today_str) or executed_at.startswith(time.strftime("%Y-%m-%d"))))
+        status_str = str(liq.get("status", ""))
+
+        if is_armed:
+            return (
+                True,
+                "Emergency liquidation is currently scheduled for market open. Buying is halted until liquidation completes or is cancelled.",
+                liq,
+            )
+        if executed_today and "EXECUTED" in status_str:
+            return (
+                True,
+                f"Emergency liquidation was triggered for today ({today_str}). All new buying is halted for the remainder of the session.",
+                liq,
+            )
+        return False, "", liq
+
+    def get_scheduled_liquidation_orders(self) -> List[Dict[str, Any]]:
+        """
+        Returns all queued/executed square-off exit orders from MongoDB staged_orders,
+        falling back to emergency_liquidation.holdings_snapshot if staged_orders has none.
+        """
+        liq = self.get_liquidation_status()
+        staged_exit_rows: List[Dict[str, Any]] = []
+        try:
+            from online.db import db_manager
+            col_staged = db_manager.staged_orders
+            if col_staged is not None:
+                docs = list(col_staged.find({
+                    "is_liquidation_order": True,
+                    "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "ENTRY_SUBMITTED", "EXECUTED"]}
+                }))
+                if isinstance(docs, list):
+                    for d in docs:
+                        if not isinstance(d, dict):
+                            continue
+                        qty = int(d.get("quantity", d.get("abs_qty", 0)) or 0)
+                        avg_px = float(d.get("entry_price", d.get("avg_buy_price", 0.0)) or 0.0)
+                        ltp = float(d.get("price", d.get("ltp", avg_px)) or 0.0)
+                        act = str(d.get("action", "SELL")).upper()
+                        est_pnl = round((ltp - avg_px) * qty, 2) if act == "SELL" else round((avg_px - ltp) * qty, 2)
+                        staged_exit_rows.append({
+                            "order_id": str(d.get("order_id", d.get("_id", ""))),
+                            "symbol": str(d.get("symbol", "")).upper(),
+                            "action": act,
+                            "quantity": qty,
+                            "avg_buy_price": avg_px,
+                            "ltp": ltp,
+                            "est_exit_value": round(ltp * qty, 2),
+                            "est_pnl": est_pnl,
+                            "duration": str(d.get("duration", d.get("product", "CNC"))).upper(),
+                            "order_type": str(d.get("order_type", "MKT")).upper(),
+                            "status": str(d.get("status", "STAGED_OFFMARKET")).upper(),
+                            "created_at": str(d.get("created_at", "")),
+                        })
+        except Exception as e:
+            logger.debug(f"Could not query scheduled liquidation orders: {e}")
+
+        if not staged_exit_rows and liq.get("armed") and isinstance(liq.get("holdings_snapshot"), list):
+            for snap in liq.get("holdings_snapshot", []):
+                if not isinstance(snap, dict):
+                    continue
+                qty = int(snap.get("exit_qty", abs(int(snap.get("qty", 0)))) or 0)
+                avg_px = float(snap.get("avg_buy_price", 0.0) or 0.0)
+                ltp = float(snap.get("ltp", avg_px) or 0.0)
+                act = str(snap.get("exit_action", "SELL")).upper()
+                est_pnl = round((ltp - avg_px) * qty, 2) if act == "SELL" else round((avg_px - ltp) * qty, 2)
+                staged_exit_rows.append({
+                    "order_id": f"STAGED_LIQ_{snap.get('symbol', '')}_{snap.get('duration', 'CNC')}",
+                    "symbol": str(snap.get("symbol", "")).upper(),
+                    "action": act,
+                    "quantity": qty,
+                    "avg_buy_price": avg_px,
+                    "ltp": ltp,
+                    "est_exit_value": round(ltp * qty, 2),
+                    "est_pnl": est_pnl,
+                    "duration": str(snap.get("duration", "CNC")).upper(),
+                    "order_type": "MKT",
+                    "status": "STAGED_OFFMARKET",
+                    "created_at": str(liq.get("armed_at", "")),
+                })
+
+        staged_exit_rows.sort(key=lambda r: r.get("symbol", ""))
+        return staged_exit_rows
+
+    def _sync_staged_liquidation_orders(self, targets_to_close: List[Dict[str, Any]], timestamp_str: str) -> None:
+        """Persists one STAGED_OFFMARKET exit order per target in MongoDB staged_orders."""
+        try:
+            from online.db import db_manager
+            col_staged = db_manager.staged_orders
+            if col_staged is None:
+                return
+            col_staged.delete_many({"is_liquidation_order": True})
+            for t in targets_to_close:
+                sym = str(t["symbol"]).strip().upper()
+                dur = str(t["duration"]).strip().upper() or "CNC"
+                doc_id = f"STAGED_LIQ_{sym}_{dur}"
+                doc = {
+                    "_id": doc_id,
+                    "order_id": doc_id,
+                    "symbol": sym,
+                    "instrument_token": t["instrument_token"],
+                    "action": t["exit_action"],
+                    "quantity": int(t["abs_qty"]),
+                    "price": round(float(t.get("ltp", 0.0)), 2),
+                    "entry_price": round(float(t.get("avg_buy_price", t.get("ltp", 0.0))), 2),
+                    "product": dur,
+                    "duration": dur,
+                    "order_type": "MKT",
+                    "strategy": "Square Off All (09:15 Exit)",
+                    "status": "STAGED_OFFMARKET",
+                    "is_liquidation_order": True,
+                    "is_auto_allocated": False,
+                    "stage_reason": "Emergency Square Off staged for 09:15 IST market open (MKT Exit)",
+                    "created_at": timestamp_str,
+                }
+                col_staged.update_one({"_id": doc_id}, {"$set": doc}, upsert=True)
+        except Exception as e:
+            logger.debug(f"Could not sync staged liquidation orders to MongoDB: {e}")
+
     def cancel_open_orders(self, symbol: Optional[str] = None) -> Dict[str, Any]:
         """
         Cancels pending/open orders on MegaBull paper broker (optionally filtered by symbol),
@@ -1599,7 +1729,10 @@ class MegaBullService:
             from online.db import db_manager
             col = db_manager.staged_orders
             if col is not None:
-                query = {"status": {"$in": ["STAGED_OFFMARKET", "PENDING"]}}
+                query = {
+                    "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "AMO", "ENTRY_SUBMITTED"]},
+                    "is_liquidation_order": {"$ne": True},
+                }
                 if sym_filter:
                     query["symbol"] = sym_filter
                 res = col.update_many(
@@ -1808,7 +1941,13 @@ class MegaBullService:
                 })
 
             cancel_info = self.cancel_open_orders()
-            timestamp_str = time.strftime("%Y-%m-%d %H:%M:%S")
+            try:
+                timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
+            except Exception:
+                timestamp_str = time.strftime("%Y-%m-%d %H:%M:%S")
+
+            # Sync armed state from MongoDB across worker/process boundaries
+            cur_liq = self.get_liquidation_status()
 
             # Guard 1: If portfolio is already clean (0 active holdings/positions to exit)
             if len(targets_to_close) == 0:
@@ -1825,15 +1964,16 @@ class MegaBullService:
                 }
 
             # Guard 2: If market is closed and square-off is already armed for market open, do not duplicate
-            if not market_open and self._liquidation_state.get("armed") and self._liquidation_state.get("status") == "SCHEDULED_FOR_MARKET_OPEN":
+            if not market_open and cur_liq.get("armed") and cur_liq.get("status") == "SCHEDULED_FOR_MARKET_OPEN":
                 logger.info("Square off already armed for market open. Skipping duplicate staging.")
+                self._sync_staged_liquidation_orders(targets_to_close, timestamp_str)
                 return {
                     "status": "SUCCESS",
                     "case": "CASE_2_MARKET_CLOSED",
                     "market_open": False,
                     "message": f"Square off is already armed for market open (09:15 IST). All {len(targets_to_close)} stocks will be cleanly exited once.",
                     "holdings_count": len(targets_to_close),
-                    "holdings_snapshot": self._liquidation_state.get("holdings_snapshot", []),
+                    "holdings_snapshot": cur_liq.get("holdings_snapshot", []),
                     "orders_cancelled": cancel_info
                 }
 
@@ -2012,9 +2152,7 @@ class MegaBullService:
                             {"$set": self._liquidation_state},
                             upsert=True
                         )
-                    col_staged = db_manager.staged_orders
-                    if col_staged is not None:
-                        col_staged.delete_many({"is_liquidation_order": True})
+                    self._sync_staged_liquidation_orders(targets_to_close, timestamp_str)
                 except Exception as e:
                     logger.debug(f"Could not persist liquidation state to MongoDB: {e}")
 

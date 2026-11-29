@@ -341,6 +341,8 @@ class LiveSyncWorker:
         # EMERGENCY LIQUIDATION PROTOCOL (Execution when Armed & Market Open)
         # ------------------------------------------------------------------
         is_liq_armed = False
+        is_liq_halted = False
+        liq_halt_reason = ""
         try:
             liq_status = megabull_service.get_liquidation_status()
             is_liq_armed = bool(liq_status.get("armed", False))
@@ -353,6 +355,13 @@ class LiveSyncWorker:
                         {"$set": {"status": "EXECUTED", "executed_at": timestamp_str, "result": liq_res}}
                     )
                 amo_fired_count += 1
+            halt_res = megabull_service.is_buying_halted_by_liquidation()
+            if isinstance(halt_res, tuple) and len(halt_res) >= 2:
+                is_liq_halted, liq_halt_reason = bool(halt_res[0]), str(halt_res[1] or "")
+            else:
+                is_liq_halted = bool(liq_status.get("armed", False))
+                liq_halt_reason = ""
+            is_liq_armed = bool(megabull_service.get_liquidation_status().get("armed", False))
         except Exception as e:
             logger.error(f"Error handling scheduled emergency liquidation: {e}")
 
@@ -363,10 +372,14 @@ class LiveSyncWorker:
             col_staged = db_manager.staged_orders
             if col_staged is not None:
                 # If market is actively OPEN and no staged orders exist at all, auto-evaluate candidate setups
+                # STRICT: Never auto-allocate or stage new buys while liquidation is armed or executed today
                 today_tag = datetime.now().strftime("%Y%m%d")
-                existing_pending_staged = col_staged.count_documents({"status": {"$in": ["STAGED_OFFMARKET", "AMO"]}})
+                existing_pending_staged = col_staged.count_documents({
+                    "status": {"$in": ["STAGED_OFFMARKET", "AMO"]},
+                    "is_liquidation_order": {"$ne": True}
+                })
                 staged_count_today = col_staged.count_documents({"is_auto_allocated": True, "_id": {"$regex": f"_{today_tag}$"}})
-                if market_open and existing_pending_staged == 0 and staged_count_today == 0:
+                if market_open and not is_liq_halted and existing_pending_staged == 0 and staged_count_today == 0:
                     try:
                         from online.services.risk_calculator import risk_calculator
                         risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
@@ -375,6 +388,9 @@ class LiveSyncWorker:
 
                 staged_docs = list(col_staged.find({"status": {"$in": ["STAGED_OFFMARKET", "AMO"]}}))
                 for so in staged_docs:
+                    so_status = str(so.get("status", "")).strip().upper()
+                    if so_status and so_status not in ("STAGED_OFFMARKET", "AMO"):
+                        continue
                     s_id = so.get("_id")
                     s_sym = str(so.get("symbol", "")).strip().upper()
                     s_qty = int(so.get("quantity", so.get("qty", 1)))
@@ -386,6 +402,17 @@ class LiveSyncWorker:
 
                     if is_liq:
                         # Handled atomically above
+                        continue
+
+                    if is_liq_halted and s_action == "BUY":
+                        col_staged.update_one(
+                            {"_id": s_id},
+                            {"$set": {
+                                "status": "CANCELLED",
+                                "cancel_reason": liq_halt_reason or "Blocked by Square Off day halt",
+                                "cancelled_at": timestamp_str
+                            }}
+                        )
                         continue
 
                     orders_by_stage[OrderLifecycleStage.WILL_BE_PUT_AMO] += 1
@@ -645,7 +672,7 @@ class LiveSyncWorker:
 
             # If market is open and brackets are not currently placed, handle bracket state
             # Guard: DO NOT place new bracket orders if emergency liquidation is armed
-            if market_open and not is_liq_armed and not has_open_bracket and target_px > 0 and sl_px > 0:
+            if market_open and not is_liq_armed and not is_liq_halted and not has_open_bracket and target_px > 0 and sl_px > 0:
                 acct_info = megabull_service.get_account_details()
                 is_free = str(acct_info.get("premium_type", "FREE")).upper() == "FREE"
                 if is_free:

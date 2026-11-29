@@ -310,7 +310,7 @@
                     <i data-lucide="check-circle" class="w-4 h-4"></i>
                     <span>Confirmed Orders (Tomorrow)</span>
                     <span id="badgeConfirmedCount" class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/20 text-white">
-                        {{ confirmed_orders|length }}
+                        {% if liquidation_orders %}{{ liquidation_orders|length }} Exit{% else %}{{ confirmed_orders|length }}{% endif %}
                     </span>
                 </button>
                 <button onclick="switchMainView('ALL_ORDERS')" id="tabBtnAllOrders" class="px-4 py-2 rounded-xl text-xs font-medium text-neutral-400 hover:text-white apple-spring flex items-center space-x-2">
@@ -339,6 +339,84 @@
         <!-- Sized with 10% Position Cap and 1% Risk Allocation              -->
         <!-- ============================================================== -->
         <div id="viewConfirmed" class="space-y-6">
+            {% if liquidation_orders or (liquidation_status and liquidation_status.armed) or plan.liquidation_halted %}
+            <!-- Scheduled Square-Off Exit Orders Queue (Market Open 09:15 AM) -->
+            <section class="vt-card border border-rose-500/35 p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-base font-bold text-[#F1F5F9] tracking-tight">Scheduled Square-Off Exit Orders</h2>
+                            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                                {% if liquidation_status and liquidation_status.armed %}ARMED FOR 09:15 AM MKT EXIT{% else %}SQUARE-OFF SESSION HALT{% endif %}
+                            </span>
+                            <span class="px-2 py-0.5 text-[11px] font-mono rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">
+                                {{ liquidation_orders|length }} Queued Exit Order(s) · 0 New Buys Allowed
+                            </span>
+                        </div>
+                        <p class="text-xs text-[#94A3B8] mt-1">
+                            All active holdings below are queued for automatic Market (MKT) square-off at 09:15 IST market open. All new buy orders and auto-allocations are strictly halted for the session.
+                        </p>
+                    </div>
+                    {% if liquidation_status and liquidation_status.armed %}
+                    <button onclick="cancelScheduledLiquidation()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold vt-control text-rose-400 hover:text-white flex items-center space-x-1.5 flex-shrink-0 cursor-pointer">
+                        <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                        <span>Cancel Square Off</span>
+                    </button>
+                    {% endif %}
+                </div>
+
+                {% if liquidation_orders %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead>
+                            <tr class="hairline-bottom text-[11px] uppercase text-[#94A3B8] font-semibold bg-[#07090E]">
+                                <th class="py-3 px-4 text-center w-12">#</th>
+                                <th class="py-3 px-4">Stock / Symbol</th>
+                                <th class="py-3 px-3">Exit Action</th>
+                                <th class="py-3 px-3">Order Type</th>
+                                <th class="py-3 px-3 text-right">Qty</th>
+                                <th class="py-3 px-3 text-right">Avg Entry</th>
+                                <th class="py-3 px-3 text-right">Current LTP</th>
+                                <th class="py-3 px-4 text-right">Est. Exit Value</th>
+                                <th class="py-3 px-3 text-right">Est. P&amp;L</th>
+                                <th class="py-3 px-4 text-center">Execution Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.04]">
+                            {% for lo in liquidation_orders %}
+                            <tr class="hover:bg-white/[0.02]">
+                                <td class="py-3 px-4 text-center font-mono text-rose-400 font-bold">#{{ loop.index }}</td>
+                                <td class="py-3 px-4 font-mono">
+                                    <span class="font-bold text-[#F1F5F9] text-sm">{{ lo.symbol }}</span>
+                                    <span class="ml-2 px-1.5 py-0.5 text-[10px] rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">{{ lo.duration }}</span>
+                                </td>
+                                <td class="py-3 px-3 font-mono">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ 'bg-rose-500/15 text-rose-400 border border-rose-500/30' if lo.action == 'SELL' else 'bg-blue-500/15 text-blue-400 border border-blue-500/30' }}">
+                                        {{ lo.action }} (SQUARE OFF)
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3 font-mono text-xs text-[#E2E8F0]">{{ lo.order_type }} · 09:15 AM</td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-[#F1F5F9]">{{ lo.quantity }}</td>
+                                <td class="py-3 px-3 text-right font-mono text-xs text-[#94A3B8]">₹{{ "%.2f"|format(lo.avg_buy_price or 0.0) }}</td>
+                                <td class="py-3 px-3 text-right font-mono text-xs text-[#F1F5F9]">₹{{ "%.2f"|format(lo.ltp or 0.0) }}</td>
+                                <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-[#F1F5F9]">₹{{ "{:,.2f}".format(lo.est_exit_value or 0.0) }}</td>
+                                <td class="py-3 px-3 text-right font-mono text-xs font-semibold {{ 'text-emerald-400' if (lo.est_pnl or 0) >= 0 else 'text-rose-400' }}">
+                                    {{ '+' if (lo.est_pnl or 0) >= 0 else '' }}₹{{ "{:,.2f}".format(lo.est_pnl or 0.0) }}
+                                </td>
+                                <td class="py-3 px-4 text-center font-mono">
+                                    <span class="px-2.5 py-1 rounded text-[10px] font-bold {{ 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' if lo.status == 'EXECUTED' else 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }}">
+                                        {{ 'EXECUTED' if lo.status == 'EXECUTED' else 'SCHEDULED 09:15 AM' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+
             <!-- Confirmed Orders Header & Sizing Rules Banner -->
             <section class="rounded-2xl hairline-border bg-white/[0.02] p-5  flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
@@ -452,8 +530,13 @@
                             <tr id="confirmedEmptyRow">
                                 <td colspan="12" class="py-16 text-center text-apple-subtext font-mono space-y-2">
                                     <i data-lucide="check-circle" class="w-10 h-10 mx-auto text-neutral-600"></i>
+                                    {% if plan.liquidation_halted %}
+                                    <div class="text-sm text-rose-400 font-semibold">New Buy Entries Halted — Square-Off Session Active</div>
+                                    <div class="text-xs text-[#94A3B8]">Tomorrow is reserved exclusively for squaring off existing holdings above. Zero new BUY orders will be placed.</div>
+                                    {% else %}
                                     <div class="text-sm text-neutral-300 font-medium">No confirmed orders staged yet.</div>
                                     <div class="text-xs text-neutral-500">Review candidates under the "All Orders" tab or re-evaluate the pool.</div>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endif %}

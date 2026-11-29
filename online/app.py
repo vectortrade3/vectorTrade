@@ -228,6 +228,7 @@ async def orders_page(request: Request):
     confirmed_orders = plan.get("confirmed_orders", [])
     skipped_orders = plan.get("skipped_orders", [])
     all_orders = plan.get("all_orders", confirmed_orders + skipped_orders)
+    liquidation_orders = megabull_service.get_scheduled_liquidation_orders()
 
     return templates.TemplateResponse(
         request=request,
@@ -240,6 +241,7 @@ async def orders_page(request: Request):
             "summary": summary,
             "trading_settings": trading_settings,
             "liquidation_status": liquidation_status,
+            "liquidation_orders": liquidation_orders,
             "is_market_open": is_market_open,
             "plan": plan,
             "confirmed_orders": confirmed_orders,
@@ -336,6 +338,7 @@ async def execution_plan_page(request: Request):
     trading_settings = risk_calculator.get_trading_settings()
     pipeline_config = filter_pipeline_service.get_pipeline_configuration()
     liquidation_status = megabull_service.get_liquidation_status()
+    liquidation_orders = megabull_service.get_scheduled_liquidation_orders()
     is_market_open = megabull_service.is_market_open()
 
     return templates.TemplateResponse(
@@ -350,6 +353,7 @@ async def execution_plan_page(request: Request):
             "trading_settings": trading_settings,
             "filter_pipeline": pipeline_config,
             "liquidation_status": liquidation_status,
+            "liquidation_orders": liquidation_orders,
             "is_market_open": is_market_open,
             "armed_orders_count": stats.get("armed_orders_count", 0),
             "env": settings.env
@@ -751,6 +755,16 @@ async def execute_confirmed_orders_api():
     Prevents duplicate double-execution.
     """
     from online.services.risk_calculator import risk_calculator
+    halted, halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+    if halted:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "ERROR",
+                "code": "LIQUIDATION_ACTIVE",
+                "message": halt_reason or "New buy orders are halted due to active Square Off session.",
+            }
+        )
     plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
     confirmed = plan.get("confirmed_orders", [])
     col_staged = db_manager.staged_orders
@@ -888,9 +902,11 @@ class LiquidateAllRequest(BaseModel):
 @app.get("/api/megabull/liquidation-status")
 async def get_liquidation_status_api():
     """Returns current emergency portfolio liquidation status and scheduled execution state."""
+    data = megabull_service.get_liquidation_status()
+    data["staged_orders"] = megabull_service.get_scheduled_liquidation_orders()
     return {
         "status": "SUCCESS",
-        "data": megabull_service.get_liquidation_status()
+        "data": data
     }
 
 

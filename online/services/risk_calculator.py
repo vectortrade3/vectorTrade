@@ -576,6 +576,15 @@ class RiskCalculator:
         skipped_orders: List[Dict[str, Any]] = []
         seen_symbols: set = set()
 
+        # Check if emergency liquidation is armed or executed today (blocks all new candidate orders)
+        liquidation_halted = False
+        liquidation_halt_reason = ""
+        try:
+            from online.services.megabull_service import megabull_service
+            liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+        except Exception:
+            pass
+
         # Query user-dismissed confirmed symbols if any
         dismissed_symbols: set = set()
         try:
@@ -608,6 +617,40 @@ class RiskCalculator:
             qty = calc["quantity"]
             investment = calc["investment_amount"]
             actual_risk = calc["actual_risk"]
+
+            # Check if emergency liquidation halt is active (no new orders allowed)
+            if liquidation_halted:
+                skipped_orders.append({
+                    "priority_rank": idx,
+                    "symbol": sym,
+                    "name": cand.get("name", sym),
+                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
+                    "action": act,
+                    "entry_price": entry_px,
+                    "buy_trigger": entry_px,
+                    "sl_price": sl_px,
+                    "stop_loss": sl_px,
+                    "target_1_1": calc["target_1_1"],
+                    "target_1_2": calc["target_1_2"],
+                    "target_1_3": calc["target_1_3"],
+                    "target_price": calc["target_1_2"],
+                    "amt_1_2": calc["amt_1_2"],
+                    "amt_1_3": calc["amt_1_3"],
+                    "sl_rupee_per_share": calc["sl_rupee_per_share"],
+                    "quantity": qty,
+                    "investment_amount": investment,
+                    "actual_risk": actual_risk,
+                    "risk_pct_per_trade": risk_pct_clean,
+                    "predicted_r": float(cand.get("predicted_r", 0.0)),
+                    "profit_pct": float(cand.get("profit_pct", 0.0)),
+                    "allocation_status": "SKIPPED_LIQUIDATION_HALTED",
+                    "status": "HALTED",
+                    "is_confirmed": False,
+                    "can_take": False,
+                    "shortfall": 0.0,
+                    "reason": liquidation_halt_reason or "New entries halted due to scheduled/active Square Off session."
+                })
+                continue
 
             # Check if this order was manually dismissed / deleted by the user
             if sym in dismissed_symbols:
@@ -750,7 +793,7 @@ class RiskCalculator:
                 is_free_tier = acct.get("premium_type", "FREE").upper() == "FREE"
                 chosen_order_type = "MKT" if is_free_tier else "LIMIT"
 
-                # Clean up previous unexecuted auto-allocated orders
+                # Clean up previous unexecuted auto-allocated orders (is_auto_allocated is False on liquidation exits)
                 db_manager.staged_orders.delete_many({
                     "is_auto_allocated": True,
                     "status": "STAGED_OFFMARKET"
@@ -862,6 +905,8 @@ class RiskCalculator:
             "confirmed_orders": confirmed_orders,
             "skipped_orders": skipped_orders,
             "all_orders": all_candidate_orders,
+            "liquidation_halted": liquidation_halted,
+            "liquidation_halt_reason": liquidation_halt_reason,
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
 
