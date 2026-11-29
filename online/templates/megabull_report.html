@@ -121,13 +121,13 @@
                     <a href="/" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Home</a>
                     <a href="/orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ armed_orders_count or 0 }}</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
                     </a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Execution Plan</a>
                     <a href="/megabull" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.11]">MegaBull</a>
                     <a href="/strategies" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">3</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">{{ strategies_count or 0 }}</span>
                     </a>
                 </nav>
             </div>
@@ -253,8 +253,8 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
                 <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
                     <span class="text-[#94A3B8] block text-[11px]">Active Capital Baseline</span>
-                    <div class="text-base font-bold text-[#F1F5F9]">₹{{ "{:,.2f}".format(max_limit_in_stocks or 100000.00) }}</div>
-                    <p class="text-[11px] text-[#94A3B8]">Configured active risk capital limit (default ₹1,00,000.00).</p>
+                    <div class="text-base font-bold text-[#F1F5F9]">₹{{ "{:,.2f}".format(max_limit_in_stocks or 0.0) }}</div>
+                    <p class="text-[11px] text-[#94A3B8]">Configured active risk capital limit from trading settings.</p>
                 </div>
                 <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
                     <span class="text-[#94A3B8] block text-[11px]">Net Realized Trade Settlements</span>
@@ -343,7 +343,7 @@
 
                             <!-- Settled Date -->
                             <td class="py-3.5 px-4 text-center font-mono text-neutral-300 text-xs">
-                                {{ order.closed_date or '2026-10-29' }}
+                                {{ order.closed_date or '-' }}
                             </td>
 
                             <!-- Action -->

@@ -1,6 +1,66 @@
 {
   "logs": [
     {
+      "timestamp": "2026-11-29T18:39:19.681042+05:30",
+      "readable_time": "2026-11-29 18:39:19 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-29T18:38:54.557898+05:30",
+      "readable_time": "2026-11-29 18:38:54 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-29T16:01:21.333677+05:30",
+      "readable_time": "2026-11-29 16:01:21 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-29T16:01:17.326258+05:30",
+      "readable_time": "2026-11-29 16:01:17 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-29",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-29T16:01:17.306168+05:30",
+      "readable_time": "2026-11-29 16:01:17 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 21.3s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-27",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 21.33
+      }
+    },
+    {
       "timestamp": "2026-11-29T10:51:38.753408+05:30",
       "readable_time": "2026-11-29 10:51:38 India Standard Time",
       "event": "APP_STARTED",
@@ -4426,47 +4486,7 @@
       "status": "Everything fine",
       "message": "[COMPLETED] Global Regime evaluated: Directional Accuracy 46.7%, Win Rate 50.3%, Overall P&L +259.0% (1574/1753 Long, 179 Cash) in 10.5s.",
       "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:46:37.221525+05:30",
-      "readable_time": "2026-11-01 23:46:37 India Standard Time",
-      "event": "GLOBAL_INFERENCE_COMPLETED",
-      "status": "Everything fine",
-      "message": "Global Regime evaluated: Directional Accuracy 46.7%, Win Rate 50.3%, Overall P&L +259.0% (1574/1753 Long, 179 Cash) in 10.5s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:46:26.717196+05:30",
-      "readable_time": "2026-11-01 23:46:26 India Standard Time",
-      "event": "GLOBAL_INFERENCE",
-      "status": "Everything fine",
-      "message": "[RUNNING] Evaluating Global Regime Models on historical out-of-sample test splits...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:46:26.598970+05:30",
-      "readable_time": "2026-11-01 23:46:26 India Standard Time",
-      "event": "STRATEGY_INFERENCE",
-      "status": "Everything fine",
-      "message": "[COMPLETED] 50 MA Strategy evaluated: Win Rate 25.2%, Overall P&L -601.0%, Net R -195.0R (801/1055 taken, 78.0% recall) in 9.6s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:46:26.466640+05:30",
-      "readable_time": "2026-11-01 23:46:26 India Standard Time",
-      "event": "STRATEGY_INFERENCE_COMPLETED",
-      "status": "Everything fine",
-      "message": "50 MA Strategy evaluated: Win Rate 25.2%, Overall P&L -601.0%, Net R -195.0R (801/1055 taken, 78.0% recall) in 9.6s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-01T23:46:16.892719+05:30",
-      "readable_time": "2026-11-01 23:46:16 India Standard Time",
-      "event": "STRATEGY_INFERENCE",
-      "status": "Everything fine",
-      "message": "[RUNNING] Evaluating Strategy Models on historical out-of-sample test splits...",
-      "error": null
     }
   ],
-  "last_event_time": "2026-11-29T10:51:38.753408+05:30"
+  "last_event_time": "2026-11-29T18:39:19.681042+05:30"
 }

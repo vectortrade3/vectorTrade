@@ -2,8 +2,8 @@
   "status": "COMPLETED",
   "market_session_date": "2026-11-27",
   "market_status": "Weekend Closed | Using Last Trading Session (2026-11-27)",
-  "last_run_timestamp": "2026-11-28T16:01:00.619147+05:30",
-  "completed_at": "2026-11-28T16:01:00.619147+05:30",
+  "last_run_timestamp": "2026-11-29T16:01:17.304133+05:30",
+  "completed_at": "2026-11-29T16:01:17.304133+05:30",
   "total_stocks_analyzed": 207,
   "total_bullish_candidates": 25,
   "finalized_trades_count": 25,
@@ -16,7 +16,7 @@
     "ma50_setup"
   ],
   "mongo_synced": true,
-  "mongo_synced_at": "2026-11-28T16:00:59.398497+05:30",
+  "mongo_synced_at": "2026-11-29T16:01:15.597107+05:30",
   "mongo_sync_details": {
     "status": "SUCCESS",
     "synced_count": 25,
@@ -59,7 +59,8 @@
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.07,
-      "stock_temp_model_r": "+0.07 R"
+      "stock_temp_model_r": "+0.07 R",
+      "pipeline_rank": 1
     },
     {
       "symbol": "INDUSTOWER",
@@ -93,7 +94,8 @@
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.05,
-      "stock_temp_model_r": "+0.05 R"
+      "stock_temp_model_r": "+0.05 R",
+      "pipeline_rank": 2
     },
     {
       "symbol": "PNB",
@@ -127,7 +129,8 @@
       "is_multi_strategy": false,
       "confluence_priority": 0,
       "stock_temp_model_score": 0.02,
-      "stock_temp_model_r": "+0.02 R"
+      "stock_temp_model_r": "+0.02 R",
+      "pipeline_rank": 3
     },
     {
       "symbol": "ADANIPORTS",
@@ -790,11 +793,11 @@
       "rationale": "50MA Setup 1 (Confluence Zone). 50MA upward trending (>=7d), lower BB near candle low, green candle. AI Payoff: 2.35R."
     }
   ],
-  "duration_seconds": 23.32,
-  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 23.3s.",
-  "updated_at": "2026-11-28T16:01:00.619147+05:30",
+  "duration_seconds": 21.33,
+  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 21.3s.",
+  "updated_at": "2026-11-29T16:01:17.304133+05:30",
   "auto_closed": true,
   "auto_close_count": 1,
-  "last_auto_close_timestamp": "2026-11-28 16:01:00",
-  "last_auto_close_date": "2026-11-28"
+  "last_auto_close_timestamp": "2026-11-29 16:01:17",
+  "last_auto_close_date": "2026-11-29"
 }

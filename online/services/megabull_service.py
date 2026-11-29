@@ -314,7 +314,8 @@ class MegaBullService:
         Fetches current equity holdings and enriches with live market pricing and P&L.
         Endpoint: GET /api/holding/my
         """
-        cached = self._get_cached("holdings")
+        cache_key = "holdings_enriched" if enrich_ltp else "holdings_raw"
+        cached = self._get_cached(cache_key)
         if cached is not None:
             if not include_zero_qty:
                 return [h for h in cached if int(h.get("qty", 0)) != 0]
@@ -360,8 +361,17 @@ class MegaBullService:
 
                 invested_val = round(avg_buy_price * abs(qty), 2)
 
-                # Fetch live LTP if requested
+                # Fetch live LTP if requested; never fall back to avg_buy_price while MongoDB live_quotes has a fresh LTP
                 ltp = self.get_ltp(token) if enrich_ltp and token else None
+                if (ltp is None or ltp <= 0) and enrich_ltp and symbol:
+                    try:
+                        from online.db import db_manager
+                        if db_manager.live_quotes is not None:
+                            qdoc = db_manager.live_quotes.find_one({"symbol": symbol})
+                            if qdoc and float(qdoc.get("ltp", 0.0) or 0.0) > 0:
+                                ltp = float(qdoc["ltp"])
+                    except Exception:
+                        pass
                 if ltp is None or ltp <= 0:
                     ltp = avg_buy_price
 
@@ -410,7 +420,9 @@ class MegaBullService:
 
             # Sort holdings by current value descending
             enriched.sort(key=lambda x: abs(x["current_value"]), reverse=True)
-            self._set_cached("holdings", enriched)
+            self._set_cached(cache_key, enriched)
+            if enrich_ltp:
+                self._set_cached("holdings_raw", enriched)
             return enriched
         except Exception as e:
             logger.error(f"Error fetching MegaBull holdings: {e}")
@@ -862,12 +874,17 @@ class MegaBullService:
                 valid_orders.append(ho)
                 existing_ids.add(ho["order_id"])
 
-        # Enrich all valid orders with 17 trade journal calculation fields
+        # Enrich all valid orders with 17 trade journal calculation fields (preserving live net_pnl)
         try:
             from online.services.orders_service import orders_service
             for vo in valid_orders:
                 j_row = orders_service.calculate_trade_journal_row(vo)
-                vo.update(j_row)
+                for k, v in j_row.items():
+                    if k in ("net_pnl", "ltp", "gross_pnl", "unrealized_pnl") and (v is None):
+                        continue
+                    if k == "ltp" and vo.get("ltp"):
+                        continue
+                    vo[k] = v
         except Exception as e:
             logger.debug(f"Could not enrich valid orders with journal row: {e}")
 
@@ -887,29 +904,9 @@ class MegaBullService:
                 return cached
 
         transactions: List[Dict[str, Any]] = []
+        account = self.get_account_details()
 
-        # 1. Base Initial Grant
-        initial_grant = 500000.00
-        running_balance = initial_grant
-        transactions.append({
-            "transaction_id": "TX_INIT_500000",
-            "date": "2026-10-01",
-            "time": "09:15:00",
-            "type": "CAPITAL_GRANT",
-            "badge": "GRANT",
-            "particulars": "Initial Virtual Capital Allocation Grant (MegaBull)",
-            "symbol": "CASH",
-            "action": "CREDIT",
-            "gross_amount": initial_grant,
-            "brokerage": 0.00,
-            "taxes": 0.00,
-            "net_amount": initial_grant,
-            "running_balance": running_balance,
-            "status": "SETTLED"
-        })
-
-        # 2. Historical Trade Settlements from MegaBull reports (reusing cached historical trades)
-        settlements_found = 0
+        # 1. Fetch MegaBull virtual daily balances and historical settled trades first
         virtual_day_balances: Dict[str, float] = {}
         if self.api_key:
             try:
@@ -926,13 +923,58 @@ class MegaBullService:
             except Exception as ve:
                 logger.debug(f"Could not fetch virtual balance timeline: {ve}")
 
+        hist_trades: List[Dict[str, Any]] = []
         try:
             hist_trades = self.get_historical_completed_trades(force_refresh=force_refresh)
+        except Exception as e:
+            logger.error(f"Error fetching historical completed trades: {e}")
+
+        # Derive initial virtual capital grant dynamically from MegaBull ledger / account
+        initial_grant = 0.0
+        grant_date = self.get_ist_now().strftime("%Y-%m-%d")
+        if virtual_day_balances:
+            earliest_date = min(virtual_day_balances.keys())
+            earliest_net = sum(
+                float(t.get("net_pnl", 0.0))
+                for t in hist_trades
+                if str(t.get("closed_date", "")) == earliest_date
+            )
+            initial_grant = round(virtual_day_balances[earliest_date] - earliest_net, 2)
+            grant_date = earliest_date
+        elif account.get("status") != "ERROR" and float(account.get("virtual_money", 0.0)) > 0:
+            total_hist_net = sum(float(t.get("net_pnl", 0.0)) for t in hist_trades)
+            initial_grant = round(float(account.get("virtual_money", 0.0)) - total_hist_net, 2)
+            valid_dates = [str(t.get("closed_date", "")) for t in hist_trades if t.get("closed_date")]
+            if valid_dates:
+                grant_date = min(valid_dates)
+
+        running_balance = initial_grant
+        if initial_grant > 0:
+            transactions.append({
+                "transaction_id": "TX_INIT_CAPITAL",
+                "date": grant_date,
+                "time": "09:15:00",
+                "type": "CAPITAL_GRANT",
+                "badge": "GRANT",
+                "particulars": "Initial Virtual Capital Allocation Grant (MegaBull)",
+                "symbol": "CASH",
+                "action": "CREDIT",
+                "gross_amount": initial_grant,
+                "brokerage": 0.00,
+                "taxes": 0.00,
+                "net_amount": initial_grant,
+                "running_balance": running_balance,
+                "status": "SETTLED"
+            })
+
+        # 2. Historical Trade Settlements from MegaBull reports
+        try:
             # Group settlements by date so running_balance aligns cleanly with MegaBull /api/report/virtual
             trades_by_date: Dict[str, List[Dict[str, Any]]] = {}
             for t in hist_trades:
-                d = str(t.get("closed_date", "2026-10-29"))
-                trades_by_date.setdefault(d, []).append(t)
+                d = str(t.get("closed_date") or "")
+                if d:
+                    trades_by_date.setdefault(d, []).append(t)
 
             all_dates = sorted(set(trades_by_date.keys()) | set(virtual_day_balances.keys()))
             for d in all_dates:
@@ -964,7 +1006,6 @@ class MegaBullService:
                         "running_balance": running_balance,
                         "status": "SETTLED"
                     })
-                    settlements_found += 1
 
                 # Reconcile daily closing virtual balance against MegaBull's authoritative virtual ledger
                 if d in virtual_day_balances:
@@ -989,31 +1030,10 @@ class MegaBullService:
                             "status": "SETTLED"
                         })
         except Exception as e:
-            logger.error(f"Error fetching account settlement transactions: {e}")
-
-        # Fallback if offline/mock or settlement list was empty
-        if settlements_found == 0 and not virtual_day_balances:
-            running_balance = round(running_balance + 1800.02, 2)
-            transactions.append({
-                "transaction_id": "TX_523658_TVSMOTOR",
-                "date": "2026-10-29",
-                "time": "15:30:00",
-                "type": "TRADE_SETTLEMENT",
-                "badge": "PROFIT",
-                "particulars": "Trade Settlement: TVSMOTOR (15 Qty CNC Closed)",
-                "symbol": "TVSMOTOR",
-                "action": "CREDIT",
-                "gross_amount": 1987.50,
-                "brokerage": 40.00,
-                "taxes": 147.48,
-                "net_amount": 1800.02,
-                "running_balance": running_balance,
-                "status": "SETTLED"
-            })
+            logger.error(f"Error building account settlement transactions: {e}")
 
         # 3. Margin Commitment (Active Holdings Blocked Margin)
         try:
-            account = self.get_account_details()
             active_holdings_cnt = len(self.get_holdings(enrich_ltp=False))
             blocked_margin = float(account.get("virtual_money_blocked", 0.0))
             free_margin = float(account.get("virtual_money_left", 0.0))
@@ -1077,24 +1097,31 @@ class MegaBullService:
         capital_remaining = account.get("virtual_money_left", 0.0)
         net_worth = round(capital_remaining + total_current, 2)
 
+        # Account transactions and fee totals
+        transactions = self.get_account_transactions(force_refresh=force_refresh)
+        settlement_txs = [t for t in transactions if t.get("type") == "TRADE_SETTLEMENT"]
+        grant_txs = [t for t in transactions if t.get("type") == "CAPITAL_GRANT"]
+        total_brokerage_paid = round(sum(t.get("brokerage", 0.0) for t in settlement_txs), 2)
+        total_taxes_paid = round(sum(t.get("taxes", 0.0) for t in settlement_txs), 2)
+        total_charges_paid = round(total_brokerage_paid + total_taxes_paid, 2)
+        gross_realized_pnl = round(sum(t.get("gross_amount", 0.0) for t in settlement_txs), 2)
+        net_realized_pnl = round(sum(t.get("net_amount", 0.0) for t in settlement_txs), 2)
+
+        initial_base_capital = round(float(grant_txs[0].get("net_amount", 0.0)), 2) if grant_txs else 0.0
+        realized_profit_historical = (
+            round(total_capital_had - initial_base_capital, 2)
+            if initial_base_capital > 0
+            else net_realized_pnl
+        )
         ledger_breakdown = {
-            "initial_base_capital": 500000.00,
-            "realized_profit_historical": round(total_capital_had - 500000.00, 2) if total_capital_had >= 500000.0 else 0.0,
+            "initial_base_capital": initial_base_capital,
+            "realized_profit_historical": realized_profit_historical,
             "realized_trade_symbol": "MegaBull Settled Ledger",
             "realized_trade_date": self.get_ist_now().strftime("%Y-%m-%d"),
             "total_capital_we_had": total_capital_had,
             "capital_put_in_stocks": capital_put_in_stocks,
             "capital_remaining": capital_remaining
         }
-
-        # Account transactions and fee totals
-        transactions = self.get_account_transactions()
-        settlement_txs = [t for t in transactions if t.get("type") == "TRADE_SETTLEMENT"]
-        total_brokerage_paid = round(sum(t.get("brokerage", 0.0) for t in settlement_txs), 2)
-        total_taxes_paid = round(sum(t.get("taxes", 0.0) for t in settlement_txs), 2)
-        total_charges_paid = round(total_brokerage_paid + total_taxes_paid, 2)
-        gross_realized_pnl = round(sum(t.get("gross_amount", 0.0) for t in settlement_txs), 2)
-        net_realized_pnl = round(sum(t.get("net_amount", 0.0) for t in settlement_txs), 2)
 
         # Combined Net P&L: includes current incomplete trades P&L + realized P&L from completed trades
         total_net_pnl = round(net_realized_pnl + total_pnl, 2)
@@ -1454,7 +1481,8 @@ class MegaBullService:
                     order_record["fill_price"] = float(data.get("price") or px)
                     order_record["broker_response"] = data
                     self._cache.pop("orders", None)
-                    self._cache.pop("holdings", None)
+                    self._cache.pop("holdings_enriched", None)
+                    self._cache.pop("holdings_raw", None)
                     self._cache.pop("portfolio_summary", None)
                     self._persist_staged_order(order_record)
                     return {
@@ -2193,7 +2221,8 @@ class MegaBullService:
                 except Exception as e:
                     logger.debug(f"Could not persist liquidation state to MongoDB: {e}")
 
-                self._cache.pop("holdings", None)
+                self._cache.pop("holdings_enriched", None)
+                self._cache.pop("holdings_raw", None)
                 self._cache.pop("orders", None)
                 self._cache.pop("positions", None)
 

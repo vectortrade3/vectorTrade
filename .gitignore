@@ -71,5 +71,4 @@ desktop.ini
 
 
 RESTART SERVER ON ORACAL.txt
-run_offline_manual.bat
-start_vectortrade.bat
+*.bat

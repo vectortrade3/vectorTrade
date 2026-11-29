@@ -137,18 +137,23 @@ def reconcile_stale_progress():
     (CHECKING, DOWNLOADING, APPENDING, GENERATING, SAVING, COMBINING, CLEANING, TRAINING, EVALUATING)
     persisting on disk from an interrupted process or unit test run is reconciled to COMPLETED.
     """
+    try:
+        stocks_count = len(json_manager.get_stocks_list())
+    except Exception:
+        stocks_count = 0
+
     # 1. Stocks Download
     if _download_thread is None or not _download_thread.is_alive():
         prog = json_manager.get_download_progress()
         if prog.get("status") in ("CHECKING", "DOWNLOADING", "APPENDING"):
             info = json_manager.get_stocks_download_info()
-            last_date = info.get("last_downloaded_date") or "2026-11-01"
+            last_date = info.get("last_downloaded_date") or "Not Run"
             json_manager.update_download_progress(
                 status="COMPLETED",
                 heading="Done",
                 current_stock="ALL",
-                current_index=207,
-                total_stocks=207,
+                current_index=stocks_count,
+                total_stocks=stocks_count,
                 percentage=100.0,
                 message=f"Market data synchronized up to {last_date}.",
                 last_downloaded_date=last_date,
@@ -160,15 +165,15 @@ def reconcile_stale_progress():
         prog = json_manager.get_feature_gen_progress()
         if prog.get("status") in ("GENERATING", "SAVING"):
             info = json_manager.get_feature_gen_info()
-            last_date = info.get("last_feature_gen_date") or "2026-11-01"
+            last_date = info.get("last_feature_gen_date") or "Not Run"
             json_manager.update_feature_gen_progress(
                 status="COMPLETED",
                 heading="Done",
                 current_stock="ALL",
-                current_index=207,
-                total_stocks=207,
+                current_index=stocks_count,
+                total_stocks=stocks_count,
                 percentage=100.0,
-                message=f"Features already computed up to {last_date} for all 207 stocks.",
+                message=f"Features already computed up to {last_date} for all {stocks_count} stocks.",
                 last_feature_gen_date=last_date
             )
 
@@ -177,13 +182,13 @@ def reconcile_stale_progress():
         prog = json_manager.get_data_cleaning_progress()
         if prog.get("status") in ("COMBINING", "CLEANING", "SAVING"):
             info = json_manager.get_data_cleaning_info()
-            last_date = info.get("last_clean_date") or "2026-11-01"
+            last_date = info.get("last_clean_date") or "Not Run"
             json_manager.update_data_cleaning_progress(
                 status="COMPLETED",
                 heading="Done",
                 current_stock="ALL",
-                current_index=207,
-                total_stocks=207,
+                current_index=stocks_count,
+                total_stocks=stocks_count,
                 percentage=100.0,
                 message=f"Data already cleaned and consolidated up to {last_date}.",
                 last_clean_date=last_date
@@ -227,8 +232,8 @@ def reconcile_stale_progress():
                 heading="Analysis Ready",
                 phase="Done",
                 current_stock="ALL_STOCKS",
-                current_index=207,
-                total_stocks=207,
+                current_index=stocks_count,
+                total_stocks=stocks_count,
                 percentage=100.0,
                 message="Daily market analysis and trade setups verified.",
                 finalized_count=len(info.get("finalized_trades", []))
@@ -252,6 +257,7 @@ def index():
     market_schedule = get_market_schedule_info()
     performance_log = json_manager.get_model_performance_log()
     strategies = StrategyManager.list_strategies(include_disabled=True)
+    stocks_count = len(json_manager.get_stocks_list())
     return render_template(
         "index.html",
         active_tab="dashboard",
@@ -263,7 +269,10 @@ def index():
         daily_analysis_info=daily_analysis_info,
         market_schedule=market_schedule,
         performance_log=performance_log,
-        strategies=strategies
+        strategies=strategies,
+        stocks_count=stocks_count,
+        strategies_count=len(strategies),
+        active_strategies_count=len([s for s in strategies if s.get("enabled", True)])
     )
 
 
@@ -280,6 +289,7 @@ def analysis_page():
     market_schedule = get_market_schedule_info()
     performance_log = json_manager.get_model_performance_log()
     strategies = StrategyManager.list_strategies(include_disabled=True)
+    stocks_count = len(json_manager.get_stocks_list())
     return render_template(
         "index.html",
         active_tab="analysis",
@@ -291,7 +301,10 @@ def analysis_page():
         daily_analysis_info=daily_analysis_info,
         market_schedule=market_schedule,
         performance_log=performance_log,
-        strategies=strategies
+        strategies=strategies,
+        stocks_count=stocks_count,
+        strategies_count=len(strategies),
+        active_strategies_count=len([s for s in strategies if s.get("enabled", True)])
     )
 
 
@@ -1243,12 +1256,16 @@ def orders_page():
     from online.services.risk_calculator import risk_calculator
     trading_settings = risk_calculator.get_trading_settings()
 
+    all_strats = StrategyManager.list_strategies(include_disabled=True)
     return render_template(
         "orders.html",
         app_name="VectorTrade (Offline)",
         trade_journal=trade_journal,
         orders=orders,
         stats=summary_stats,
+        nav_orders_count=summary_stats.get("nav_orders_count", summary_stats.get("armed_orders_count", 0)),
+        strategies_count=len(all_strats),
+        active_strategies_count=len([s for s in all_strats if s.get("enabled", True)]),
         db_health=db_health,
         trading_settings=trading_settings,
         is_offline=True
@@ -1259,7 +1276,7 @@ def orders_page():
 @app.route("/pairs", methods=["GET"])
 @app.route("/strategy/pairs", methods=["GET"])
 def pairs_strategy_page():
-    """Renders the Strategies management page with 3 strategies and Pair Trading views."""
+    """Renders the Strategies management page with live strategies and Pair Trading views."""
     pairs_file = BASE_DIR / "data_store" / "curated_pairs.json"
     pairs = []
     total_pairs = 0
@@ -1275,16 +1292,31 @@ def pairs_strategy_page():
         except Exception as e:
             logger.error(f"Error loading curated_pairs.json: {e}")
 
-    # Fallback to strategies.html if exists, otherwise pairs.html
+    # Load live summary stats (fallback cleanly to 0 if offline / DB disconnected)
     template_name = "strategies.html"
+    live_stats: Dict[str, Any] = {}
+    try:
+        from online.services.orders_service import orders_service
+        live_stats = orders_service.get_order_summary_stats()
+    except Exception:
+        live_stats = {}
+
+    breakdown = dict(live_stats.get("strategies_breakdown") or {})
+    breakdown["Cointegrated Stat-Arb Pairs Strategy v4"] = total_pairs
+    nav_orders_count = live_stats.get("nav_orders_count", live_stats.get("armed_orders_count", 0))
     stats_data = {
-        "armed_orders_count": 13,
-        "strategies_breakdown": {
-            "50 MA Setup": 23,
-            "Global Regime": 2,
-            "Cointegrated Stat-Arb Pairs Strategy v4": total_pairs
-        }
+        **live_stats,
+        "armed_orders_count": live_stats.get("armed_orders_count", 0),
+        "nav_orders_count": nav_orders_count,
+        "strategies_breakdown": breakdown
     }
+
+    all_strats = StrategyManager.list_strategies(include_disabled=True)
+    stocks_count = len(json_manager.get_stocks_list())
+    pair_engine_cnt = 1 if total_pairs > 0 else 0
+    strategies_count = len(all_strats) + pair_engine_cnt
+    active_strategies_count = len([s for s in all_strats if s.get("enabled", True)]) + pair_engine_cnt
+
     # Load Phase 3 Model Metrics & Phase 2 Analytics if available
     pair_model_metrics = {}
     pair_analytics_report = {}
@@ -1310,6 +1342,10 @@ def pairs_strategy_page():
         app_name="VectorTrade (Offline)",
         is_offline=True,
         stats=stats_data,
+        nav_orders_count=nav_orders_count,
+        strategies_count=strategies_count,
+        active_strategies_count=active_strategies_count,
+        stocks_count=stocks_count,
         pairs=pairs,
         total_pairs=total_pairs,
         sectors_represented=sectors_represented,

@@ -121,13 +121,13 @@
                     <a href="/" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Home</a>
                     <a href="/orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ armed_orders_count or 0 }}</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
                     </a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Execution Plan</a>
                     <a href="/megabull" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.11]">MegaBull</a>
                     <a href="/strategies" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">3</span>
+                        <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">{{ strategies_count or 0 }}</span>
                     </a>
                 </nav>
             </div>
@@ -803,8 +803,8 @@
                         <span class="text-emerald-400 font-semibold">Cancelled / Failed Filter Active</span>
                     </div>
                     <div class="p-3 rounded-xl hairline-border bg-white/[0.02] flex items-center justify-between">
-                        <span class="text-apple-subtext">API Gateway Latency</span>
-                        <span class="text-neutral-300">~120ms (Restful Spring Boot)</span>
+                        <span class="text-apple-subtext">API Gateway Status</span>
+                        <span class="{{ 'text-emerald-400' if summary.status == 'SUCCESS' else 'text-rose-400' }} font-semibold">{{ 'Connected (Live REST)' if summary.status == 'SUCCESS' else 'Disconnected / Error' }}</span>
                     </div>
                 </div>
             </div>

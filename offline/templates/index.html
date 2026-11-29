@@ -255,15 +255,15 @@
                 <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
                     <span class="text-xs font-medium text-apple-textSecondary uppercase tracking-wider">Market Feed Date</span>
                     <div class="mt-2">
-                        <span id="dashKpiMarketDate" class="text-xl font-semibold text-white font-mono">{{ download_info.last_downloaded_date or '2026-10-30' }}</span>
-                        <div class="text-xs text-apple-textSecondary mt-0.5">207 Active Stocks</div>
+                        <span id="dashKpiMarketDate" class="text-xl font-semibold text-white font-mono">{{ download_info.last_downloaded_date or 'Not Run' }}</span>
+                        <div class="text-xs text-apple-textSecondary mt-0.5">{{ stocks_count or 0 }} Active Stocks</div>
                     </div>
                 </div>
 
                 <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between">
                     <span class="text-xs font-medium text-apple-textSecondary uppercase tracking-wider">Alpha Signals</span>
                     <div class="mt-2">
-                        <span id="dashKpiFeatureDate" class="text-xl font-semibold text-blue-400 font-mono">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
+                        <span id="dashKpiFeatureDate" class="text-xl font-semibold text-blue-400 font-mono">{{ feature_gen_info.last_feature_gen_date or 'Not Run' }}</span>
                         <div class="text-xs text-apple-textSecondary mt-0.5">137 Signal Indicators</div>
                     </div>
                 </div>
@@ -275,7 +275,7 @@
                             {% if data_cleaning_info and data_cleaning_info.total_rows %}
                                 {{ "{:,}".format(data_cleaning_info.total_rows) }}
                             {% else %}
-                                55,598
+                                0
                             {% endif %}
                         </span>
                         <div class="text-xs text-apple-textSecondary mt-0.5">Master Rows Cleaned</div>
@@ -351,11 +351,11 @@
                                     <span id="dashDownloadBadge" class="hidden">{% if is_download_done %}DONE{% else %}IDLE{% endif %}</span>
                                 </div>
                                 <p class="text-xs text-apple-textSecondary max-w-xl">
-                                    Downloads latest EOD candles from Yahoo Finance for 207 Nifty constituents and appends to 5-year archives.
+                                    Downloads latest EOD candles from Yahoo Finance for {{ stocks_count or 0 }} Nifty constituents and appends to 5-year archives.
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Market Sync:</span>
-                                    <span id="dashDate-download" class="font-mono text-white font-medium">{{ download_info.last_downloaded_date or '2026-10-30' }}</span>
+                                    <span id="dashDate-download" class="font-mono text-white font-medium">{{ download_info.last_downloaded_date or 'Not Run' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
                                         <i data-lucide="clock" class="w-3 h-3 text-emerald-400"></i>
@@ -402,7 +402,7 @@
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashDownloadMessage">Connecting to market feed...</span>
-                            <span id="dashDownloadCounter" class="font-mono">0 / 207 Stocks</span>
+                            <span id="dashDownloadCounter" class="font-mono">0 / {{ stocks_count or 0 }} Stocks</span>
                         </div>
                     </div>
                 </div>
@@ -423,11 +423,11 @@
                                     <span id="dashFeatBadge" class="hidden">{% if is_features_done %}DONE{% else %}IDLE{% endif %}</span>
                                 </div>
                                 <p class="text-xs text-apple-textSecondary max-w-xl">
-                                    Generates 137 momentum, volatility, RSI, Bollinger Bands, and candlestick morphology alpha features across 207 stocks.
+                                    Generates 137 momentum, volatility, RSI, Bollinger Bands, and candlestick morphology alpha features across {{ stocks_count or 0 }} stocks.
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Alpha Generated:</span>
-                                    <span id="dashDate-features" class="font-mono text-blue-300 font-medium">{{ feature_gen_info.last_feature_gen_date or '2026-11-01' }}</span>
+                                    <span id="dashDate-features" class="font-mono text-blue-300 font-medium">{{ feature_gen_info.last_feature_gen_date or 'Not Run' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
                                         <i data-lucide="clock" class="w-3 h-3 text-blue-400"></i>
@@ -497,7 +497,7 @@
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Dataset Cleaned:</span>
-                                    <span id="dashDate-cleaning" class="font-mono text-teal-300 font-medium">{{ data_cleaning_info.last_clean_date or '2026-11-01' }}</span>
+                                    <span id="dashDate-cleaning" class="font-mono text-teal-300 font-medium">{{ data_cleaning_info.last_clean_date or 'Not Run' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
                                         <i data-lucide="clock" class="w-3 h-3 text-teal-400"></i>
@@ -547,7 +547,7 @@
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-apple-textSecondary">
                             <span id="dashCleanMessage">Combining datasets...</span>
-                            <span id="dashCleanCounter" class="font-mono">0 / 207 Stocks</span>
+                            <span id="dashCleanCounter" class="font-mono">0 / {{ stocks_count or 0 }} Stocks</span>
                         </div>
                     </div>
                 </div>
@@ -572,7 +572,7 @@
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Models Calibrated:</span>
-                                    <span id="dashDate-training" class="font-mono text-blue-300 font-medium">{{ models_info.last_trained_date or '2026-10-30' }}</span>
+                                    <span id="dashDate-training" class="font-mono text-blue-300 font-medium">{{ models_info.last_trained_date or 'Not Run' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
                                         <i data-lucide="clock" class="w-3 h-3 text-blue-400"></i>
@@ -649,7 +649,7 @@
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-apple-textSecondary">
                                     <span>Ledger Inferred:</span>
-                                    <span id="dashDate-inference" class="font-mono text-violet-300 font-medium">{{ inference_info.last_inference_date or '2026-11-01' }}</span>
+                                    <span id="dashDate-inference" class="font-mono text-violet-300 font-medium">{{ inference_info.last_inference_date or 'Not Run' }}</span>
                                     <span class="text-white/20">&bull;</span>
                                     <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
                                         <i data-lucide="clock" class="w-3 h-3 text-violet-400"></i>
@@ -730,7 +730,7 @@
                                     {% elif market_schedule and market_schedule.target_date %}
                                         Target: {{ market_schedule.target_date }} (Closed Session)
                                     {% else %}
-                                        Target: 2026-11-02 (Closed Session)
+                                        Target: Pending Schedule
                                     {% endif %}
                                 </span>
                             </span>
@@ -742,7 +742,7 @@
                             Daily Market Scanner &amp; AI Trade Finalizer
                         </h2>
                         <p class="text-xs md:text-sm text-apple-textSecondary leading-relaxed">
-                            End-to-end production pipeline across all 207 Nifty constituents. Auto-syncs latest closed candle data, computes 137 quantitative features, passes clean rows to calibrated XGBoost &amp; Global Regime models, and generates finalized high-conviction trades with precise Entry, Target, Stop Loss, and Risk-Reward.
+                            End-to-end production pipeline across all {{ stocks_count or 0 }} Nifty constituents. Auto-syncs latest closed candle data, computes 137 quantitative features, passes clean rows to calibrated XGBoost &amp; Global Regime models, and generates finalized high-conviction trades with precise Entry, Target, Stop Loss, and Risk-Reward.
                         </p>
                         <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-apple-textSecondary">
                             <span class="inline-flex items-center gap-1 font-mono text-[11px] text-slate-300">
@@ -1490,13 +1490,13 @@
                             <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
                                 <div class="text-[10px] text-apple-textTertiary uppercase font-semibold">Max Drop MAE</div>
                                 <div id="statGlobalDropMae" class="text-sm font-semibold text-blue-400/90 mt-0.5 font-mono">
-                                    {{ "{:.4f}".format(models_info.global_models.mae_drop) if models_info and models_info.global_models and models_info.global_models.mae_drop else '0.0380' }}
+                                    {{ "{:.4f}".format(models_info.global_models.mae_drop) if models_info and models_info.global_models and models_info.global_models.mae_drop else '--' }}
                                 </div>
                             </div>
                             <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
                                 <div class="text-[10px] text-apple-textTertiary uppercase font-semibold">Trained Up To</div>
                                 <div id="statGlobalLastDate" class="text-sm font-semibold text-white/80 mt-0.5 font-mono">
-                                    {{ models_info.global_models.last_trained_date if models_info and models_info.global_models else '2026-10-30' }}
+                                    {{ models_info.global_models.last_trained_date if models_info and models_info.global_models else 'Not Run' }}
                                 </div>
                             </div>
                         </div>
@@ -1702,7 +1702,7 @@
                         </div>
                     </div>
                     <span class="text-xs font-mono text-apple-textSecondary">
-                        Last Run: <span id="statInferLastDate" class="text-slate-300 font-mono">{{ inference_info.last_inference_date or '2026-11-01' }}</span>
+                        Last Run: <span id="statInferLastDate" class="text-slate-300 font-mono">{{ inference_info.last_inference_date or 'Not Run' }}</span>
                     </span>
                 </div>
 
@@ -2393,14 +2393,14 @@
                     <div class="glass-panel p-4 rounded-2xl border border-white/5 space-y-1">
                         <div class="text-[10px] text-apple-textSecondary uppercase font-mono tracking-wider">Long vs Cash</div>
                         <div id="subviewGlobalLongCash" class="text-lg font-semibold text-white font-mono">
-                            {{ (inference_info.global_inference and inference_info.global_inference.long_regimes) or 1189 }} <span class="text-xs text-apple-textSecondary font-normal">/ {{ (inference_info.global_inference and (inference_info.global_inference.total_regimes - inference_info.global_inference.long_regimes)) or 555 }}</span>
+                            {{ (inference_info.global_inference and inference_info.global_inference.long_regimes) or 0 }} <span class="text-xs text-apple-textSecondary font-normal">/ {{ (inference_info.global_inference and (inference_info.global_inference.total_regimes - inference_info.global_inference.long_regimes)) or 0 }}</span>
                         </div>
-                        <div class="text-[10px] text-apple-textTertiary font-mono">Total: {{ (inference_info.global_inference and inference_info.global_inference.total_regimes) or 1744 }}</div>
+                        <div class="text-[10px] text-apple-textTertiary font-mono">Total: {{ (inference_info.global_inference and inference_info.global_inference.total_regimes) or 0 }}</div>
                     </div>
                     <div class="glass-panel p-4 rounded-2xl border border-white/5 space-y-1">
                         <div class="text-[10px] text-apple-textSecondary uppercase font-mono tracking-wider">Best / Worst Trade</div>
                         <div id="subviewGlobalBestWorst" class="text-lg font-semibold text-white font-mono">
-                            <span class="text-emerald-400">+{{ (inference_info.global_inference and inference_info.global_inference.best_trade_pct) or 20.05 }}%</span> / <span class="text-rose-400">{{ (inference_info.global_inference and inference_info.global_inference.worst_trade_pct) or -14.29 }}%</span>
+                            <span class="text-emerald-400">+{{ (inference_info.global_inference and inference_info.global_inference.best_trade_pct) or 0 }}%</span> / <span class="text-rose-400">{{ (inference_info.global_inference and inference_info.global_inference.worst_trade_pct) or 0 }}%</span>
                         </div>
                         <div class="text-[10px] text-apple-textTertiary font-mono">Single 7d Bounds</div>
                     </div>
@@ -2551,7 +2551,7 @@
                                     {% elif market_schedule and market_schedule.target_date %}
                                         Target: {{ market_schedule.target_date }} (Closed Session)
                                     {% else %}
-                                        Target: 2026-11-02 (Closed Session)
+                                        Target: Pending Schedule
                                     {% endif %}
                                 </span>
                             </span>
@@ -2563,7 +2563,7 @@
                             Daily Market Scanner &amp; AI Trade Finalizer
                         </h1>
                         <p class="text-xs md:text-sm text-apple-textSecondary leading-relaxed">
-                            Full end-to-end quantitative scan across all 207 Nifty constituents. Computes 137 alpha indicators, passes current state to calibrated XGBoost &amp; Global Regime models, filters favorable risk-reward setups, and finalizes exact Entry, Target, Stop Loss, and P&amp;L coordinates.
+                            Full end-to-end quantitative scan across all {{ stocks_count or 0 }} Nifty constituents. Computes 137 alpha indicators, passes current state to calibrated XGBoost &amp; Global Regime models, filters favorable risk-reward setups, and finalizes exact Entry, Target, Stop Loss, and P&amp;L coordinates.
                         </p>
                         <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-apple-textSecondary">
                             <span class="inline-flex items-center gap-1 font-mono text-slate-300">
@@ -2579,7 +2579,7 @@
                             </span>
                             <span class="text-white/20">&bull;</span>
                             <span class="text-apple-textSecondary font-mono" id="analysisSessionSummary">
-                                Target Date: <strong class="text-white" id="analysisTargetDateText">{% if market_schedule %}{{ market_schedule.target_date }}{% else %}2026-11-02{% endif %}</strong>
+                                Target Date: <strong class="text-white" id="analysisTargetDateText">{% if market_schedule and market_schedule.target_date %}{{ market_schedule.target_date }}{% else %}Pending{% endif %}</strong>
                             </span>
                             <span class="text-white/20">&bull;</span>
                             <span class="text-[11px] text-apple-textTertiary" id="analysisScheduleReasonNote">
@@ -2693,7 +2693,7 @@
                 <div class="glass-panel p-5 rounded-2xl flex flex-col justify-between border border-white/5">
                     <span class="text-xs font-medium text-apple-textSecondary uppercase tracking-wider">Constituents Evaluated</span>
                     <div class="mt-2">
-                        <span id="kpiAnalysisTotalStocks" class="text-2xl font-bold text-white font-mono">207</span>
+                        <span id="kpiAnalysisTotalStocks" class="text-2xl font-bold text-white font-mono">{{ stocks_count or 0 }}</span>
                         <div class="text-xs text-apple-textSecondary mt-0.5">Active Nifty Stocks</div>
                     </div>
                 </div>
@@ -2714,7 +2714,7 @@
                         <span id="kpiAnalysisStrategyMix" class="text-lg font-bold text-teal-300 font-mono">
                             Dual Alpha &bull; 50MA &bull; Global
                         </span>
-                        <div class="text-xs text-apple-textSecondary mt-0.5">3 Active Alpha Engines</div>
+                        <div class="text-xs text-apple-textSecondary mt-0.5">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Active Alpha Engines</div>
                     </div>
                 </div>
 
@@ -4116,7 +4116,7 @@
                 if (fill) fill.style.width = `${pct}%`;
                 if (msg) msg.innerText = prog.message || 'Fetching candle data...';
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 if (counter) counter.innerText = `${curIdx} / ${totStocks} Stocks`;
                 if (stopwatch) stopwatch.innerText = (prog.elapsed_seconds || 0) + 's';
             } else if (status === 'COMPLETED') {
@@ -4163,7 +4163,7 @@
                 if (fill) fill.style.width = `${pct}%`;
                 if (msg) msg.innerText = prog.message || 'Computing indicators...';
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 if (counter) counter.innerText = `${curIdx} / ${totStocks} Stocks`;
                 if (stopwatch) stopwatch.innerText = (prog.elapsed_seconds || 0) + 's';
             } else if (status === 'COMPLETED') {
@@ -4210,7 +4210,7 @@
                 if (fill) fill.style.width = `${pct}%`;
                 if (msg) msg.innerText = prog.message || 'Processing dataset...';
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 if (counter) counter.innerText = `${curIdx} / ${totStocks} Stocks`;
                 if (stopwatch) stopwatch.innerText = (prog.elapsed_seconds || 0) + 's';
             } else if (status === 'COMPLETED') {
@@ -4682,7 +4682,7 @@
                 document.getElementById('stopwatchBadge').innerText = (prog.elapsed_seconds || 0) + "s";
 
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 document.getElementById('stockCounter').innerText = `${curIdx}/${totStocks}`;
                 document.getElementById('stockName').innerText = prog.current_stock || "Constituent";
 
@@ -4883,7 +4883,7 @@
                 btn.disabled = true;
 
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 document.getElementById('featStockCounter').innerText = `${curIdx}/${totStocks}`;
                 document.getElementById('featStockName').innerText = prog.current_stock || "Constituent";
                 document.getElementById('featGenMessage').innerText = prog.message || "Computing technical indicators...";
@@ -4969,7 +4969,7 @@
                 heading: 'Features Generating',
                 current_stock: 'INITIALIZING',
                 current_index: 0,
-                total_stocks: 207,
+                total_stocks: {{ stocks_count or 0 }},
                 percentage: 0,
                 message: 'Initializing quantitative feature models...'
             });
@@ -5061,7 +5061,7 @@
                 if (btn) btn.disabled = true;
 
                 const curIdx = prog.current_index || 0;
-                const totStocks = prog.total_stocks || 207;
+                const totStocks = prog.total_stocks || {{ stocks_count or 0 }};
                 document.getElementById('cleanStockCounter').innerText = `${curIdx}/${totStocks}`;
                 document.getElementById('cleanStockName').innerText = prog.current_stock || "Constituent";
                 document.getElementById('cleanCombiningMessage').innerText = prog.message || "Ingesting engineered feature files...";
@@ -5166,7 +5166,7 @@
                 heading: 'Combining Data',
                 current_stock: 'INITIALIZING',
                 current_index: 0,
-                total_stocks: 207,
+                total_stocks: {{ stocks_count or 0 }},
                 percentage: 0,
                 message: 'Ingesting constituent features from 5_year_data/generated/...'
             });
@@ -6663,7 +6663,7 @@
                 percentage: 5.0,
                 elapsed_seconds: 0.1,
                 current_index: 0,
-                total_stocks: 207,
+                total_stocks: {{ stocks_count or 0 }},
                 message: 'Verifying market hours and schedule...'
             });
 
@@ -6780,7 +6780,7 @@
             if (dashMsg) dashMsg.innerText = prog.message || "Processing...";
             if (pageMsg) pageMsg.innerText = prog.message || "Processing...";
 
-            const countStr = `${prog.current_index || 0} / ${prog.total_stocks || 207} Stocks`;
+            const countStr = `${prog.current_index || 0} / ${prog.total_stocks || {{ stocks_count or 0 }}} Stocks`;
             if (dashCounter) dashCounter.innerText = countStr;
             if (pageCounter) pageCounter.innerText = countStr;
         }

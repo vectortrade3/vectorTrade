@@ -69,7 +69,7 @@
                     </a>
                     <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ armed_orders_count or 0 }}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
                     </a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
                         Execution Plan
@@ -79,7 +79,7 @@
                     </a>
                     <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">3</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">{{ strategies_count or 0 }}</span>
                     </a>
                 </nav>
             </div>
@@ -114,22 +114,22 @@
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="vt-card p-4 space-y-1">
                 <span class="text-xs font-medium text-[#94A3B8] block">Active Trading Capital</span>
-                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">₹1,00,000.00</div>
-                <span class="text-xs text-[#64748B]">1% max risk cap (₹1,000/trade)</span>
+                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">₹{{ "{:,.2f}".format((trading_settings.effective_capital if trading_settings else 0) or 0) }}</div>
+                <span class="text-xs text-[#64748B]">{{ "{:.2g}".format((trading_settings.risk_pct_per_trade if trading_settings else 0) or 0) }}% max risk cap (₹{{ "{:,.0f}".format((trading_settings.risk_per_trade_inr if trading_settings else 0) or 0) }}/trade)</span>
             </div>
             <div class="vt-card p-4 space-y-1">
-                <span class="text-xs font-medium text-[#94A3B8] block">Armed Setups Queue</span>
-                <div class="text-xl font-semibold font-mono text-[#10B981]">{{ armed_orders_count or 0 }} Setups</div>
-                <span class="text-xs text-[#64748B]">Synced from offline scanner</span>
+                <span class="text-xs font-medium text-[#94A3B8] block">{{ 'Queued Square-Off Queue' if (liquidation_status and liquidation_status.armed) else 'Armed Setups Queue' }}</span>
+                <div class="text-xl font-semibold font-mono {{ 'text-rose-400' if (liquidation_status and liquidation_status.armed) else 'text-[#10B981]' }}">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }} {{ 'Exits' if (liquidation_status and liquidation_status.armed) else 'Setups' }}</div>
+                <span class="text-xs text-[#64748B]">{{ 'Square-off MKT orders armed' if (liquidation_status and liquidation_status.armed) else 'Synced from offline scanner' }}</span>
             </div>
             <div class="vt-card p-4 space-y-1">
                 <span class="text-xs font-medium text-[#94A3B8] block">MegaBull Execution Engine</span>
-                <div class="text-xl font-semibold font-mono text-[#38BDF8]">Connected</div>
+                <div class="text-xl font-semibold font-mono {{ 'text-[#38BDF8]' if broker_connected else 'text-rose-400' }}">{{ 'Connected' if broker_connected else 'Offline' }}</div>
                 <span class="text-xs text-[#64748B]">Idempotent state locks active</span>
             </div>
             <div class="vt-card p-4 space-y-1">
                 <span class="text-xs font-medium text-[#94A3B8] block">Active Strategy Engines</span>
-                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">3 Configured</div>
+                <div class="text-xl font-semibold font-mono text-[#F1F5F9]">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Configured</div>
                 <span class="text-xs text-[#64748B]">50 MA, Global Regime, Pair Stat-Arb</span>
             </div>
         </section>
@@ -144,7 +144,7 @@
                     </p>
                 </div>
                 <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
-                    <span class="text-[#10B981]">{{ armed_orders_count or 0 }} Armed</span>
+                    <span class="{{ 'text-rose-400' if (liquidation_status and liquidation_status.armed) else 'text-[#10B981]' }}">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }} {{ 'Square-Off' if (liquidation_status and liquidation_status.armed) else 'Armed' }}</span>
                     <span class="text-[#2563EB] font-sans font-semibold">Inspect Orders &rarr;</span>
                 </div>
             </a>
@@ -153,7 +153,7 @@
                 <div class="space-y-2">
                     <h2 class="text-sm font-semibold text-[#F1F5F9]">Execution Plan</h2>
                     <p class="text-xs text-[#94A3B8] leading-relaxed">
-                        Adjust your ₹1,00,000 capital budget and customize the 6-stage prioritization filter workflow.
+                        Adjust your ₹{{ "{:,.0f}".format((trading_settings.effective_capital if trading_settings else 0) or 0) }} capital budget and customize the 6-stage prioritization filter workflow.
                     </p>
                 </div>
                 <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
@@ -179,7 +179,7 @@
                 <div class="space-y-2">
                     <h2 class="text-sm font-semibold text-[#F1F5F9]">Strategies &amp; Pairs</h2>
                     <p class="text-xs text-[#94A3B8] leading-relaxed">
-                        Inspect 50 MA Setup rules, Global Regime classification, and 156 intra-sector pair Z-score diagnostics.
+                        Inspect 50 MA Setup rules, Global Regime classification, and {{ total_pairs or 0 }} intra-sector pair Z-score diagnostics.
                     </p>
                 </div>
                 <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">

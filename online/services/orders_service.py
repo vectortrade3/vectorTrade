@@ -319,6 +319,24 @@ class OrdersService:
             logger.error(f"Error finding order {order_id}: {e}")
             return None
 
+    def _get_nav_orders_count(self, armed_count: int) -> int:
+        """Returns true queued/scheduled orders count for the navbar badge."""
+        try:
+            from online.services.megabull_service import megabull_service
+            if megabull_service.is_buying_halted_by_liquidation():
+                staged_col = db_manager.staged_orders
+                if staged_col is not None:
+                    cnt = staged_col.count_documents({
+                        "is_liquidation_order": True,
+                        "status": "SCHEDULED_LIQUIDATION"
+                    })
+                    if cnt > 0:
+                        return int(cnt)
+                return len(megabull_service.get_scheduled_liquidation_orders())
+        except Exception as e:
+            logger.debug(f"Could not compute liquidation nav orders count: {e}")
+        return int(armed_count)
+
     def get_order_summary_stats(self, force_refresh: bool = False) -> Dict[str, Any]:
         """Computes summary KPI statistics across all current signals (cached for 3s)."""
         import time
@@ -331,6 +349,7 @@ class OrdersService:
             return {
                 "total_orders": 0,
                 "armed_orders_count": 0,
+                "nav_orders_count": self._get_nav_orders_count(0),
                 "active_orders_count": 0,
                 "avg_predicted_r": 0.0,
                 "avg_profit_pct": 0.0,
@@ -349,6 +368,7 @@ class OrdersService:
                 empty_res = {
                     "total_orders": 0,
                     "armed_orders_count": 0,
+                    "nav_orders_count": self._get_nav_orders_count(0),
                     "active_orders_count": 0,
                     "avg_predicted_r": 0.0,
                     "avg_profit_pct": 0.0,
@@ -366,7 +386,7 @@ class OrdersService:
 
             from online.services.risk_calculator import risk_calculator
             t_settings = risk_calculator.get_trading_settings()
-            risk_per_trade_budget = float(t_settings.get("risk_per_trade_inr", 300.0))
+            risk_per_trade_budget = float(t_settings.get("risk_per_trade_inr", 0.0))
 
             total_orders = len(all_docs)
             armed_count = 0
@@ -451,23 +471,24 @@ class OrdersService:
             res = {
                 "total_orders": total_orders,
                 "armed_orders_count": armed_count,
+                "nav_orders_count": self._get_nav_orders_count(armed_count),
                 "active_orders_count": active_count,
                 "avg_predicted_r": avg_pred_r,
                 "avg_profit_pct": avg_profit_pct,
                 "avg_loss_pct": avg_loss_pct,
                 "total_capital_required": round(total_capital, 2),
                 "total_risk_budget": round(total_risk, 2),
-                "effective_capital": t_settings.get("effective_capital", 500000.0),
+                "effective_capital": t_settings.get("effective_capital", 0.0),
                 "custom_capital_limit": t_settings.get("custom_capital_limit"),
-                "broker_total_capital": t_settings.get("broker_total_capital", 500000.0),
+                "broker_total_capital": t_settings.get("broker_total_capital", 0.0),
                 "broker_available_balance": t_settings.get("broker_available_balance", 0.0),
                 "broker_used_capital": t_settings.get("broker_used_capital", 0.0),
                 "allocated_used_capital": t_settings.get("allocated_used_capital", 0.0),
                 "allocated_used_pct": t_settings.get("allocated_used_pct", 0.0),
                 "allocated_remaining_capital": t_settings.get("allocated_remaining_capital", 0.0),
-                "can_trade": t_settings.get("can_trade", True),
-                "risk_per_trade_inr": t_settings.get("risk_per_trade_inr", 5000.0),
-                "risk_pct_per_trade": t_settings.get("risk_pct_per_trade", 1.0),
+                "can_trade": t_settings.get("can_trade", False),
+                "risk_per_trade_inr": t_settings.get("risk_per_trade_inr", 0.0),
+                "risk_pct_per_trade": t_settings.get("risk_pct_per_trade", 0.0),
                 "is_custom_limit_active": t_settings.get("is_custom_limit_active", False),
                 "limit_status": t_settings.get("limit_status", "DEFAULT"),
                 "strategies_breakdown": strat_counts,
@@ -483,6 +504,7 @@ class OrdersService:
             return {
                 "total_orders": 0,
                 "armed_orders_count": 0,
+                "nav_orders_count": 0,
                 "active_orders_count": 0,
                 "avg_predicted_r": 0.0,
                 "avg_profit_pct": 0.0,
@@ -521,9 +543,9 @@ class OrdersService:
         symbol = str(trade.get("symbol", trade.get("stock_name", "UNKNOWN"))).strip().upper()
 
         # 2. Buy Date
-        buy_date = str(trade.get("buy_date", trade.get("valid_for_date", trade.get("date", trade.get("created_at", "2026-11-01"))))).strip()[:10]
+        buy_date = str(trade.get("buy_date", trade.get("valid_for_date", trade.get("date", trade.get("created_at", ""))))).strip()[:10]
         if not buy_date or buy_date == "None":
-            buy_date = "2026-11-01"
+            buy_date = ""
 
         # 3. Strategy Name
         strategy = str(trade.get("strategy_name", trade.get("strategy", trade.get("strategy_id", "50 MA Setup")))).strip()
@@ -585,11 +607,11 @@ class OrdersService:
             from online.services.megabull_service import megabull_service
             charges_calc = megabull_service.calculate_regulatory_charges(
                 buy_price=entry,
-                sell_price=entry if not is_short else entry,
+                sell_price=entry,
                 quantity=qty,
                 product="MIS" if is_short else "CNC"
             )
-            charges_val = charges_calc.get("total_charges", 40.0)
+            charges_val = charges_calc.get("total_charges", 0.0)
         extra_pnl = -round(charges_val, 2)
 
         # Status Check: Running vs Completed
@@ -603,9 +625,9 @@ class OrdersService:
 
         if is_completed:
             # 9. Sale Date
-            sale_date = str(trade.get("closed_date", trade.get("sale_date", trade.get("exit_date", "2026-10-29")))).strip()[:10]
+            sale_date = str(trade.get("closed_date", trade.get("sale_date", trade.get("exit_date", "")))).strip()[:10]
             if not sale_date or sale_date == "None":
-                sale_date = "2026-10-29"
+                sale_date = ""
 
             # 14. AMT. On Exit
             exit_price = float(trade.get("exit_price", trade.get("ltp", entry)))
@@ -747,7 +769,7 @@ class OrdersService:
 
             trade_raw = {
                 "symbol": sym,
-                "buy_date": sig.get("valid_for_date", "2026-11-01"),
+                "buy_date": sig.get("valid_for_date", h.get("entry_date", "")),
                 "strategy": sig.get("strategy", "50 MA Setup"),
                 "tf": "Daily",
                 "qty": h_qty,
@@ -771,7 +793,7 @@ class OrdersService:
             sig = signals_map.get(sym, {})
             trade_raw = {
                 "symbol": sym,
-                "buy_date": sig.get("valid_for_date", c.get("closed_date", "2026-10-28")),
+                "buy_date": sig.get("valid_for_date", c.get("closed_date", "")),
                 "strategy": sig.get("strategy", "50 MA Setup"),
                 "tf": "Daily",
                 "qty": c.get("quantity", 1),
@@ -780,7 +802,7 @@ class OrdersService:
                 "target": None,
                 "total_charges": c.get("total_charges"),
                 "status": "COMPLETED",
-                "closed_date": c.get("closed_date", "2026-10-29"),
+                "closed_date": c.get("closed_date", ""),
                 "exit_price": c.get("exit_price", 0.0),
                 "action": c.get("action", "BUY & SELL (CLOSED)"),
                 "lifecycle_stage": c.get("lifecycle_stage", "COMPLETED_BOUGHT_TO_SOLD"),
@@ -801,7 +823,7 @@ class OrdersService:
                 continue
             trade_raw = {
                 "symbol": sym,
-                "buy_date": str(s.get("created_at", "2026-11-01"))[:10],
+                "buy_date": str(s.get("created_at", ""))[:10],
                 "strategy": s.get("strategy", "50 MA Setup"),
                 "tf": "Daily",
                 "qty": s.get("quantity", 1),

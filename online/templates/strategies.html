@@ -140,7 +140,7 @@
                     </a>
                     <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Orders</span>
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ stats.armed_orders_count or 13 }}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (stats.armed_orders_count or 0) }}</span>
                     </a>
                     {% if not is_offline %}
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
@@ -152,7 +152,7 @@
                     {% endif %}
                     <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.12] flex items-center space-x-1.5 whitespace-nowrap">
                         <span>Strategies</span>
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#0E1B38] text-[#38BDF8] border border-[#1D4ED8]/50">3</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#0E1B38] text-[#38BDF8] border border-[#1D4ED8]/50">{{ strategies_count or 0 }}</span>
                     </a>
                 </nav>
             </div>
@@ -160,7 +160,7 @@
             <div class="flex items-center space-x-2 shrink-0">
                 <div class="px-2.5 py-1 rounded-lg text-xs font-mono vt-control text-[#94A3B8] flex items-center space-x-1.5 whitespace-nowrap">
                     <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span>
-                    <span>3 Active Engines</span>
+                    <span>{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Active Engines</span>
                 </div>
             </div>
         </div>
@@ -194,7 +194,7 @@
                         </div>
                         <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Bollinger band confluence pullback setup</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
-                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('50 MA Setup', 23) }}</strong></span>
+                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('50 MA Setup', 0) }}</strong></span>
                             <span>&bull;</span>
                             <span>1:2 R:R</span>
                         </div>
@@ -214,7 +214,7 @@
                         </div>
                         <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Macro trend and regime shift classifier</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
-                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Regime', 2) }}</strong></span>
+                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Regime', 0) }}</strong></span>
                             <span>&bull;</span>
                             <span>7-Day Window</span>
                         </div>
@@ -230,7 +230,7 @@
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
                             <span class="text-sm font-bold text-white tracking-tight">Pair Trading</span>
-                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold">156 Pairs</span>
+                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold">{{ total_pairs or 0 }} Pairs</span>
                         </div>
                         <p class="text-xs text-neutral-300 mt-1 line-clamp-1">Intra-sector statistical co-movement</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-400 flex items-center space-x-2">
@@ -463,7 +463,7 @@
                                 <i data-lucide="scale" class="w-4 h-4 text-blue-400"></i>
                                 <span>1-Year Holdout Test Comparison</span>
                             </h3>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-300">2025-11-19 &rarr; 2026-11-19</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-300">{{ pair_analytics_report.get('holdout_window', 'Live Holdout Window') if pair_analytics_report else 'Holdout Window' }}</span>
                         </div>
 
                         <div class="space-y-3 text-xs font-mono">
@@ -728,7 +728,7 @@
 
             <!-- Modal Footer -->
             <div class="p-4 hairline-top bg-white/[0.02] flex items-center justify-between">
-                <span class="text-xs text-neutral-400">Formed from verified 5-year historical price data across 207 constituents</span>
+                <span class="text-xs text-neutral-400">Formed from verified 5-year historical price data across {{ stocks_count or 0 }} constituents</span>
                 <button onclick="closePairModal()" class="px-4 py-2 rounded-xl text-xs font-semibold hairline-border bg-white/[0.06] hover:bg-white/[0.1] text-white apple-spring">
                     Close Inspector
                 </button>

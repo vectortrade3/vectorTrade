@@ -6,9 +6,9 @@
   "current_index": 207,
   "total_stocks": 207,
   "percentage": 100.0,
-  "message": "Daily market analysis and trade setups verified.",
-  "elapsed_seconds": 0.0,
+  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 21.3s.",
+  "elapsed_seconds": 21.3,
   "finalized_count": 25,
   "error": null,
-  "updated_at": "2026-11-28T22:21:02.468679+05:30"
+  "updated_at": "2026-11-29T16:01:17.305170+05:30"
 }

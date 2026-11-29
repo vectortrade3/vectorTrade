@@ -186,21 +186,101 @@ async def logout(request: Request):
 # UI DASHBOARD ROUTES
 # ==============================================================================
 
+def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Builds shared live navbar & overview context with zero hardcoded numbers."""
+    if stats is None:
+        stats = orders_service.get_order_summary_stats()
+    nav_orders_count = stats.get("nav_orders_count", stats.get("armed_orders_count", 0))
+
+    total_pairs = 0
+    pairs_file = PROJECT_ROOT / "data_store" / "curated_pairs.json"
+    if pairs_file.exists():
+        try:
+            with open(pairs_file, "r", encoding="utf-8") as f:
+                p_data = json.load(f)
+                total_pairs = int(p_data.get("total_pairs", len(p_data.get("pairs", []))))
+        except Exception as e:
+            logger.debug(f"Could not read curated_pairs.json: {e}")
+
+    strategies_count = 0
+    active_strategies_count = 0
+    try:
+        from strategies.manager import StrategyManager
+        all_strats = StrategyManager.list_strategies(include_disabled=True)
+        strategies_count = len(all_strats)
+        active_strategies_count = len([s for s in all_strats if s.get("enabled", True)])
+    except Exception:
+        # Lightweight online runtime may omit heavy ML libs (pandas); inspect strategy configs directly
+        settings_map: Dict[str, Any] = {}
+        settings_path = PROJECT_ROOT / "data_store" / "strategy_settings.json"
+        if settings_path.exists():
+            try:
+                with open(settings_path, "r", encoding="utf-8") as sf:
+                    settings_map = json.load(sf) or {}
+            except Exception:
+                settings_map = {}
+
+        strat_dir = PROJECT_ROOT / "strategies"
+        if strat_dir.exists():
+            for item in sorted(strat_dir.iterdir()):
+                cfg_path = item / "config.json"
+                if item.is_dir() and cfg_path.exists():
+                    try:
+                        with open(cfg_path, "r", encoding="utf-8") as cf:
+                            cfg = json.load(cf) or {}
+                        sid = cfg.get("strategy_id", item.name)
+                        enabled = bool(settings_map.get(sid, cfg.get("enabled", True)))
+                        strategies_count += 1
+                        if enabled:
+                            active_strategies_count += 1
+                    except Exception:
+                        pass
+
+    if total_pairs > 0:
+        strategies_count += 1
+        active_strategies_count += 1
+
+    stocks_count = 0
+    try:
+        from offline import json_manager
+        stocks_count = len(json_manager.get_stocks_list())
+    except Exception:
+        pass
+
+    return {
+        "nav_orders_count": nav_orders_count,
+        "armed_orders_count": nav_orders_count,
+        "strategies_count": strategies_count,
+        "active_strategies_count": active_strategies_count,
+        "total_pairs": total_pairs,
+        "stocks_count": stocks_count,
+    }
+
+
 @app.get("/", response_class=HTMLResponse)
 async def home_page(request: Request):
-    """Renders the clean Apple HIG Coming Soon landing page with direct links to Orders and MegaBull."""
+    """Renders the clean Apple HIG Home overview page with live stats and direct links."""
     user = request.session.get("user")
     if not user:
         return RedirectResponse(url="/login?next=/", status_code=303)
 
+    from online.services.risk_calculator import risk_calculator
     stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(stats)
+    trading_settings = risk_calculator.get_trading_settings()
+    acct = megabull_service.get_account_details()
+    liquidation_status = megabull_service.get_liquidation_status()
     return templates.TemplateResponse(
         request=request,
         name="coming_soon.html",
         context={
             "app_name": settings.app_name,
             "user": user,
-            "armed_orders_count": stats.get("armed_orders_count", 0),
+            "stats": stats,
+            "trading_settings": trading_settings,
+            "broker_connected": acct.get("status") != "ERROR",
+            "liquidation_status": liquidation_status,
+            **nav_ctx,
             "env": settings.env
         }
     )
@@ -229,6 +309,7 @@ async def orders_page(request: Request):
     skipped_orders = plan.get("skipped_orders", [])
     all_orders = plan.get("all_orders", confirmed_orders + skipped_orders)
     liquidation_orders = megabull_service.get_scheduled_liquidation_orders()
+    nav_ctx = _get_nav_context(stats)
 
     return templates.TemplateResponse(
         request=request,
@@ -249,6 +330,7 @@ async def orders_page(request: Request):
             "all_orders": all_orders,
             "orders": initial_orders,
             "trade_journal": trade_journal,
+            **nav_ctx,
             "env": settings.env
         }
     )
@@ -263,6 +345,7 @@ async def megabull_page(request: Request):
 
     summary = megabull_service.get_portfolio_summary()
     stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(stats)
     liquidation_status = megabull_service.get_liquidation_status()
     is_market_open = megabull_service.is_market_open()
     from online.services.risk_calculator import risk_calculator
@@ -277,12 +360,13 @@ async def megabull_page(request: Request):
             "app_name": settings.app_name,
             "user": user,
             "summary": summary,
-            "armed_orders_count": stats.get("armed_orders_count", 0),
+            "stats": stats,
             "liquidation_status": liquidation_status,
             "trading_settings": trading_settings,
             "custom_limit": custom_limit,
             "max_limit_in_stocks": max_limit_in_stocks,
             "is_market_open": is_market_open,
+            **nav_ctx,
             "env": settings.env
         }
     )
@@ -297,6 +381,7 @@ async def megabull_report_page(request: Request):
 
     summary = megabull_service.get_portfolio_summary()
     stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(stats)
     liquidation_status = megabull_service.get_liquidation_status()
     is_market_open = megabull_service.is_market_open()
     from online.services.risk_calculator import risk_calculator
@@ -311,12 +396,13 @@ async def megabull_report_page(request: Request):
             "app_name": settings.app_name,
             "user": user,
             "summary": summary,
-            "armed_orders_count": stats.get("armed_orders_count", 0),
+            "stats": stats,
             "liquidation_status": liquidation_status,
             "trading_settings": trading_settings,
             "custom_limit": custom_limit,
             "max_limit_in_stocks": max_limit_in_stocks,
             "is_market_open": is_market_open,
+            **nav_ctx,
             "env": settings.env
         }
     )
@@ -333,6 +419,7 @@ async def execution_plan_page(request: Request):
     from online.services.risk_calculator import risk_calculator
     from online.services.filter_pipeline_service import filter_pipeline_service
     stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(stats)
     db_health = db_manager.ping()
     plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=False)
     trading_settings = risk_calculator.get_trading_settings()
@@ -355,7 +442,7 @@ async def execution_plan_page(request: Request):
             "liquidation_status": liquidation_status,
             "liquidation_orders": liquidation_orders,
             "is_market_open": is_market_open,
-            "armed_orders_count": stats.get("armed_orders_count", 0),
+            **nav_ctx,
             "env": settings.env
         }
     )
@@ -1070,13 +1157,13 @@ async def strategies_online_page(request: Request):
         except Exception as e:
             logger.error(f"Error loading curated_pairs.json: {e}")
 
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+    breakdown = dict(live_stats.get("strategies_breakdown") or {})
+    breakdown["Cointegrated Stat-Arb Pairs Strategy v4"] = total_pairs
     stats_data = {
-        "armed_orders_count": 13,
-        "strategies_breakdown": {
-            "50 MA Setup": 23,
-            "Global Regime": 2,
-            "Cointegrated Stat-Arb Pairs Strategy v4": total_pairs
-        }
+        **live_stats,
+        "strategies_breakdown": breakdown,
     }
 
     # Load Phase 3 Model Metrics & Phase 2 Analytics if available
@@ -1107,11 +1194,11 @@ async def strategies_online_page(request: Request):
             "is_offline": False,
             "stats": stats_data,
             "pairs": pairs,
-            "total_pairs": total_pairs,
             "sectors_represented": sectors_represented,
             "sectors_count": len(sectors_represented),
             "pair_model_metrics": pair_model_metrics,
-            "pair_analytics_report": pair_analytics_report
+            "pair_analytics_report": pair_analytics_report,
+            **nav_ctx
         }
     )
 

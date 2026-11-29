@@ -395,6 +395,33 @@ class TestEmergencyLiquidation(unittest.TestCase):
             self.assertEqual(h["open_diff_pnl"], 102.0)
             self.assertEqual(h["unrealized_pnl"], -644.8)
 
+    def test_15_unenriched_holdings_call_never_poisons_enriched_ltp_cache(self):
+        """Verifies get_holdings(enrich_ltp=False) never causes enrich_ltp=True to serve stale avg_buy_price."""
+        fake_holdings = [
+            {
+                "instrumentToken": "1304833",
+                "instrumentName": "ETERNAL",
+                "lotSize": 1,
+                "qty": 30,
+                "type": "LONG",
+                "priceAvg": 365.95,
+                "avgBuyPrice": 365.95,
+                "pl": 0.0,
+            }
+        ]
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = fake_holdings
+        self.service.api_key = "test_key"
+        self.service._cache.clear()
+        with patch("requests.get", return_value=mock_resp), \
+             patch.object(self.service, "get_ltp", return_value=363.0):
+            raw_list = self.service.get_holdings(enrich_ltp=False)
+            self.assertEqual(raw_list[0]["ltp"], 365.95)
+            enriched_list = self.service.get_holdings(enrich_ltp=True)
+            self.assertEqual(enriched_list[0]["ltp"], 363.0)
+            self.assertEqual(enriched_list[0]["unrealized_pnl"], -88.5)
+
 
 if __name__ == "__main__":
     unittest.main()
