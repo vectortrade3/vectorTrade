@@ -356,6 +356,7 @@ class MegaBullService:
                 lot_size = int(item.get("lotSize", 1))
                 h_type = str(item.get("type", "LONG")).upper()
                 avg_buy_price = round(float(item.get("priceAvg", item.get("avgBuyPrice", 0.0))), 2)
+                broker_base_pl = round(float(item.get("pl", 0.0) or 0.0), 2)
 
                 invested_val = round(avg_buy_price * abs(qty), 2)
 
@@ -366,11 +367,15 @@ class MegaBullService:
 
                 current_val = round(ltp * abs(qty), 2)
                 if qty >= 0:
-                    unrealized_pnl = round(current_val - invested_val, 2)
+                    open_diff_pnl = round(current_val - invested_val, 2)
                 else:
-                    unrealized_pnl = round(invested_val - current_val, 2)
+                    open_diff_pnl = round(invested_val - current_val, 2)
 
-                pnl_pct = round((unrealized_pnl / invested_val * 100), 2) if invested_val > 0 else 0.0
+                # MegaBull holding P&L combines carried partial-leg pl + live open delta
+                unrealized_pnl = round(broker_base_pl + open_diff_pnl, 2)
+                pnl_pct = round(((ltp - avg_buy_price) / ltp * 100), 2) if ltp > 0 and qty >= 0 else (
+                    round(((avg_buy_price - ltp) / avg_buy_price * 100), 2) if avg_buy_price > 0 else 0.0
+                )
 
                 # Calculate estimated brokerage and statutory taxes for active holding
                 charges = self.calculate_regulatory_charges(
@@ -390,6 +395,8 @@ class MegaBullService:
                     "ltp": round(ltp, 2),
                     "invested_value": invested_val,
                     "current_value": current_val,
+                    "broker_base_pl": broker_base_pl,
+                    "open_diff_pnl": open_diff_pnl,
                     "unrealized_pnl": unrealized_pnl,
                     "gross_pnl": unrealized_pnl,
                     "brokerage": charges["brokerage"],
@@ -486,7 +493,7 @@ class MegaBullService:
 
         historical_trades: List[Dict[str, Any]] = []
         try:
-            today_str = time.strftime("%Y-%m-%d")
+            today_str = self.get_ist_now().strftime("%Y-%m-%d")
             url = f"{self.base_url}/api/report/virtual/2026-01-01/{today_str}"
             resp = requests.get(url, headers=self._get_headers(), timeout=self.timeout)
             if resp.status_code == 200:
@@ -755,7 +762,7 @@ class MegaBullService:
             from online.db import db_manager
             col = db_manager.staged_orders
             if col is not None:
-                staged_docs = list(col.find({"status": {"$in": ["STAGED_OFFMARKET", "PENDING"]}}))
+                staged_docs = list(col.find({"status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET", "PENDING"]}}))
                 for so in staged_docs:
                     s_sym = str(so.get("symbol", "")).upper()
                     s_qty = int(so.get("quantity", so.get("qty", 1)))
@@ -903,42 +910,89 @@ class MegaBullService:
 
         # 2. Historical Trade Settlements from MegaBull reports (reusing cached historical trades)
         settlements_found = 0
+        virtual_day_balances: Dict[str, float] = {}
+        if self.api_key:
+            try:
+                today_str = self.get_ist_now().strftime("%Y-%m-%d")
+                v_resp = requests.get(
+                    f"{self.base_url}/api/report/virtual/2026-01-01/{today_str}",
+                    headers=self._get_headers(),
+                    timeout=self.timeout
+                )
+                if v_resp.status_code == 200 and isinstance(v_resp.json(), list):
+                    for vr in v_resp.json():
+                        if vr.get("date") and vr.get("amount") is not None:
+                            virtual_day_balances[str(vr["date"])] = round(float(vr["amount"]), 2)
+            except Exception as ve:
+                logger.debug(f"Could not fetch virtual balance timeline: {ve}")
+
         try:
             hist_trades = self.get_historical_completed_trades(force_refresh=force_refresh)
+            # Group settlements by date so running_balance aligns cleanly with MegaBull /api/report/virtual
+            trades_by_date: Dict[str, List[Dict[str, Any]]] = {}
             for t in hist_trades:
-                sym = str(t.get("symbol", "EQUITY")).upper()
-                qty = abs(int(t.get("quantity", 0)))
-                gross_pl = float(t.get("gross_pnl", 0.0))
-                brokerage = float(t.get("brokerage", 0.0))
-                taxes = float(t.get("taxes", 0.0))
-                net_pl = float(t.get("net_pnl", 0.0))
-                duration = str(t.get("product", "CNC"))
                 d = str(t.get("closed_date", "2026-10-29"))
-                tx_id = str(t.get("order_id", f"CLOSED_{sym}"))
+                trades_by_date.setdefault(d, []).append(t)
 
-                running_balance = round(running_balance + net_pl, 2)
-                transactions.append({
-                    "transaction_id": f"TX_{tx_id}",
-                    "date": d,
-                    "time": "15:30:00",
-                    "type": "TRADE_SETTLEMENT",
-                    "badge": "PROFIT" if net_pl >= 0 else "LOSS",
-                    "particulars": f"Trade Settlement: {sym} ({qty} Qty {duration})",
-                    "symbol": sym,
-                    "action": "CREDIT" if net_pl >= 0 else "DEBIT",
-                    "gross_amount": gross_pl,
-                    "brokerage": brokerage,
-                    "taxes": taxes,
-                    "net_amount": net_pl,
-                    "running_balance": running_balance,
-                    "status": "SETTLED"
-                })
-                settlements_found += 1
+            all_dates = sorted(set(trades_by_date.keys()) | set(virtual_day_balances.keys()))
+            for d in all_dates:
+                day_list = trades_by_date.get(d, [])
+                for t in day_list:
+                    sym = str(t.get("symbol", "EQUITY")).upper()
+                    qty = abs(int(t.get("quantity", 0)))
+                    gross_pl = float(t.get("gross_pnl", 0.0))
+                    brokerage = float(t.get("brokerage", 0.0))
+                    taxes = float(t.get("taxes", 0.0))
+                    net_pl = float(t.get("net_pnl", 0.0))
+                    duration = str(t.get("product", "CNC"))
+                    tx_id = str(t.get("order_id", f"CLOSED_{sym}"))
+
+                    running_balance = round(running_balance + net_pl, 2)
+                    transactions.append({
+                        "transaction_id": f"TX_{tx_id}",
+                        "date": d,
+                        "time": "15:30:00",
+                        "type": "TRADE_SETTLEMENT",
+                        "badge": "PROFIT" if net_pl >= 0 else "LOSS",
+                        "particulars": f"Trade Settlement: {sym} ({qty} Qty {duration})",
+                        "symbol": sym,
+                        "action": "CREDIT" if net_pl >= 0 else "DEBIT",
+                        "gross_amount": gross_pl,
+                        "brokerage": brokerage,
+                        "taxes": taxes,
+                        "net_amount": net_pl,
+                        "running_balance": running_balance,
+                        "status": "SETTLED"
+                    })
+                    settlements_found += 1
+
+                # Reconcile daily closing virtual balance against MegaBull's authoritative virtual ledger
+                if d in virtual_day_balances:
+                    broker_bal = virtual_day_balances[d]
+                    delta = round(broker_bal - running_balance, 2)
+                    if abs(delta) >= 0.05:
+                        running_balance = broker_bal
+                        transactions.append({
+                            "transaction_id": f"TX_RECON_{d.replace('-', '')}",
+                            "date": d,
+                            "time": "15:35:00",
+                            "type": "BROKER_ADJUSTMENT",
+                            "badge": "CREDIT" if delta >= 0 else "FEES/ADJ",
+                            "particulars": "MegaBull Daily Virtual Balance Adjustment / Brokerage Reconciliation",
+                            "symbol": "CASH",
+                            "action": "CREDIT" if delta >= 0 else "DEBIT",
+                            "gross_amount": delta,
+                            "brokerage": 0.00,
+                            "taxes": 0.00,
+                            "net_amount": delta,
+                            "running_balance": broker_bal,
+                            "status": "SETTLED"
+                        })
         except Exception as e:
             logger.error(f"Error fetching account settlement transactions: {e}")
 
         # Fallback if offline/mock or settlement list was empty
-        if settlements_found == 0:
+        if settlements_found == 0 and not virtual_day_balances:
             running_balance = round(running_balance + 1800.02, 2)
             transactions.append({
                 "transaction_id": "TX_523658_TVSMOTOR",
@@ -960,16 +1014,17 @@ class MegaBullService:
         # 3. Margin Commitment (Active Holdings Blocked Margin)
         try:
             account = self.get_account_details()
+            active_holdings_cnt = len(self.get_holdings(enrich_ltp=False))
             blocked_margin = float(account.get("virtual_money_blocked", 0.0))
             free_margin = float(account.get("virtual_money_left", 0.0))
             if blocked_margin > 0:
                 transactions.append({
                     "transaction_id": "TX_MARGIN_ACTIVE",
-                    "date": time.strftime("%Y-%m-%d"),
-                    "time": time.strftime("%H:%M:%S"),
+                    "date": self.get_ist_now().strftime("%Y-%m-%d"),
+                    "time": self.get_ist_now().strftime("%H:%M:%S"),
                     "type": "MARGIN_COMMITMENT",
                     "badge": "MARGIN",
-                    "particulars": "Virtual Margin Blocked in 8 Active Portfolio Holdings",
+                    "particulars": f"Virtual Margin Blocked in {active_holdings_cnt} Active Portfolio Holdings",
                     "symbol": "PORTFOLIO",
                     "action": "BLOCKED",
                     "gross_amount": -blocked_margin,
@@ -1025,8 +1080,8 @@ class MegaBullService:
         ledger_breakdown = {
             "initial_base_capital": 500000.00,
             "realized_profit_historical": round(total_capital_had - 500000.00, 2) if total_capital_had >= 500000.0 else 0.0,
-            "realized_trade_symbol": "TVSMOTOR",
-            "realized_trade_date": "2026-10-29",
+            "realized_trade_symbol": "MegaBull Settled Ledger",
+            "realized_trade_date": self.get_ist_now().strftime("%Y-%m-%d"),
             "total_capital_we_had": total_capital_had,
             "capital_put_in_stocks": capital_put_in_stocks,
             "capital_remaining": capital_remaining
@@ -1591,10 +1646,19 @@ class MegaBullService:
 
     def get_scheduled_liquidation_orders(self) -> List[Dict[str, Any]]:
         """
-        Returns all queued/executed square-off exit orders from MongoDB staged_orders,
-        falling back to emergency_liquidation.holdings_snapshot if staged_orders has none.
+        Returns all queued/executed square-off exit orders enriched with live MegaBull holding
+        LTP, avg_buy_price, and exact P&L (including broker_base_pl offset).
         """
         liq = self.get_liquidation_status()
+        live_holdings_map: Dict[str, Dict[str, Any]] = {}
+        try:
+            for h in self.get_holdings(enrich_ltp=True):
+                h_sym = str(h.get("symbol", "")).strip().upper()
+                if h_sym:
+                    live_holdings_map[h_sym] = h
+        except Exception:
+            pass
+
         staged_exit_rows: List[Dict[str, Any]] = []
         try:
             from online.db import db_manager
@@ -1602,29 +1666,44 @@ class MegaBullService:
             if col_staged is not None:
                 docs = list(col_staged.find({
                     "is_liquidation_order": True,
-                    "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "ENTRY_SUBMITTED", "EXECUTED"]}
+                    "status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET", "PENDING", "RUNNING", "EXECUTED"]}
                 }))
                 if isinstance(docs, list):
                     for d in docs:
                         if not isinstance(d, dict):
                             continue
-                        qty = int(d.get("quantity", d.get("abs_qty", 0)) or 0)
-                        avg_px = float(d.get("entry_price", d.get("avg_buy_price", 0.0)) or 0.0)
-                        ltp = float(d.get("price", d.get("ltp", avg_px)) or 0.0)
+                        sym = str(d.get("symbol", "")).strip().upper()
                         act = str(d.get("action", "SELL")).upper()
-                        est_pnl = round((ltp - avg_px) * qty, 2) if act == "SELL" else round((avg_px - ltp) * qty, 2)
+                        st = str(d.get("status", "SCHEDULED_LIQUIDATION")).upper()
+                        live_h = live_holdings_map.get(sym) if st != "EXECUTED" else None
+
+                        if live_h:
+                            qty = abs(int(live_h.get("qty", d.get("quantity", 0)) or 0))
+                            avg_px = float(live_h.get("avg_buy_price", 0.0) or 0.0)
+                            ltp = float(live_h.get("ltp", avg_px) or 0.0)
+                            est_exit_val = float(live_h.get("current_value", round(ltp * qty, 2)))
+                            est_pnl = float(live_h.get("unrealized_pnl", 0.0))
+                        else:
+                            qty = int(d.get("quantity", d.get("abs_qty", 0)) or 0)
+                            avg_px = float(d.get("entry_price", d.get("avg_buy_price", 0.0)) or 0.0)
+                            ltp = float(d.get("price", d.get("ltp", avg_px)) or 0.0)
+                            base_pl = float(d.get("broker_base_pl", 0.0) or 0.0)
+                            open_diff = (ltp - avg_px) * qty if act == "SELL" else (avg_px - ltp) * qty
+                            est_exit_val = round(ltp * qty, 2)
+                            est_pnl = round(base_pl + open_diff, 2)
+
                         staged_exit_rows.append({
                             "order_id": str(d.get("order_id", d.get("_id", ""))),
-                            "symbol": str(d.get("symbol", "")).upper(),
+                            "symbol": sym,
                             "action": act,
                             "quantity": qty,
                             "avg_buy_price": avg_px,
                             "ltp": ltp,
-                            "est_exit_value": round(ltp * qty, 2),
+                            "est_exit_value": est_exit_val,
                             "est_pnl": est_pnl,
                             "duration": str(d.get("duration", d.get("product", "CNC"))).upper(),
                             "order_type": str(d.get("order_type", "MKT")).upper(),
-                            "status": str(d.get("status", "STAGED_OFFMARKET")).upper(),
+                            "status": "EXECUTED" if st == "EXECUTED" else "SCHEDULED_LIQUIDATION",
                             "created_at": str(d.get("created_at", "")),
                         })
         except Exception as e:
@@ -1634,23 +1713,36 @@ class MegaBullService:
             for snap in liq.get("holdings_snapshot", []):
                 if not isinstance(snap, dict):
                     continue
-                qty = int(snap.get("exit_qty", abs(int(snap.get("qty", 0)))) or 0)
-                avg_px = float(snap.get("avg_buy_price", 0.0) or 0.0)
-                ltp = float(snap.get("ltp", avg_px) or 0.0)
+                sym = str(snap.get("symbol", "")).strip().upper()
                 act = str(snap.get("exit_action", "SELL")).upper()
-                est_pnl = round((ltp - avg_px) * qty, 2) if act == "SELL" else round((avg_px - ltp) * qty, 2)
+                live_h = live_holdings_map.get(sym)
+                if live_h:
+                    qty = abs(int(live_h.get("qty", 0) or 0))
+                    avg_px = float(live_h.get("avg_buy_price", 0.0) or 0.0)
+                    ltp = float(live_h.get("ltp", avg_px) or 0.0)
+                    est_exit_val = float(live_h.get("current_value", round(ltp * qty, 2)))
+                    est_pnl = float(live_h.get("unrealized_pnl", 0.0))
+                else:
+                    qty = int(snap.get("exit_qty", abs(int(snap.get("qty", 0)))) or 0)
+                    avg_px = float(snap.get("avg_buy_price", 0.0) or 0.0)
+                    ltp = float(snap.get("ltp", avg_px) or 0.0)
+                    base_pl = float(snap.get("broker_base_pl", 0.0) or 0.0)
+                    open_diff = (ltp - avg_px) * qty if act == "SELL" else (avg_px - ltp) * qty
+                    est_exit_val = round(ltp * qty, 2)
+                    est_pnl = round(base_pl + open_diff, 2)
+
                 staged_exit_rows.append({
-                    "order_id": f"STAGED_LIQ_{snap.get('symbol', '')}_{snap.get('duration', 'CNC')}",
-                    "symbol": str(snap.get("symbol", "")).upper(),
+                    "order_id": f"STAGED_LIQ_{sym}_{snap.get('duration', 'CNC')}",
+                    "symbol": sym,
                     "action": act,
                     "quantity": qty,
                     "avg_buy_price": avg_px,
                     "ltp": ltp,
-                    "est_exit_value": round(ltp * qty, 2),
+                    "est_exit_value": est_exit_val,
                     "est_pnl": est_pnl,
                     "duration": str(snap.get("duration", "CNC")).upper(),
                     "order_type": "MKT",
-                    "status": "STAGED_OFFMARKET",
+                    "status": "SCHEDULED_LIQUIDATION",
                     "created_at": str(liq.get("armed_at", "")),
                 })
 
@@ -1658,7 +1750,7 @@ class MegaBullService:
         return staged_exit_rows
 
     def _sync_staged_liquidation_orders(self, targets_to_close: List[Dict[str, Any]], timestamp_str: str) -> None:
-        """Persists one STAGED_OFFMARKET exit order per target in MongoDB staged_orders."""
+        """Persists one SCHEDULED_LIQUIDATION exit order per target in MongoDB staged_orders."""
         try:
             from online.db import db_manager
             col_staged = db_manager.staged_orders
@@ -1678,11 +1770,12 @@ class MegaBullService:
                     "quantity": int(t["abs_qty"]),
                     "price": round(float(t.get("ltp", 0.0)), 2),
                     "entry_price": round(float(t.get("avg_buy_price", t.get("ltp", 0.0))), 2),
+                    "broker_base_pl": round(float(t.get("broker_base_pl", 0.0) or 0.0), 2),
                     "product": dur,
                     "duration": dur,
                     "order_type": "MKT",
                     "strategy": "Square Off All (09:15 Exit)",
-                    "status": "STAGED_OFFMARKET",
+                    "status": "SCHEDULED_LIQUIDATION",
                     "is_liquidation_order": True,
                     "is_auto_allocated": False,
                     "stage_reason": "Emergency Square Off staged for 09:15 IST market open (MKT Exit)",
@@ -1782,7 +1875,7 @@ class MegaBullService:
             col_staged = db_manager.staged_orders
             if col_staged is not None:
                 col_staged.update_many(
-                    {"is_liquidation_order": True, "status": "STAGED_OFFMARKET"},
+                    {"is_liquidation_order": True, "status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET"]}},
                     {"$set": {
                         "status": "CANCELLED",
                         "cancel_reason": "Emergency Liquidation cancelled by user",
@@ -1906,6 +1999,7 @@ class MegaBullService:
                     "duration": duration,
                     "ltp": ltp,
                     "avg_buy_price": float(h.get("avg_buy_price", ltp)),
+                    "broker_base_pl": float(h.get("broker_base_pl", h.get("pl", 0.0)) or 0.0),
                     "source": "HOLDING"
                 })
 

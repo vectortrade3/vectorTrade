@@ -710,7 +710,10 @@ class OrdersService:
         try:
             col_staged = db_manager.staged_orders
             if col_staged is not None:
-                staged_docs = list(col_staged.find({"status": "STAGED_OFFMARKET", "is_liquidation_order": True}))
+                staged_docs = list(col_staged.find({
+                    "status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET", "PENDING", "RUNNING"]},
+                    "is_liquidation_order": True
+                }))
                 for d in staged_docs:
                     s_sym = str(d.get("symbol", "")).strip().upper()
                     staged_liquidation_map[s_sym] = d
@@ -726,23 +729,39 @@ class OrdersService:
 
             sig = signals_map.get(sym, {})
             staged_liq = staged_liquidation_map.get(sym)
+            h_qty = int(h.get("qty", 1))
+            live_entry = float(h.get("avg_buy_price", sig.get("buy_trigger", 0.0)) or 0.0)
+            raw_sig_sl = sig.get("sl_price")
+            raw_sig_tgt = sig.get("target_price")
+            # Validate signal SL against actual live average price (prevent inverted SL when averaged down)
+            valid_sl = None
+            valid_tgt = None
+            if raw_sig_sl is not None:
+                try:
+                    sl_f = float(raw_sig_sl)
+                    if (h_qty >= 0 and 0 < sl_f < live_entry) or (h_qty < 0 and sl_f > live_entry > 0):
+                        valid_sl = sl_f
+                        valid_tgt = raw_sig_tgt
+                except (TypeError, ValueError):
+                    pass
+
             trade_raw = {
                 "symbol": sym,
                 "buy_date": sig.get("valid_for_date", "2026-11-01"),
                 "strategy": sig.get("strategy", "50 MA Setup"),
                 "tf": "Daily",
-                "qty": h.get("qty", 1),
-                "entry": h.get("avg_buy_price", sig.get("buy_trigger", 0.0)),
-                "stoploss": sig.get("sl_price"),
-                "target": sig.get("target_price"),
+                "qty": h_qty,
+                "entry": live_entry,
+                "stoploss": valid_sl,
+                "target": valid_tgt,
                 "total_charges": h.get("total_charges"),
                 "status": "RUNNING",
-                "ltp": h.get("ltp", h.get("avg_buy_price", 0.0)),
-                "action": "SELL (SHORT)" if int(h.get("qty", 1)) < 0 else "BUY (LONG)",
-                "lifecycle_stage": "RUNNING_SHORT_SELLED" if int(h.get("qty", 1)) < 0 else "RUNNING_BOUGHT",
-                "lifecycle_label": "Running: Short Selled" if int(h.get("qty", 1)) < 0 else "Running: Bought (Long)",
+                "ltp": h.get("ltp", live_entry),
+                "action": "SELL (SHORT)" if h_qty < 0 else "BUY (LONG)",
+                "lifecycle_stage": "RUNNING_SHORT_SELLED" if h_qty < 0 else "RUNNING_BOUGHT",
+                "lifecycle_label": "Running: Short Selled" if h_qty < 0 else "Running: Bought (Long)",
                 "is_liquidation_scheduled": bool(staged_liq),
-                "scheduled_exit_action": f"{staged_liq.get('action', 'SELL')} {staged_liq.get('quantity', abs(int(h.get('qty', 1))))} MKT" if staged_liq else None
+                "scheduled_exit_action": f"{staged_liq.get('action', 'SELL')} {staged_liq.get('quantity', abs(h_qty))} MKT" if staged_liq else None
             }
             journal_rows.append(self.calculate_trade_journal_row(trade_raw))
 
@@ -752,13 +771,13 @@ class OrdersService:
             sig = signals_map.get(sym, {})
             trade_raw = {
                 "symbol": sym,
-                "buy_date": sig.get("valid_for_date", "2026-10-28"),
+                "buy_date": sig.get("valid_for_date", c.get("closed_date", "2026-10-28")),
                 "strategy": sig.get("strategy", "50 MA Setup"),
                 "tf": "Daily",
                 "qty": c.get("quantity", 1),
                 "entry": c.get("order_price", sig.get("buy_trigger", 0.0)),
-                "stoploss": sig.get("sl_price"),
-                "target": sig.get("target_price"),
+                "stoploss": None,
+                "target": None,
                 "total_charges": c.get("total_charges"),
                 "status": "COMPLETED",
                 "closed_date": c.get("closed_date", "2026-10-29"),
@@ -769,10 +788,16 @@ class OrdersService:
             }
             journal_rows.append(self.calculate_trade_journal_row(trade_raw))
 
-        # C. Process any completed / active staged orders not yet seen
+        # C. Process any active staged orders not yet seen (skip liquidation exits and invalid completed phantoms)
         for s in staged:
+            if s.get("is_liquidation_order"):
+                continue
             sym = str(s.get("symbol", "")).strip().upper()
-            if sym in seen_symbols and s.get("status") != "COMPLETED":
+            st_up = str(s.get("status", "RUNNING")).strip().upper()
+            if sym in seen_symbols and st_up != "COMPLETED":
+                continue
+            exit_px = float(s.get("exit_price", 0.0) or 0.0)
+            if st_up == "COMPLETED" and exit_px <= 0:
                 continue
             trade_raw = {
                 "symbol": sym,
@@ -783,9 +808,9 @@ class OrdersService:
                 "entry": s.get("entry_price", s.get("price", 0.0)),
                 "stoploss": s.get("sl_price"),
                 "target": s.get("target_price"),
-                "status": s.get("status", "RUNNING"),
+                "status": st_up,
                 "closed_date": str(s.get("completed_at", ""))[:10],
-                "exit_price": s.get("target_price", s.get("price", 0.0))
+                "exit_price": exit_px if st_up == "COMPLETED" else s.get("target_price", s.get("price", 0.0))
             }
             journal_rows.append(self.calculate_trade_journal_row(trade_raw))
 

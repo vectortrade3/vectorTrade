@@ -365,6 +365,36 @@ class TestEmergencyLiquidation(unittest.TestCase):
             self.assertEqual(buy_res["status"], "ERROR")
             self.assertEqual(buy_res["code"], "LIQUIDATION_ACTIVE")
 
+    def test_14_holdings_pnl_includes_broker_base_pl_offset(self):
+        """Verifies get_holdings includes MegaBull's partial-leg pl offset in unrealized_pnl."""
+        fake_holdings = [
+            {
+                "instrumentToken": "6599681",
+                "instrumentName": "APLAPOLLO",
+                "lotSize": 1,
+                "qty": 4,
+                "type": "LONG",
+                "priceAvg": 1484.0,
+                "avgBuyPrice": 1484.0,
+                "pl": -746.8,
+            }
+        ]
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = fake_holdings
+        self.service.api_key = "test_key"
+        self.service._cache.clear()
+        with patch("requests.get", return_value=mock_resp), \
+             patch.object(self.service, "get_ltp", return_value=1509.5):
+            holdings = self.service.get_holdings(enrich_ltp=True)
+            self.assertEqual(len(holdings), 1)
+            h = holdings[0]
+            self.assertEqual(h["avg_buy_price"], 1484.0)
+            self.assertEqual(h["ltp"], 1509.5)
+            self.assertEqual(h["broker_base_pl"], -746.8)
+            self.assertEqual(h["open_diff_pnl"], 102.0)
+            self.assertEqual(h["unrealized_pnl"], -644.8)
+
 
 if __name__ == "__main__":
     unittest.main()

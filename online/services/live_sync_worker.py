@@ -228,6 +228,8 @@ class LiveSyncWorker:
             tracked_active_syms: Set[str] = set()
 
             for doc in all_docs:
+                if doc.get("is_liquidation_order"):
+                    continue
                 d_id = doc.get("_id")
                 d_sym = str(doc.get("symbol", "")).strip().upper()
                 d_status = str(doc.get("status", "")).upper()
@@ -236,12 +238,14 @@ class LiveSyncWorker:
                     tracked_active_syms.add(d_sym)
                     if d_status in ("ENTRY_SUBMITTED", "NEEDS_RECONCILIATION", "STAGED_OFFMARKET", "AMO"):
                         h = active_map[d_sym]
-                        avg_px = float(h.get("avg_price") or doc.get("price") or 0.0)
+                        avg_px = float(h.get("avg_buy_price") or h.get("avgBuyPrice") or h.get("priceAvg") or h.get("avg_price") or doc.get("price") or 0.0)
                         col_staged.update_one(
                             {"_id": d_id},
                             {"$set": {
                                 "status": "RUNNING",
                                 "fill_price": avg_px,
+                                "price": avg_px,
+                                "entry_price": avg_px,
                                 "reconciled_at": timestamp_str,
                                 "stage_reason": "Reconciled with live MegaBull holding"
                             }}
@@ -263,7 +267,7 @@ class LiveSyncWorker:
             for h_sym, h in active_map.items():
                 if h_sym not in tracked_active_syms:
                     qty = int(h.get("qty", 0))
-                    avg_px = float(h.get("avg_price") or 0.0)
+                    avg_px = float(h.get("avg_buy_price") or h.get("avgBuyPrice") or h.get("priceAvg") or h.get("avg_price") or 0.0)
                     is_long = qty > 0
                     sl_px = round(avg_px * (0.98 if is_long else 1.02), 2) if avg_px > 0 else 0.0
                     tgt_px = round(avg_px * (1.04 if is_long else 0.96), 2) if avg_px > 0 else 0.0
@@ -274,6 +278,7 @@ class LiveSyncWorker:
                             "action": "BUY" if is_long else "SELL",
                             "quantity": abs(qty),
                             "price": avg_px,
+                            "entry_price": avg_px,
                             "fill_price": avg_px,
                             "sl_price": sl_px,
                             "target_price": tgt_px,
