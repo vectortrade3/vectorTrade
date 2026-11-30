@@ -836,6 +836,11 @@ class LiveSyncWorker:
         try:
             if not self._startup_reconciled:
                 self.reconcile_startup_state()
+            try:
+                from online.services.stock_chart_service import stock_chart_service
+                stock_chart_service.purge_stale_cache(force=False)
+            except Exception:
+                pass
             prices_res = self.fetch_and_update_prices()
             lifecycle_res = self.sync_orders_lifecycle()
             portfolio_res = self.sync_portfolio_state()

@@ -184,6 +184,10 @@ class DatabaseManager:
     def trading_settings(self):
         return self.get_collection("trading_settings")
 
+    @property
+    def stock_chart_cache(self):
+        return self.get_collection("stock_chart_cache")
+
 
 # Export singleton instance
 db_manager = DatabaseManager()

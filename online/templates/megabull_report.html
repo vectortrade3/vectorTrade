@@ -320,7 +320,7 @@
                     </thead>
                     <tbody class="divide-y divide-white/[0.04]">
                         {% for order in summary.completed_orders %}
-                        <tr class="apple-spring hover:bg-white/[0.03]">
+                        <tr class="apple-spring hover:bg-white/[0.03] vt-chart-row-hover" data-chart-symbol="{{ order.symbol }}" data-chart-entry="{{ order.order_price or order.price or '' }}" data-chart-target="{{ order.exit_price or '' }}" title="Click to view {{ order.symbol }} candlestick chart">
                             <!-- Symbol -->
                             <td class="py-3.5 px-5">
                                 <div class="flex items-center space-x-3">
@@ -571,5 +571,7 @@
     <script>
         lucide.createIcons();
     </script>
+    <script src="/static/js/lightweight-charts.standalone.production.js"></script>
+    <script src="/static/js/stock-chart-modal.js"></script>
 </body>
 </html>

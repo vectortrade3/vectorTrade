@@ -34,6 +34,9 @@ else:
 sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(OFFLINE_DIR))
 
+from offline.machine_guard import enforce_laptop_only
+enforce_laptop_only(exit_on_fail=False)
+
 from offline import json_manager
 from offline import ma50_service
 from offline.downloader import run_stock_download_pipeline
@@ -45,7 +48,7 @@ from offline.daily_analyzer import run_daily_analysis_pipeline, get_market_sched
 from strategies.manager import StrategyManager
 
 # Initialize Flask & WebSockets
-app = Flask(__name__, template_folder=str(OFFLINE_DIR / "templates"))
+app = Flask(__name__, template_folder=str(OFFLINE_DIR / "templates"), static_folder=str(OFFLINE_DIR / "static"))
 app.config["SECRET_KEY"] = "vectortrade-offline-secure-key"
 sock = Sock(app)
 
@@ -1355,6 +1358,19 @@ def pairs_strategy_page():
     )
 
 
+@app.route("/api/stocks/<symbol>/chart", methods=["GET"])
+def get_stock_chart_offline_api(symbol: str):
+    """Returns daily OHLCV candlesticks + 50 MA + BB Lower/Middle/Upper 20 from local 5Y data + live sync."""
+    from online.services.stock_chart_service import stock_chart_service
+    try:
+        days = int(request.args.get("days", 180))
+    except (TypeError, ValueError):
+        days = 180
+    force = str(request.args.get("force", "false")).lower() == "true"
+    data = stock_chart_service.get_stock_chart_data(symbol, days=days, force_refresh=force)
+    return jsonify(data), (200 if data.get("status") == "SUCCESS" else 404)
+
+
 @app.route("/api/pairs", methods=["GET"])
 def get_curated_pairs_api():
     """API endpoint returning the pre-screened statistical arbitrage pairs."""
@@ -1929,6 +1945,7 @@ def run_app(host: str = "127.0.0.1", port: int = 30307):
 
 
 if __name__ == "__main__":
+    enforce_laptop_only(exit_on_fail=True)
     import argparse
     parser = argparse.ArgumentParser(description="VectorTrade Offline Web Engine")
     parser.add_argument("--host", default="0.0.0.0", help="Host interface (default: 0.0.0.0)")

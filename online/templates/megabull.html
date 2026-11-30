@@ -479,7 +479,7 @@
                     <tbody id="ordersTableBody" class="divide-y divide-white/[0.04]">
                         {% for order in (summary.incomplete_orders if summary.incomplete_orders is defined and summary.incomplete_orders else summary.valid_orders) %}
                         {% if order.category != 'COMPLETED' and order.status != 'COMPLETED' %}
-                        <tr class="order-row apple-spring hover:bg-white/[0.03]" data-category="{{ order.category }}" data-stage="{{ order.lifecycle_stage or '' }}" data-status="{{ order.status or '' }}" data-symbol="{{ order.symbol }}">
+                        <tr class="order-row apple-spring hover:bg-white/[0.03] vt-chart-row-hover" data-category="{{ order.category }}" data-stage="{{ order.lifecycle_stage or '' }}" data-status="{{ order.status or '' }}" data-symbol="{{ order.symbol }}" data-chart-symbol="{{ order.symbol }}" data-chart-entry="{{ order.order_price or order.price or '' }}" title="Click to view {{ order.symbol }} candlestick chart">
                             <!-- Symbol -->
                             <td class="py-3.5 px-5">
                                 <div class="flex items-center space-x-3">
@@ -1648,5 +1648,7 @@
         setInterval(pollLiquidationStatus, 12000);
         pollLiquidationStatus();
     </script>
+    <script src="/static/js/lightweight-charts.standalone.production.js"></script>
+    <script src="/static/js/stock-chart-modal.js"></script>
 </body>
 </html>

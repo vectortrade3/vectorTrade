@@ -384,7 +384,7 @@
                         </thead>
                         <tbody class="divide-y divide-white/[0.04]">
                             {% for lo in liquidation_orders %}
-                            <tr class="hover:bg-white/[0.02]">
+                            <tr class="hover:bg-white/[0.02] vt-chart-row-hover" data-chart-symbol="{{ lo.symbol }}" data-chart-entry="{{ lo.avg_buy_price or 0 }}" title="Click to view daily candlestick chart (Price, 50 MA, BB Lower 20)">
                                 <td class="py-3 px-4 text-center font-mono text-rose-400 font-bold">#{{ loop.index }}</td>
                                 <td class="py-3 px-4 font-mono">
                                     <span class="font-bold text-[#F1F5F9] text-sm">{{ lo.symbol }}</span>
@@ -1785,7 +1785,7 @@
                 const slDiff = ord.sl_rupee_per_share || Math.abs((ord.entry_price || 0) - (ord.sl_price || 0));
 
                 html += `
-                <tr class="apple-spring hover:bg-white/[0.03] transition-colors ${isConfirmed ? 'bg-emerald-500/[0.02]' : 'opacity-70'}">
+                <tr class="apple-spring hover:bg-white/[0.03] transition-colors vt-chart-row-hover ${isConfirmed ? 'bg-emerald-500/[0.02]' : 'opacity-70'}" data-chart-symbol="${escapeHtml(ord.symbol)}" data-chart-name="${escapeHtml(ord.name || ord.symbol)}" data-chart-entry="${ord.entry_price || ''}" data-chart-sl="${ord.sl_price || ''}" data-chart-target="${ord.target_1_2 || ord.target_price || ''}">
                     <td class="py-4 pl-6 pr-3 text-center">
                         <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold font-mono ${isConfirmed ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-white/[0.05] text-neutral-400'}">
                             #${ord.priority_rank}
@@ -3192,5 +3192,7 @@
         // Initialize symbol duplicate cache
         fetchPortfolioSymbols();
     </script>
+    <script src="/static/js/lightweight-charts.standalone.production.js"></script>
+    <script src="/static/js/stock-chart-modal.js"></script>
 </body>
 </html>

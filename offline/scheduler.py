@@ -37,6 +37,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from offline import json_manager
+from offline.machine_guard import enforce_laptop_only
 from strategies.manager import StrategyManager
 
 # Timezone & Schedule Constants
@@ -467,7 +468,8 @@ class OfflineDailyScheduler:
         logger.info("OfflineDailyScheduler background thread stopped.")
 
     def start(self):
-        """Starts the scheduler in a background daemon thread."""
+        """Starts the scheduler in a background daemon thread after verifying laptop lock."""
+        enforce_laptop_only(exit_on_fail=False)
         with self._lock:
             if self._running:
                 logger.warning("Scheduler is already running.")

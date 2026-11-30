@@ -446,7 +446,7 @@
                     <tbody id="confirmedTableBody" class="divide-y divide-white/[0.04]">
                         {% if plan.confirmed_orders and plan.confirmed_orders|length > 0 %}
                             {% for ord in plan.confirmed_orders %}
-                            <tr class="hover:bg-white/[0.02] apple-spring">
+                            <tr class="hover:bg-white/[0.02] apple-spring vt-chart-row-hover" data-chart-symbol="{{ ord.symbol }}" data-chart-name="{{ ord.name }}" data-chart-entry="{{ ord.entry_price }}" data-chart-sl="{{ ord.sl_price }}" data-chart-target="{{ ord.target_1_2 }}" title="Click to view {{ ord.symbol }} candlestick chart">
                                 <!-- Rank -->
                                 <td class="py-3.5 px-4">
                                     <span class="px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -584,7 +584,7 @@
                     <tbody id="waitlistTableBody" class="divide-y divide-white/[0.04]">
                         {% if plan.skipped_orders and plan.skipped_orders|length > 0 %}
                             {% for ord in plan.skipped_orders %}
-                            <tr class="hover:bg-white/[0.02] apple-spring opacity-75 hover:opacity-100">
+                            <tr class="hover:bg-white/[0.02] apple-spring opacity-75 hover:opacity-100 vt-chart-row-hover" data-chart-symbol="{{ ord.symbol }}" data-chart-name="{{ ord.name }}" data-chart-entry="{{ ord.entry_price }}" data-chart-sl="{{ ord.sl_price }}" data-chart-target="{{ ord.target_1_2 }}" title="Click to view {{ ord.symbol }} candlestick chart">
                                 <!-- Rank -->
                                 <td class="py-3 px-4">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-mono text-neutral-400 bg-white/[0.04]">
@@ -1207,5 +1207,7 @@
         // Initialize pipeline on page load
         renderPipelineTrack();
     </script>
+    <script src="/static/js/lightweight-charts.standalone.production.js"></script>
+    <script src="/static/js/stock-chart-modal.js"></script>
 </body>
 </html>

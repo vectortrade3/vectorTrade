@@ -1200,6 +1200,19 @@ async def strategies_online_page(request: Request):
     )
 
 
+@app.get("/api/stocks/{symbol}/chart")
+async def get_stock_chart_online_api(
+    symbol: str,
+    days: int = Query(180, ge=30, le=240, description="Trailing daily candles to display"),
+    force: bool = Query(False, description="Force refresh today's cached chart")
+):
+    """Returns daily OHLCV candlesticks + 50 MA + BB Lower/Middle/Upper 20 using today's MongoDB cache."""
+    from online.services.stock_chart_service import stock_chart_service
+    data = await asyncio.to_thread(stock_chart_service.get_stock_chart_data, symbol, days, force)
+    status_code = 200 if data.get("status") == "SUCCESS" else 404
+    return JSONResponse(data, status_code=status_code)
+
+
 @app.get("/api/pairs")
 async def get_curated_pairs_online_api():
     """Returns curated statistical arbitrage pairs."""
