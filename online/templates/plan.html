@@ -261,7 +261,11 @@
                     ₹{{ "{:,.2f}".format(plan.remaining_unallocated_cash) }}
                 </div>
                 <div class="text-[10px] text-neutral-500 mt-0.5">
-                    Free Unallocated Cash
+                    {% if plan.liquidation_halted %}
+                        Full Capital Free (Square-Off Day)
+                    {% else %}
+                        Free Cash (Daily Cap: ₹{{ "{:,.0f}".format(plan.daily_deployment_limit or plan.effective_capital) }})
+                    {% endif %}
                 </div>
             </div>
 
@@ -275,7 +279,7 @@
                     {{ plan.confirmed_orders_count }} <span class="text-xs text-neutral-500 font-normal">/ {{ plan.total_candidates_evaluated }}</span>
                 </div>
                 <div class="text-[10px] text-neutral-500 mt-0.5">
-                    Armed for 09:15 AM
+                    {{ 'Halted for Square-Off Session' if plan.liquidation_halted else 'Armed for 09:15 AM' }}
                 </div>
             </div>
 
@@ -286,7 +290,13 @@
                     <i data-lucide="trending-up" class="w-3.5 h-3.5 text-blue-400"></i>
                 </div>
                 <div class="text-lg font-bold font-mono text-blue-400 mt-1.5">
-                    +{{ "{:.2f}".format(plan.confirmed_orders[0].predicted_r) if plan.confirmed_orders else '1.77' }} R
+                    {% if plan.confirmed_orders %}
+                        +{{ "{:.2f}".format(plan.confirmed_orders[0].predicted_r) }} R
+                    {% elif plan.all_orders %}
+                        +{{ "{:.2f}".format(plan.all_orders[0].predicted_r) }} R
+                    {% else %}
+                        +0.00 R
+                    {% endif %}
                 </div>
                 <div class="text-[10px] text-neutral-500 mt-0.5">
                     1 : 2.00 R:R Geometry
@@ -512,7 +522,11 @@
                         {% else %}
                             <tr>
                                 <td colspan="11" class="py-8 text-center text-neutral-500">
-                                    No orders confirmed under current capital threshold. Increase capital limit to unlock trades.
+                                    {% if plan.liquidation_halted %}
+                                        <span class="text-rose-300 font-medium">Not placed because today is a square-off day — all new buy orders are halted for the session.</span>
+                                    {% else %}
+                                        No orders confirmed under current capital threshold. Increase capital limit to unlock trades.
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endif %}
@@ -521,13 +535,17 @@
             </div>
         </div>
 
-        <!-- Section 2: Waitlist & Budget-Constrained Candidate Setups -->
+        <!-- Section 2: Waitlist & Budget-Constrained / Halted Candidate Setups -->
         <div class="space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2.5">
-                    <div class="h-2 w-2 rounded-full bg-amber-400"></div>
+                    <div class="h-2 w-2 rounded-full {{ 'bg-rose-400' if plan.liquidation_halted else 'bg-amber-400' }}"></div>
                     <h2 class="text-base font-bold text-white tracking-tight">
-                        Waitlist &amp; Budget-Constrained Setups (Next in Rank)
+                        {% if plan.liquidation_halted %}
+                            Halted Candidate Setups (Square-Off Day Today)
+                        {% else %}
+                            Waitlist &amp; Budget-Constrained Setups (Next in Rank)
+                        {% endif %}
                     </h2>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-white/[0.05] text-neutral-400 border border-white/10">
                         {{ plan.skipped_orders_count }} Setups
@@ -539,8 +557,12 @@
             </div>
 
             <p class="text-xs text-neutral-400 max-w-3xl">
-                These candidate trades scored high and were uploaded by the offline scanner, but their required capital exceeds the current remaining buffer. 
-                They are ordered by rank; if you increase your capital threshold, they will automatically be promoted to Confirmed.
+                {% if plan.liquidation_halted %}
+                    {{ plan.liquidation_halt_reason or 'Today is a square-off session. All candidate buy setups below are held back and will not be placed today.' }}
+                {% else %}
+                    These candidate trades scored high and were uploaded by the offline scanner, but their required capital exceeds the current remaining buffer. 
+                    They are ordered by rank; if you increase your capital threshold, they will automatically be promoted to Confirmed.
+                {% endif %}
             </p>
 
             <!-- Skipped / Waitlist Table -->
@@ -561,7 +583,7 @@
                     </thead>
                     <tbody id="waitlistTableBody" class="divide-y divide-white/[0.04]">
                         {% if plan.skipped_orders and plan.skipped_orders|length > 0 %}
-                            {% for ord in plan.skipped_orders[:15] %}
+                            {% for ord in plan.skipped_orders %}
                             <tr class="hover:bg-white/[0.02] apple-spring opacity-75 hover:opacity-100">
                                 <!-- Rank -->
                                 <td class="py-3 px-4">
@@ -602,9 +624,23 @@
                                 </td>
                                 <!-- Reason -->
                                 <td class="py-3 px-4">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-amber-400/90 bg-amber-500/10 border border-amber-500/20">
+                                    {% if ord.allocation_status == 'SKIPPED_LIQUIDATION_HALTED' or plan.liquidation_halted %}
+                                    <span title="{{ ord.reason }}" class="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-rose-300 bg-rose-500/15 border border-rose-500/30 whitespace-nowrap">
+                                        Not placed — Square-off day today
+                                    </span>
+                                    {% elif ord.allocation_status == 'SKIPPED_DAILY_LIMIT' %}
+                                    <span title="{{ ord.reason }}" class="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-blue-300 bg-blue-500/10 border border-blue-500/20 whitespace-nowrap">
+                                        Daily Trade Limit Reached
+                                    </span>
+                                    {% elif ord.allocation_status == 'SKIPPED_DISMISSED' %}
+                                    <span title="{{ ord.reason }}" class="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-neutral-300 bg-white/[0.06] border border-white/10 whitespace-nowrap">
+                                        Dismissed by User
+                                    </span>
+                                    {% else %}
+                                    <span title="{{ ord.reason }}" class="px-2 py-0.5 rounded text-[10px] font-mono font-medium text-amber-400/90 bg-amber-500/10 border border-amber-500/20 whitespace-nowrap">
                                         Budget Exceeded (Need +₹{{ "{:,.2f}".format(ord.shortfall) }})
                                     </span>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}

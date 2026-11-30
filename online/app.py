@@ -236,10 +236,6 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                     except Exception:
                         pass
 
-    if total_pairs > 0:
-        strategies_count += 1
-        active_strategies_count += 1
-
     stocks_count = 0
     try:
         from offline import json_manager
@@ -1160,11 +1156,11 @@ async def strategies_online_page(request: Request):
     live_stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(live_stats)
     breakdown = dict(live_stats.get("strategies_breakdown") or {})
-    breakdown["Cointegrated Stat-Arb Pairs Strategy v4"] = total_pairs
     stats_data = {
         **live_stats,
         "strategies_breakdown": breakdown,
     }
+    default_strategy_view = "pairs" if str(request.url.path).startswith(("/pairs", "/strategy/pairs")) else "ma50"
 
     # Load Phase 3 Model Metrics & Phase 2 Analytics if available
     pair_model_metrics = {}
@@ -1198,6 +1194,7 @@ async def strategies_online_page(request: Request):
             "sectors_count": len(sectors_represented),
             "pair_model_metrics": pair_model_metrics,
             "pair_analytics_report": pair_analytics_report,
+            "default_strategy_view": default_strategy_view,
             **nav_ctx
         }
     )

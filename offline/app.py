@@ -1302,7 +1302,6 @@ def pairs_strategy_page():
         live_stats = {}
 
     breakdown = dict(live_stats.get("strategies_breakdown") or {})
-    breakdown["Cointegrated Stat-Arb Pairs Strategy v4"] = total_pairs
     nav_orders_count = live_stats.get("nav_orders_count", live_stats.get("armed_orders_count", 0))
     stats_data = {
         **live_stats,
@@ -1313,9 +1312,9 @@ def pairs_strategy_page():
 
     all_strats = StrategyManager.list_strategies(include_disabled=True)
     stocks_count = len(json_manager.get_stocks_list())
-    pair_engine_cnt = 1 if total_pairs > 0 else 0
-    strategies_count = len(all_strats) + pair_engine_cnt
-    active_strategies_count = len([s for s in all_strats if s.get("enabled", True)]) + pair_engine_cnt
+    strategies_count = len(all_strats)
+    active_strategies_count = len([s for s in all_strats if s.get("enabled", True)])
+    default_strategy_view = "pairs" if request.path.startswith(("/pairs", "/strategy/pairs")) else "ma50"
 
     # Load Phase 3 Model Metrics & Phase 2 Analytics if available
     pair_model_metrics = {}
@@ -1351,7 +1350,8 @@ def pairs_strategy_page():
         sectors_represented=sectors_represented,
         sectors_count=len(sectors_represented),
         pair_model_metrics=pair_model_metrics,
-        pair_analytics_report=pair_analytics_report
+        pair_analytics_report=pair_analytics_report,
+        default_strategy_view=default_strategy_view
     )
 
 

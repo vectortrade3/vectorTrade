@@ -1750,7 +1750,11 @@
             if (elCommittedRisk) elCommittedRisk.textContent = `₹${Number(plan.total_risk_committed || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
             if (elRemCash) elRemCash.textContent = `₹${Number(plan.remaining_unallocated_cash || 0).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
             const skipCount = plan.skipped_orders_count || 0;
-            if (elSkipCount) elSkipCount.textContent = `${skipCount} Skipped (Budget)`;
+            if (elSkipCount) {
+                elSkipCount.textContent = plan.liquidation_halted
+                    ? `${skipCount} Halted (Square-Off Day)`
+                    : `${skipCount} Skipped (Budget)`;
+            }
             if (elUpdated && plan.updated_at) elUpdated.textContent = `Last optimized: ${plan.updated_at}`;
 
             // Combine confirmed and skipped in order of priority rank
@@ -1771,9 +1775,12 @@
             let html = '';
             allPlanOrders.forEach(ord => {
                 const isConfirmed = ord.can_take || ord.allocation_status === 'CONFIRMED';
+                const isSquareOffHalted = ord.allocation_status === 'SKIPPED_LIQUIDATION_HALTED' || Boolean(plan.liquidation_halted);
                 const statusBadge = isConfirmed
                     ? `<span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center space-x-1 shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span><span>CONFIRMED • 09:15 AM</span></span>`
-                    : `<span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center justify-center space-x-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>SKIPPED (BUDGET)</span></span>`;
+                    : isSquareOffHalted
+                        ? `<span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 flex items-center justify-center space-x-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>NOT PLACED (SQUARE-OFF DAY)</span></span>`
+                        : `<span class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center justify-center space-x-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>SKIPPED (BUDGET)</span></span>`;
 
                 const slDiff = ord.sl_rupee_per_share || Math.abs((ord.entry_price || 0) - (ord.sl_price || 0));
 

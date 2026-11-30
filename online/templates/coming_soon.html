@@ -130,7 +130,7 @@
             <div class="vt-card p-4 space-y-1">
                 <span class="text-xs font-medium text-[#94A3B8] block">Active Strategy Engines</span>
                 <div class="text-xl font-semibold font-mono text-[#F1F5F9]">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Configured</div>
-                <span class="text-xs text-[#64748B]">50 MA, Global Regime, Pair Stat-Arb</span>
+                <span class="text-xs text-[#64748B]">50 MA Setup &amp; Global Regime</span>
             </div>
         </section>
 
@@ -177,13 +177,13 @@
 
             <a href="/strategies" class="vt-card p-5 flex flex-col justify-between space-y-4">
                 <div class="space-y-2">
-                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Strategies &amp; Pairs</h2>
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Active Strategies</h2>
                     <p class="text-xs text-[#94A3B8] leading-relaxed">
-                        Inspect 50 MA Setup rules, Global Regime classification, and {{ total_pairs or 0 }} intra-sector pair Z-score diagnostics.
+                        Inspect 50 MA Setup pullback rules and Global Regime macro classification.
                     </p>
                 </div>
                 <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
-                    <span class="text-[#94A3B8]">3 Strategies</span>
+                    <span class="text-[#94A3B8]">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Strategies</span>
                     <span class="text-[#2563EB] font-sans font-semibold">View Diagnostics &rarr;</span>
                 </div>
             </a>

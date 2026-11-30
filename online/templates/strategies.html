@@ -174,16 +174,17 @@
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-white">Algorithmic Strategies</h1>
-                    <p class="text-xs text-neutral-400 mt-0.5">Select a strategy below to switch views, manage rules, or inspect trading pairs.</p>
+                    <p class="text-xs text-neutral-400 mt-0.5">Active strategies configured for scanning and order execution: 50 MA Setup &amp; Global Regime.</p>
                 </div>
-                <span class="text-xs font-mono text-neutral-500">VectorTrade Engine v2.0</span>
+                <span class="text-xs font-mono text-neutral-500">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 2) }} Configured Engines</span>
             </div>
 
-            <!-- 3 Main Strategy Switcher Buttons -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
+            {% set _default_view = default_strategy_view if default_strategy_view is defined else 'ma50' %}
+            <!-- Active Strategy Switcher Buttons (2 Enabled Engines) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
                 <!-- Button 1: 50 MA Setup Strategy -->
                 <button type="button" id="strat-btn-ma50" onclick="switchStrategyView('ma50')" 
-                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-white/[0.02] hover:bg-white/[0.05] border-white/5">
+                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'ma50' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
                     <div class="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 shrink-0">
                         <i data-lucide="candlestick-chart" class="w-5 h-5"></i>
                     </div>
@@ -203,7 +204,7 @@
 
                 <!-- Button 2: Global Regime Strategy -->
                 <button type="button" id="strat-btn-global" onclick="switchStrategyView('global')" 
-                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-white/[0.02] hover:bg-white/[0.05] border-white/5">
+                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'global' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
                     <div class="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold border border-emerald-500/20 shrink-0">
                         <i data-lucide="globe" class="w-5 h-5"></i>
                     </div>
@@ -220,33 +221,13 @@
                         </div>
                     </div>
                 </button>
-
-                <!-- Button 3: Pair Trading Strategy (Highlighted) -->
-                <button type="button" id="strat-btn-pairs" onclick="switchStrategyView('pairs')" 
-                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 bg-blue-500/15 border-blue-500/40 shadow-lg ">
-                    <div class="h-10 w-10 rounded-xl bg-blue-500/15 text-blue-300 flex items-center justify-center font-bold border border-blue-500/30 shrink-0">
-                        <i data-lucide="git-compare" class="w-5 h-5"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-white tracking-tight">Pair Trading</span>
-                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold">{{ total_pairs or 0 }} Pairs</span>
-                        </div>
-                        <p class="text-xs text-neutral-300 mt-1 line-clamp-1">Intra-sector statistical co-movement</p>
-                        <div class="mt-2 text-[11px] font-mono text-neutral-400 flex items-center space-x-2">
-                            <span>Pairs: <strong class="text-blue-300">{{ total_pairs }}</strong></span>
-                            <span>&bull;</span>
-                            <span>Corr &ge; 0.85</span>
-                        </div>
-                    </div>
-                </button>
             </div>
         </div>
 
         <!-- =============================================================== -->
-        <!-- VIEW 1: PAIR TRADING STRATEGY (WITH SECONDARY NAV BAR)         -->
+        <!-- VIEW 1: PAIR TRADING STRATEGY (ONLY ON /pairs ROUTE)            -->
         <!-- =============================================================== -->
-        <section id="view-pairs" class="space-y-6">
+        <section id="view-pairs" class="{{ 'space-y-6' if _default_view == 'pairs' else 'hidden space-y-6' }}">
 
             <!-- Secondary Navigation Bar for Pair Trading -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl hairline-border bg-[#121722] ">
@@ -572,7 +553,7 @@
         <!-- =============================================================== -->
         <!-- VIEW 2: 50 MA SETUP STRATEGY                                    -->
         <!-- =============================================================== -->
-        <section id="view-ma50" class="hidden space-y-4">
+        <section id="view-ma50" class="{{ 'space-y-4' if _default_view == 'ma50' else 'hidden space-y-4' }}">
             <div class="p-6 rounded-2xl hairline-border bg-[#121722] p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
@@ -750,13 +731,18 @@
             ['ma50', 'global', 'pairs'].forEach(s => {
                 const btn = document.getElementById(`strat-btn-${s}`);
                 const view = document.getElementById(`view-${s}`);
+                if (!view) return;
                 if (s === strat) {
-                    btn.classList.add('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
-                    btn.classList.remove('bg-white/[0.02]', 'border-white/5');
+                    if (btn) {
+                        btn.classList.add('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
+                        btn.classList.remove('bg-white/[0.02]', 'border-white/5');
+                    }
                     view.classList.remove('hidden');
                 } else {
-                    btn.classList.remove('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
-                    btn.classList.add('bg-white/[0.02]', 'border-white/5');
+                    if (btn) {
+                        btn.classList.remove('bg-blue-500/15', 'border-blue-500/40', 'shadow-lg');
+                        btn.classList.add('bg-white/[0.02]', 'border-white/5');
+                    }
                     view.classList.add('hidden');
                 }
             });

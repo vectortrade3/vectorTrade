@@ -891,6 +891,13 @@ class RiskCalculator:
             o_copy["is_confirmed"] = False
             all_candidate_orders.append(o_copy)
 
+        free_unallocated_buffer = round(max(0.0, allocated_remaining - total_committed_capital), 2)
+        daily_cap_val = (
+            daily_deployment_limit
+            if (daily_budget_pct is not None and daily_budget_pct > 0 and daily_budget_pct < 100)
+            else allocated_remaining
+        )
+
         plan_summary = {
             "effective_capital": effective_cap,
             "allocated_remaining_capital": allocated_remaining,
@@ -898,10 +905,12 @@ class RiskCalculator:
             "risk_per_trade": risk_per_trade,
             "total_committed_capital": total_committed_capital,
             "total_risk_committed": total_risk_committed,
-            "remaining_unallocated_cash": budget_remaining,
+            "remaining_unallocated_cash": free_unallocated_buffer,
+            "daily_budget_remaining": budget_remaining,
+            "daily_deployment_limit": daily_cap_val,
             "confirmed_orders_count": len(confirmed_orders),
             "skipped_orders_count": len(skipped_orders),
-            "total_candidates_evaluated": len(sorted_candidates),
+            "total_candidates_evaluated": len(all_candidate_orders),
             "confirmed_orders": confirmed_orders,
             "skipped_orders": skipped_orders,
             "all_orders": all_candidate_orders,
