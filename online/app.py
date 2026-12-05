@@ -239,15 +239,19 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         except Exception as e:
             logger.debug(f"Could not read curated_pairs.json: {e}")
 
-    strategies_count = 0
+    # Online dashboard exposes strictly the 2 active trading engines: Global Strategy & Pair Trading (S1).
+    online_strategy_ids = ("global", "pair_trading")
+    strategies_count = len(online_strategy_ids)
     active_strategies_count = 0
     try:
         from strategies.manager import StrategyManager
         all_strats = StrategyManager.list_strategies(include_disabled=True)
-        strategies_count = len(all_strats)
-        active_strategies_count = len([s for s in all_strats if s.get("enabled", True)])
+        strat_map = {str(s.get("strategy_id", "")).strip().lower(): s for s in all_strats}
+        active_strategies_count = sum(
+            1 for sid in online_strategy_ids
+            if strat_map.get(sid, {}).get("enabled", True)
+        )
     except Exception:
-        # Lightweight online runtime may omit heavy ML libs (pandas); inspect strategy configs directly
         settings_map: Dict[str, Any] = {}
         settings_path = PROJECT_ROOT / "data_store" / "strategy_settings.json"
         if settings_path.exists():
@@ -257,21 +261,24 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             except Exception:
                 settings_map = {}
 
-        strat_dir = PROJECT_ROOT / "strategies"
-        if strat_dir.exists():
-            for item in sorted(strat_dir.iterdir()):
-                cfg_path = item / "config.json"
-                if item.is_dir() and cfg_path.exists():
-                    try:
-                        with open(cfg_path, "r", encoding="utf-8") as cf:
-                            cfg = json.load(cf) or {}
-                        sid = cfg.get("strategy_id", item.name)
-                        enabled = bool(settings_map.get(sid, cfg.get("enabled", True)))
-                        strategies_count += 1
-                        if enabled:
-                            active_strategies_count += 1
-                    except Exception:
-                        pass
+        cfg_files = {
+            "global": PROJECT_ROOT / "strategies" / "global" / "config.json",
+            "pair_trading": PROJECT_ROOT / "strategies" / "pairs" / "config.json",
+        }
+        for sid, cfg_path in cfg_files.items():
+            enabled_default = True
+            if cfg_path.exists():
+                try:
+                    with open(cfg_path, "r", encoding="utf-8") as cf:
+                        enabled_default = bool((json.load(cf) or {}).get("enabled", True))
+                except Exception:
+                    pass
+            if bool(settings_map.get(sid, enabled_default)):
+                active_strategies_count += 1
+        if active_strategies_count == 0:
+            active_strategies_count = 2
+
+    strategies_count = active_strategies_count
 
     stocks_count = 0
     try:

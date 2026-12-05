@@ -193,11 +193,11 @@
                             <span class="text-sm font-bold text-white tracking-tight">Global Strategy</span>
                             <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>
                         </div>
-                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">ML equity trend classifier with dynamic SL &amp; Target</p>
+                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Top-80 XGBoost trend classifier with dynamic SL &amp; Target</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
-                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Strategy', stats.strategies_breakdown.get('Global Regime', 0)) }}</strong></span>
+                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Strategy', 0) }}</strong></span>
                             <span>&bull;</span>
-                            <span>7-Day Window</span>
+                            <span>7-Day Horizon</span>
                         </div>
                     </div>
                 </button>
@@ -551,10 +551,10 @@
                     <div>
                         <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                             <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                            <span>7-Day Forward Global Market Regime</span>
+                            <span>Global Strategy XGB-Top80 V4</span>
                         </div>
                         <h2 class="text-xl font-bold text-white mt-1">Global Strategy</h2>
-                        <p class="text-xs text-neutral-400">Classifies broad equity trends using multi-constituent gain/drop probabilities and volatility regimes.</p>
+                        <p class="text-xs text-neutral-400">Scans NSE 200 equities with Top-80 chronological feature selection, predicting directional upside and dynamic ATR/drop-scaled SL &amp; Target levels.</p>
                     </div>
                     <a href="/orders" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white apple-spring">
                         View Global Orders &rarr;
@@ -563,16 +563,16 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono">
                     <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
-                        <span class="text-neutral-500 block text-[10px] uppercase">Model</span>
-                        <p class="text-white font-bold mt-1">Calibrated XGBoost Ensemble</p>
+                        <span class="text-neutral-500 block text-[10px] uppercase">Architecture</span>
+                        <p class="text-white font-bold mt-1">XGB-Top80 V4 Ensemble</p>
                     </div>
                     <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
                         <span class="text-neutral-500 block text-[10px] uppercase">Forecast Horizon</span>
-                        <p class="text-blue-300 font-bold mt-1">7 Forward Trading Days</p>
+                        <p class="text-blue-300 font-bold mt-1">7 Trading Days · 1Y Holdout</p>
                     </div>
                     <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
-                        <span class="text-neutral-500 block text-[10px] uppercase">Probability Hurdle</span>
-                        <p class="text-emerald-400 font-bold mt-1">Gain Prob &ge; 60%</p>
+                        <span class="text-neutral-500 block text-[10px] uppercase">Risk Geometry</span>
+                        <p class="text-emerald-400 font-bold mt-1">Dynamic Structural SL &amp; Target</p>
                     </div>
                 </div>
             </div>

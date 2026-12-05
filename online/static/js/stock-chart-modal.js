@@ -1,8 +1,8 @@
 /**
  * VectorTrade — Self-Hosted TradingView-Style Stock Candlestick Chart Modal
  * Uses locally vendored LightweightCharts (/static/js/lightweight-charts.standalone.production.js).
- * Zero external requests to tradingview.com. Displays Daily OHLCV, Price, 50 MA,
- * BB Lower 20 (plus BB Middle/Upper 20), Volume, Crosshair OHLCV Legend, and Order Levels.
+ * Zero external requests to tradingview.com. Displays Daily OHLCV Candlesticks, Volume,
+ * Crosshair OHLCV Legend, and Entry / Stop Loss / Target Order Levels.
  */
 (function () {
     "use strict";
@@ -10,10 +10,6 @@
     let modalEl = null;
     let chart = null;
     let candleSeries = null;
-    let ma50Series = null;
-    let bbLowerSeries = null;
-    let bbMiddleSeries = null;
-    let bbUpperSeries = null;
     let volumeSeries = null;
     let resizeObserver = null;
 
@@ -24,9 +20,6 @@
     let priceLines = [];
 
     const visibleState = {
-        ma50: true,
-        bbLower: true,
-        bbBand: true,
         volume: true,
     };
 
@@ -99,45 +92,33 @@
 
                         <!-- Indicator Toggles -->
                         <div class="flex items-center gap-1.5 text-[11px] vt-mono">
-                            <button type="button" id="vtToggleMa50" class="px-2.5 py-1 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] flex items-center space-x-1.5">
-                                <span class="h-2 w-2 rounded-full bg-[#38BDF8]"></span><span>50 MA</span>
-                            </button>
-                            <button type="button" id="vtToggleBbLower" class="px-2.5 py-1 rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B] flex items-center space-x-1.5">
-                                <span class="h-2 w-2 rounded-full bg-[#F59E0B]"></span><span>BB Lower 20</span>
-                            </button>
-                            <button type="button" id="vtToggleBbBand" class="px-2.5 py-1 rounded-lg border border-indigo-400/35 bg-indigo-500/10 text-indigo-300 hidden sm:flex items-center space-x-1.5">
-                                <span class="h-2 w-2 rounded-full bg-indigo-400"></span><span>BB Band</span>
-                            </button>
-                            <button type="button" id="vtToggleVol" class="px-2.5 py-1 rounded-lg border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 hidden md:flex items-center space-x-1.5">
-                                <span>Vol</span>
+                            <button type="button" id="vtToggleVol" class="px-2.5 py-1 rounded-lg border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 flex items-center space-x-1.5">
+                                <span class="h-2 w-2 rounded-full bg-emerald-400"></span><span>Volume</span>
                             </button>
                         </div>
 
-                        <button type="button" id="vtChartRefreshBtn" title="Refresh live candle &amp; indicator data" class="px-2.5 py-1 rounded-lg bg-[#19202E] hover:bg-[#222B3D] border border-white/[0.10] text-xs text-[#E2E8F0]">↻</button>
+                        <button type="button" id="vtChartRefreshBtn" title="Refresh live candle data" class="px-2.5 py-1 rounded-lg bg-[#19202E] hover:bg-[#222B3D] border border-white/[0.10] text-xs text-[#E2E8F0]">↻</button>
                         <button type="button" id="vtChartCloseBtn" title="Close (Esc)" class="h-8 w-8 rounded-lg bg-[#19202E] hover:bg-rose-500/20 border border-white/[0.10] text-[#94A3B8] hover:text-rose-300 flex items-center justify-center text-sm font-bold">&times;</button>
                     </div>
                 </div>
 
                 <!-- Main TradingView-Style Chart Canvas Container -->
                 <div class="relative flex-1 bg-[#0B0F17] min-h-[380px] sm:min-h-[450px]">
-                    <!-- Floating OHLCV + Indicator Legend -->
+                    <!-- Floating OHLCV Legend -->
                     <div id="vtChartLegend" class="absolute top-2.5 left-3 right-16 z-20 pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] vt-mono bg-[#0B0F17]/80 px-2.5 py-1 rounded-md border border-white/[0.06] w-fit max-w-[calc(100%-5rem)]">
                         <span id="vtLegDate" class="text-[#94A3B8]">--</span>
                         <span>O <strong id="vtLegO" class="text-[#E2E8F0]">--</strong></span>
                         <span>H <strong id="vtLegH" class="text-[#E2E8F0]">--</strong></span>
                         <span>L <strong id="vtLegL" class="text-[#E2E8F0]">--</strong></span>
                         <span>C <strong id="vtLegC" class="text-[#E2E8F0]">--</strong></span>
-                        <span class="text-[#38BDF8]">50MA <strong id="vtLegMa50">--</strong></span>
-                        <span class="text-[#F59E0B]">BB Lower 20 <strong id="vtLegBbLow">--</strong></span>
-                        <span class="text-indigo-300 hidden sm:inline">BB Mid <strong id="vtLegBbMid">--</strong></span>
-                        <span class="text-[#94A3B8] hidden md:inline">Vol <strong id="vtLegVol">--</strong></span>
+                        <span class="text-[#94A3B8] hidden sm:inline">Vol <strong id="vtLegVol">--</strong></span>
                     </div>
 
                     <!-- Loading Overlay -->
                     <div id="vtChartLoading" class="absolute inset-0 z-30 flex items-center justify-center bg-[#0B0F17]/90">
                         <div class="flex flex-col items-center space-y-2 text-xs vt-mono text-[#94A3B8]">
                             <div class="h-6 w-6 rounded-full border-2 border-[#38BDF8] border-t-transparent animate-spin"></div>
-                            <span>Loading daily candles, 50 MA &amp; BB Lower 20...</span>
+                            <span>Loading daily OHLCV candlesticks...</span>
                         </div>
                     </div>
 
@@ -153,11 +134,9 @@
                     <div id="vtChartCanvas" class="w-full h-[380px] sm:h-[450px]"></div>
                 </div>
 
-                <!-- Bottom Technical & Order Context Strip -->
+                <!-- Bottom Order Context Strip -->
                 <div class="px-4 sm:px-5 py-2.5 bg-[#111622] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-[11px] vt-mono">
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#94A3B8]">
-                        <span>Price vs 50MA: <strong id="vtStatMaDist" class="text-[#F1F5F9]">--</strong></span>
-                        <span>Low - BB Lower(20): <strong id="vtStatBbDist" class="text-[#F59E0B]">--</strong></span>
                         <span id="vtOrderLevelsText" class="hidden text-emerald-300"></span>
                     </div>
                     <div class="flex items-center space-x-2 text-[#64748B]">
@@ -187,22 +166,6 @@
             });
         });
 
-        wrap.querySelector("#vtToggleMa50").addEventListener("click", () => {
-            visibleState.ma50 = !visibleState.ma50;
-            if (ma50Series) ma50Series.applyOptions({ visible: visibleState.ma50 });
-            wrap.querySelector("#vtToggleMa50").style.opacity = visibleState.ma50 ? "1" : "0.45";
-        });
-        wrap.querySelector("#vtToggleBbLower").addEventListener("click", () => {
-            visibleState.bbLower = !visibleState.bbLower;
-            if (bbLowerSeries) bbLowerSeries.applyOptions({ visible: visibleState.bbLower });
-            wrap.querySelector("#vtToggleBbLower").style.opacity = visibleState.bbLower ? "1" : "0.45";
-        });
-        wrap.querySelector("#vtToggleBbBand").addEventListener("click", () => {
-            visibleState.bbBand = !visibleState.bbBand;
-            if (bbMiddleSeries) bbMiddleSeries.applyOptions({ visible: visibleState.bbBand });
-            if (bbUpperSeries) bbUpperSeries.applyOptions({ visible: visibleState.bbBand });
-            wrap.querySelector("#vtToggleBbBand").style.opacity = visibleState.bbBand ? "1" : "0.45";
-        });
         wrap.querySelector("#vtToggleVol").addEventListener("click", () => {
             visibleState.volume = !visibleState.volume;
             if (volumeSeries) volumeSeries.applyOptions({ visible: visibleState.volume });
@@ -228,9 +191,6 @@
         const closeEl = modalEl.querySelector("#vtLegC");
         closeEl.textContent = fmtInr(bar.close);
         closeEl.className = isUp ? "text-[#10B981]" : "text-[#F43F5E]";
-        modalEl.querySelector("#vtLegMa50").textContent = fmtInr(bar.ma50);
-        modalEl.querySelector("#vtLegBbLow").textContent = fmtInr(bar.bb_lower_20);
-        modalEl.querySelector("#vtLegBbMid").textContent = fmtInr(bar.bb_middle_20);
         modalEl.querySelector("#vtLegVol").textContent = fmtVol(bar.volume);
     }
 
@@ -287,37 +247,6 @@
         });
         volumeSeries.priceScale().applyOptions({
             scaleMargins: { top: 0.84, bottom: 0 },
-        });
-
-        bbUpperSeries = chart.addLineSeries({
-            color: "rgba(129, 140, 248, 0.45)",
-            lineWidth: 1,
-            lineStyle: 2,
-            priceLineVisible: false,
-            lastValueVisible: false,
-            visible: visibleState.bbBand,
-        });
-        bbMiddleSeries = chart.addLineSeries({
-            color: "rgba(148, 163, 184, 0.55)",
-            lineWidth: 1,
-            lineStyle: 2,
-            priceLineVisible: false,
-            lastValueVisible: false,
-            visible: visibleState.bbBand,
-        });
-        bbLowerSeries = chart.addLineSeries({
-            color: "#F59E0B",
-            lineWidth: 2,
-            title: "BB Low 20",
-            priceLineVisible: false,
-            visible: visibleState.bbLower,
-        });
-        ma50Series = chart.addLineSeries({
-            color: "#38BDF8",
-            lineWidth: 2,
-            title: "50 MA",
-            priceLineVisible: false,
-            visible: visibleState.ma50,
         });
         candleSeries = chart.addCandlestickSeries({
             upColor: "#10B981",
@@ -397,10 +326,6 @@
                 value: c.volume || 0,
                 color: c.close >= c.open ? "rgba(16, 185, 129, 0.28)" : "rgba(244, 63, 94, 0.28)",
             })));
-            ma50Series.setData(candles.filter((c) => c.ma50 !== null).map((c) => ({ time: c.time, value: c.ma50 })));
-            bbLowerSeries.setData(candles.filter((c) => c.bb_lower_20 !== null).map((c) => ({ time: c.time, value: c.bb_lower_20 })));
-            bbMiddleSeries.setData(candles.filter((c) => c.bb_middle_20 !== null).map((c) => ({ time: c.time, value: c.bb_middle_20 })));
-            bbUpperSeries.setData(candles.filter((c) => c.bb_upper_20 !== null).map((c) => ({ time: c.time, value: c.bb_upper_20 })));
 
             // Merge clicked row Entry/SL/Target with backend order_context
             const ctx = data.order_context || {};
@@ -426,24 +351,6 @@
 
             chart.timeScale().fitContent();
             updateLegend(latest);
-
-            // Bottom stats
-            const maDistEl = modalEl.querySelector("#vtStatMaDist");
-            if (latest.ma50) {
-                const pct = ((Number(data.live_ltp || latest.close) - Number(latest.ma50)) / Number(latest.ma50)) * 100;
-                maDistEl.textContent = `${fmtInr(latest.ma50)} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`;
-                maDistEl.className = pct >= 0 ? "text-emerald-400" : "text-rose-400";
-            } else {
-                maDistEl.textContent = "--";
-            }
-
-            const bbDistEl = modalEl.querySelector("#vtStatBbDist");
-            if (latest.bb_lower_20) {
-                const dist = Number(latest.low) - Number(latest.bb_lower_20);
-                bbDistEl.textContent = `${fmtInr(latest.bb_lower_20)} (Diff: ${dist >= 0 ? "+" : ""}${dist.toFixed(2)})`;
-            } else {
-                bbDistEl.textContent = "--";
-            }
 
             const ordLevelsEl = modalEl.querySelector("#vtOrderLevelsText");
             if (entryPx > 0 || slPx > 0 || targetPx > 0) {
@@ -528,7 +435,7 @@
         if (!tr) return;
         // Only auto-trigger on stock/order tables (skip non-stock summary tables)
         if (
-            tr.closest("#confirmedTableBody, #waitlistTableBody, #allOrdersTableBody, #tradebookTableBody, #allocationTableBody, #ordersTableBody, #analysisTableBody, #table50MABody, #tradeLedgerTableBody50ma, #tradeLedgerTableBodyGlobal") ||
+            tr.closest("#confirmedTableBody, #waitlistTableBody, #allOrdersTableBody, #tradebookTableBody, #allocationTableBody, #ordersTableBody, #analysisTableBody, #tradeLedgerTableBodyGlobal") ||
             tr.closest("[data-stock-table='true']") ||
             tr.hasAttribute("data-symbol")
         ) {

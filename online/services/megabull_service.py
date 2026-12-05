@@ -1705,7 +1705,7 @@ class MegaBullService:
         MongoDB `system_state._id == 'maintenance_trading_halt'`).
         Isolated mock-DB unit tests remain unaffected unless explicitly flagged.
         """
-        default_reason = "Trading & order execution are paused until offline 50MA + Global strategy rules are fixed."
+        default_reason = "Trading & order execution are currently paused for strategy maintenance."
         try:
             from online.db import db_manager
             if not getattr(db_manager, "_mock_mode", False):
