@@ -77,9 +77,9 @@ class RiskCalculator:
             if col is not None:
                 doc = col.find_one({"_id": SETTINGS_DOC_ID})
                 if doc:
-                    raw_limit = doc.get("custom_capital_limit")
-                    if raw_limit is not None and float(raw_limit) > 0:
-                        custom_capital_limit = round(float(raw_limit), 2)
+                    if "custom_capital_limit" in doc:
+                        raw_limit = doc.get("custom_capital_limit")
+                        custom_capital_limit = round(float(raw_limit), 2) if (raw_limit is not None and float(raw_limit) > 0) else None
                     risk_pct_per_trade = float(doc.get("risk_pct_per_trade", DEFAULT_RISK_PCT))
                     updated_at = str(doc.get("updated_at", updated_at))
         except Exception as e:
@@ -443,11 +443,12 @@ class RiskCalculator:
             "amt_1_3": amt_1_3
         }
 
-    def get_candidate_setups(self) -> List[Dict[str, Any]]:
+    def get_candidate_setups(self, include_held_symbols: bool = False) -> List[Dict[str, Any]]:
         """
         Retrieves candidate setups from MongoDB signals_watchlist,
         with fallback to local daily_analysis.json.
-        Filters by enabled strategies and removes active holdings.
+        Filters by enabled strategies and removes active holdings unless `include_held_symbols=True`
+        (used when Square Off /w Trade clears existing holdings at market open).
         """
         candidates: List[Dict[str, Any]] = []
 
@@ -498,14 +499,15 @@ class RiskCalculator:
         except Exception as e:
             logger.debug(f"Could not filter candidates by enabled strategies: {e}")
 
-        # 4. Filter out active holdings (already owned stocks on MegaBull)
-        try:
-            from online.services.megabull_service import megabull_service
-            holdings = megabull_service.get_holdings(enrich_ltp=False)
-            held_symbols = {str(h.get("symbol", "")).strip().upper() for h in holdings if int(h.get("qty", 0)) != 0}
-            candidates = [c for c in candidates if str(c.get("symbol", "")).strip().upper() not in held_symbols]
-        except Exception as e:
-            logger.debug(f"Could not filter active holdings from candidates: {e}")
+        # 4. Filter out active holdings (unless Square Off /w Trade will exit all holdings at open)
+        if not include_held_symbols:
+            try:
+                from online.services.megabull_service import megabull_service
+                holdings = megabull_service.get_holdings(enrich_ltp=False)
+                held_symbols = {str(h.get("symbol", "")).strip().upper() for h in holdings if int(h.get("qty", 0)) != 0}
+                candidates = [c for c in candidates if str(c.get("symbol", "")).strip().upper() not in held_symbols]
+            except Exception as e:
+                logger.debug(f"Could not filter active holdings from candidates: {e}")
 
         return candidates
 
@@ -519,22 +521,55 @@ class RiskCalculator:
         auto_stage_confirmed: bool = True
     ) -> Dict[str, Any]:
         """
-        Evaluates all candidate setups from enabled strategies, ranks them with the best orders
-        on top (ARMED status, highest predicted_r, highest profit_pct), and iterates down the list,
-        allocating capital according to institutional risk budgeting rules:
-        1. 1% Risk per Trade: Absolute loss at SL is guaranteed <= 1% of portfolio.
-        2. 15% Max Position Cap: No single stock can take more than 15% of portfolio capital.
-        3. 50% Daily Deployment Cap: Never deploy 100% of money in one day; preserves dry powder for future days.
-        4. Max 3 New Trades / Day: Confirms the top 3 highest AI expectancy setups.
-        Confirmed orders are automatically staged off-market (AMO) in MongoDB for 09:15 AM execution.
+        Evaluates all candidate setups from active strategies (Global Strategy & Pair Trading),
+        ranks them cleanly by confluence & payoff expectancy (without artificial filter gates or
+        max-3 trade limits), sizes positions with 10% cap + 1% risk, enforces atomic 2-leg Pair
+        budget checks (either both legs fit in budget or neither is placed), and supports
+        `SQUARE_OFF_WITH_TRADE` post-liquidation trade confirmation tagged `After Square Off`
+        while keeping displayed budget/buffer figures strictly equal to current real numbers.
         """
-        candidates = self.get_candidate_setups()
+        # Detect liquidation / Square Off /w Trade state first
+        liquidation_halted = False
+        liquidation_halt_reason = ""
+        liquidation_mode = "LIQUIDATE_ONLY"
+        is_sq_with_trade = False
+        try:
+            from online.services.megabull_service import megabull_service
+            liq_state = megabull_service.get_liquidation_status()
+            liquidation_mode = str(liq_state.get("mode", "LIQUIDATE_ONLY")).upper()
+            is_sq_with_trade = bool(
+                liq_state.get("armed")
+                and liquidation_mode == "SQUARE_OFF_WITH_TRADE"
+            )
+            paused, pause_reason = megabull_service.is_trading_paused_for_maintenance()
+            if paused:
+                liquidation_halted = True
+                liquidation_halt_reason = pause_reason
+            else:
+                liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+        except Exception:
+            pass
 
-        # Rank candidates using the configurable interactive filter workflow pipeline:
-        from online.services.filter_pipeline_service import filter_pipeline_service
-        sorted_candidates = filter_pipeline_service.apply_pipeline(candidates)
+        candidates = self.get_candidate_setups(include_held_symbols=is_sq_with_trade)
 
-        # Settings resolution
+        def _cand_sort_key(c: Dict[str, Any]):
+            strat_str = str(c.get("strategy", c.get("strategy_id", "")))
+            is_conf = bool(c.get("is_multi_strategy", False) or (" + " in strat_str))
+            st_upper = str(c.get("status", "ARMED")).strip().upper()
+            is_armed = 1 if st_upper == "ARMED" else 0
+            pred_r = float(c.get("predicted_r", 0.0) or 0.0)
+            prof_pct = float(c.get("profit_pct", 0.0) or 0.0)
+            ml_conf = float(c.get("ml_confidence", 0.0) or 0.0)
+            sym_str = str(c.get("symbol", "")).strip().upper()
+            pair_str = str(c.get("pair_id") or "").strip().upper()
+            leg_n = int(c.get("leg_num") or 0)
+            if is_conf:
+                return (0, 0, sym_str, pair_str, leg_n, -pred_r)
+            return (1, -is_armed, "", pair_str, -pred_r if not pair_str else leg_n, -prof_pct, -ml_conf, sym_str)
+
+        sorted_candidates = sorted(candidates, key=_cand_sort_key)
+
+        # Settings resolution (strictly real current numbers)
         settings = self.get_trading_settings()
         broker_total = float(settings.get("broker_total_capital", DEFAULT_BASE_CAPITAL))
         if custom_capital_limit is not None and float(custom_capital_limit) > 0:
@@ -548,53 +583,48 @@ class RiskCalculator:
         broker_used = float(settings.get("broker_used_capital", 0.0))
         broker_avail = float(settings.get("broker_available_balance", effective_cap))
 
-        # Remaining capital available to allocate
-        allocated_remaining = round(max(0.0, min(effective_cap - broker_used, broker_avail)), 2)
+        # REAL current remaining capital available right now
+        real_allocated_remaining = round(max(0.0, min(effective_cap - broker_used, broker_avail)), 2)
+
+        # When Square Off /w Trade is armed, post-square-off proceeds unlock up to effective_cap internally
+        post_square_off_budget = (
+            round(min(effective_cap, broker_avail + broker_used), 2)
+            if is_sq_with_trade
+            else real_allocated_remaining
+        )
 
         risk_pct_clean = max(0.1, min(10.0, float(risk_pct or settings.get("risk_pct_per_trade", 1.0))))
         risk_per_trade = round(effective_cap * (risk_pct_clean / 100.0), 2)
 
-        # Institutional Portfolio Sizing Constraints
-        # 1. Position size ceiling (10% max per stock when effective_cap >= 50k)
+        # Position size ceiling (10% max per stock when effective_cap >= 50k)
         pos_cap_pct = max_position_pct
         if pos_cap_pct is None:
             pos_cap_pct = settings.get("max_position_pct", 10.0 if effective_cap >= 50000.0 else None)
 
-        # 2. Daily capital deployment ceiling (50% max new capital today to keep dry powder)
+        # Deploy up to full budget unless caller/settings explicitly pass a smaller cap
         daily_budget_pct = max_daily_budget_pct
         if daily_budget_pct is None:
-            daily_budget_pct = settings.get("max_daily_budget_pct", 50.0 if effective_cap >= 50000.0 else None)
+            daily_budget_pct = settings.get("max_daily_budget_pct", 100.0)
 
-        # 3. Maximum concurrent new trades per session (top 3 trades)
+        # No artificial 3-trade ceiling — place all orders that fit within active budget
         trades_limit = max_daily_trades
         if trades_limit is None:
-            trades_limit = int(settings.get("max_daily_trades", 3 if effective_cap >= 50000.0 else 50))
+            trades_limit = int(settings.get("max_daily_trades", 9999))
 
-        if daily_budget_pct is not None and daily_budget_pct > 0 and daily_budget_pct < 100:
+        if daily_budget_pct is not None and 0 < float(daily_budget_pct) < 100:
             daily_deployment_limit = round(effective_cap * (float(daily_budget_pct) / 100.0), 2)
-            budget_remaining = round(min(allocated_remaining, daily_deployment_limit), 2)
+            budget_remaining = round(min(post_square_off_budget, daily_deployment_limit), 2)
         else:
-            budget_remaining = allocated_remaining
+            daily_deployment_limit = effective_cap
+            budget_remaining = post_square_off_budget
 
+        real_cash_left = real_allocated_remaining
+        real_committed_capital = 0.0
         total_committed_capital = 0.0
         total_risk_committed = 0.0
         confirmed_orders: List[Dict[str, Any]] = []
         skipped_orders: List[Dict[str, Any]] = []
         seen_symbols: set = set()
-
-        # Check if emergency liquidation or maintenance trading pause is active (blocks all new orders)
-        liquidation_halted = False
-        liquidation_halt_reason = ""
-        try:
-            from online.services.megabull_service import megabull_service
-            paused, pause_reason = megabull_service.is_trading_paused_for_maintenance()
-            if paused:
-                liquidation_halted = True
-                liquidation_halt_reason = pause_reason
-            else:
-                liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
-        except Exception:
-            pass
 
         # Query user-dismissed confirmed symbols if any
         dismissed_symbols: set = set()
@@ -606,198 +636,250 @@ class RiskCalculator:
         except Exception:
             pass
 
-        for idx, cand in enumerate(sorted_candidates, start=1):
+        # Group candidates into atomic execution units: single stock vs 2-leg Pair Trade
+        execution_units: List[Dict[str, Any]] = []
+        pair_buckets: Dict[str, Dict[str, Any]] = {}
+        for cand in sorted_candidates:
             sym = str(cand.get("symbol", "")).strip().upper()
-            if not sym or sym in seen_symbols:
+            if not sym:
                 continue
-            seen_symbols.add(sym)
+            pid = str(cand.get("pair_id") or "").strip().upper()
+            if pid:
+                if pid not in pair_buckets:
+                    unit_obj = {"is_pair": True, "pair_id": pid, "legs": []}
+                    pair_buckets[pid] = unit_obj
+                    execution_units.append(unit_obj)
+                # Avoid duplicate symbol inside the exact same pair bucket
+                if not any(str(x.get("symbol", "")).upper() == sym for x in pair_buckets[pid]["legs"]):
+                    pair_buckets[pid]["legs"].append(cand)
+            else:
+                if sym in seen_symbols:
+                    continue
+                seen_symbols.add(sym)
+                execution_units.append({"is_pair": False, "pair_id": None, "legs": [cand]})
 
+        priority_counter = 0
+        confirmed_symbols_set: set = set()
+
+        def _build_leg_metrics(cand: Dict[str, Any], rank_idx: int) -> Dict[str, Any]:
+            sym = str(cand.get("symbol", "")).strip().upper()
             entry_px = float(cand.get("entry_price") or cand.get("buy_trigger") or 0.0)
             sl_px = float(cand.get("sl_price") or 0.0)
             act = str(cand.get("action") or "BUY").upper()
-
             calc = self.calculate_quantity_and_targets(
                 entry_price=entry_px,
                 sl_price=sl_px,
                 action=act,
                 custom_portfolio=effective_cap,
                 risk_pct=risk_pct_clean,
-                max_position_pct=pos_cap_pct
+                max_position_pct=pos_cap_pct,
             )
+            return {
+                "cand": cand,
+                "rank": rank_idx,
+                "symbol": sym,
+                "entry_px": entry_px,
+                "sl_px": sl_px,
+                "act": act,
+                "calc": calc,
+                "qty": calc["quantity"],
+                "investment": calc["investment_amount"],
+                "actual_risk": calc["actual_risk"],
+            }
 
-            qty = calc["quantity"]
-            investment = calc["investment_amount"]
-            actual_risk = calc["actual_risk"]
+        def _make_skipped(m: Dict[str, Any], status_code: str, ui_status: str, reason: str, shortfall: float = 0.0, is_dismissed: bool = False) -> Dict[str, Any]:
+            cand = m["cand"]
+            calc = m["calc"]
+            return {
+                "priority_rank": m["rank"],
+                "symbol": m["symbol"],
+                "name": cand.get("name", m["symbol"]),
+                "strategy": cand.get("strategy", cand.get("strategy_id", "Global Strategy")),
+                "action": m["act"],
+                "pair_id": cand.get("pair_id"),
+                "leg_num": cand.get("leg_num"),
+                "entry_price": m["entry_px"],
+                "buy_trigger": m["entry_px"],
+                "sl_price": m["sl_px"],
+                "stop_loss": m["sl_px"],
+                "target_1_1": calc["target_1_1"],
+                "target_1_2": calc["target_1_2"],
+                "target_1_3": calc["target_1_3"],
+                "target_price": calc["target_1_2"],
+                "amt_1_2": calc["amt_1_2"],
+                "amt_1_3": calc["amt_1_3"],
+                "sl_rupee_per_share": calc["sl_rupee_per_share"],
+                "quantity": m["qty"],
+                "investment_amount": m["investment"],
+                "actual_risk": m["actual_risk"],
+                "risk_pct_per_trade": risk_pct_clean,
+                "predicted_r": float(cand.get("predicted_r", 0.0)),
+                "profit_pct": float(cand.get("profit_pct", 0.0)),
+                "allocation_status": status_code,
+                "status": ui_status,
+                "is_dismissed": is_dismissed,
+                "is_confirmed": False,
+                "can_take": False,
+                "shortfall": round(max(0.0, shortfall), 2),
+                "reason": reason,
+            }
 
-            # Check if emergency liquidation halt is active (no new orders allowed)
+        for unit in execution_units:
+            is_pair = bool(unit["is_pair"])
+            pid = unit["pair_id"]
+            raw_legs = unit["legs"]
+            if is_pair:
+                raw_legs = sorted(raw_legs, key=lambda x: int(x.get("leg_num") or 1))
+
+            leg_metrics: List[Dict[str, Any]] = []
+            for cand in raw_legs:
+                priority_counter += 1
+                leg_metrics.append(_build_leg_metrics(cand, priority_counter))
+
+            # Guard 1: Liquidation halt
             if liquidation_halted:
-                skipped_orders.append({
-                    "priority_rank": idx,
-                    "symbol": sym,
-                    "name": cand.get("name", sym),
-                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
-                    "action": act,
-                    "entry_price": entry_px,
-                    "buy_trigger": entry_px,
-                    "sl_price": sl_px,
-                    "stop_loss": sl_px,
-                    "target_1_1": calc["target_1_1"],
-                    "target_1_2": calc["target_1_2"],
-                    "target_1_3": calc["target_1_3"],
-                    "target_price": calc["target_1_2"],
-                    "amt_1_2": calc["amt_1_2"],
-                    "amt_1_3": calc["amt_1_3"],
-                    "sl_rupee_per_share": calc["sl_rupee_per_share"],
-                    "quantity": qty,
-                    "investment_amount": investment,
-                    "actual_risk": actual_risk,
-                    "risk_pct_per_trade": risk_pct_clean,
-                    "predicted_r": float(cand.get("predicted_r", 0.0)),
-                    "profit_pct": float(cand.get("profit_pct", 0.0)),
-                    "allocation_status": "SKIPPED_LIQUIDATION_HALTED",
-                    "status": "HALTED",
-                    "is_confirmed": False,
-                    "can_take": False,
-                    "shortfall": 0.0,
-                    "reason": liquidation_halt_reason or "New entries halted due to scheduled/active Square Off session."
-                })
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(
+                        m,
+                        "SKIPPED_LIQUIDATION_HALTED",
+                        "HALTED",
+                        liquidation_halt_reason or "New entries halted due to scheduled/active Square Off session.",
+                    ))
                 continue
 
-            # Check if this order was manually dismissed / deleted by the user
-            if sym in dismissed_symbols:
-                skipped_orders.append({
-                    "priority_rank": idx,
-                    "symbol": sym,
-                    "name": cand.get("name", sym),
-                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
-                    "action": act,
-                    "entry_price": entry_px,
-                    "buy_trigger": entry_px,
-                    "sl_price": sl_px,
-                    "stop_loss": sl_px,
-                    "target_1_1": calc["target_1_1"],
-                    "target_1_2": calc["target_1_2"],
-                    "target_1_3": calc["target_1_3"],
-                    "target_price": calc["target_1_2"],
-                    "amt_1_2": calc["amt_1_2"],
-                    "amt_1_3": calc["amt_1_3"],
-                    "sl_rupee_per_share": calc["sl_rupee_per_share"],
-                    "quantity": qty,
-                    "investment_amount": investment,
-                    "actual_risk": actual_risk,
-                    "risk_pct_per_trade": risk_pct_clean,
-                    "predicted_r": float(cand.get("predicted_r", 0.0)),
-                    "profit_pct": float(cand.get("profit_pct", 0.0)),
-                    "allocation_status": "REMOVED_BY_USER",
-                    "status": "UNCONFIRMED",
-                    "can_take": False,
-                    "is_dismissed": True,
-                    "is_confirmed": False,
-                    "reason": "Removed from confirmed plan by user."
-                })
+            # Guard 2: User-dismissed legs (atomic for pairs: if either leg is dismissed, skip whole pair)
+            if any(m["symbol"] in dismissed_symbols for m in leg_metrics):
+                msg = (
+                    f"Pair {pid} skipped: one or both legs removed by user."
+                    if is_pair else "Removed from confirmed plan by user."
+                )
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(m, "REMOVED_BY_USER", "UNCONFIRMED", msg, is_dismissed=True))
                 continue
 
-            if qty < 1 or investment <= 0:
-                skipped_orders.append({
-                    "priority_rank": idx,
-                    "symbol": sym,
-                    "name": cand.get("name", sym),
-                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
-                    "action": act,
-                    "entry_price": entry_px,
-                    "buy_trigger": entry_px,
-                    "sl_price": sl_px,
-                    "stop_loss": sl_px,
-                    "target_1_2": calc["target_1_2"],
-                    "target_price": calc["target_1_2"],
-                    "quantity": qty,
-                    "investment_amount": investment,
-                    "actual_risk": actual_risk,
-                    "predicted_r": float(cand.get("predicted_r", 0.0)),
-                    "profit_pct": float(cand.get("profit_pct", 0.0)),
-                    "allocation_status": "SKIPPED_INVALID_PRICING",
-                    "status": "UNCONFIRMED",
-                    "can_take": False,
-                    "is_confirmed": False,
-                    "reason": "Calculated quantity is 0 or invalid entry/SL pricing."
-                })
+            # Guard 3: Incomplete pair (must always have both legs!)
+            if is_pair and len(leg_metrics) < 2:
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(
+                        m,
+                        "SKIPPED_PAIR_INCOMPLETE",
+                        "UNCONFIRMED",
+                        f"Pair {pid} requires both legs; partner leg unavailable or already held.",
+                    ))
                 continue
 
-            if len(confirmed_orders) < trades_limit and investment <= budget_remaining:
-                # CONFIRMED!
-                budget_remaining = round(budget_remaining - investment, 2)
-                total_committed_capital = round(total_committed_capital + investment, 2)
-                total_risk_committed = round(total_risk_committed + actual_risk, 2)
+            # Guard 4: Pair leg duplicate conflict with already-confirmed earlier position
+            if is_pair and any(m["symbol"] in confirmed_symbols_set for m in leg_metrics):
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(
+                        m,
+                        "SKIPPED_PAIR_SYMBOL_CONFLICT",
+                        "UNCONFIRMED",
+                        f"Pair {pid} skipped atomically because one leg symbol is already committed in another trade.",
+                    ))
+                continue
 
-                order_doc = {
-                    "priority_rank": idx,
-                    "symbol": sym,
-                    "name": cand.get("name", sym),
-                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
-                    "action": act,
-                    "pair_id": cand.get("pair_id"),
-                    "leg_num": cand.get("leg_num"),
-                    "execution_date": str(cand.get("execution_date") or cand.get("valid_for_date") or cand.get("date") or "").strip()[:10],
-                    "valid_for_date": str(cand.get("valid_for_date") or cand.get("execution_date") or cand.get("date") or "").strip()[:10],
-                    "entry_price": entry_px,
-                    "buy_trigger": entry_px,
-                    "sl_price": sl_px,
-                    "stop_loss": sl_px,
-                    "target_1_1": calc["target_1_1"],
-                    "target_1_2": calc["target_1_2"],
-                    "target_1_3": calc["target_1_3"],
-                    "target_price": calc["target_1_2"],
-                    "amt_1_2": calc["amt_1_2"],
-                    "amt_1_3": calc["amt_1_3"],
-                    "sl_rupee_per_share": calc["sl_rupee_per_share"],
-                    "quantity": qty,
-                    "investment_amount": investment,
-                    "actual_risk": actual_risk,
-                    "risk_pct_per_trade": risk_pct_clean,
-                    "predicted_r": float(cand.get("predicted_r", 0.0)),
-                    "profit_pct": float(cand.get("profit_pct", 0.0)),
-                    "allocation_status": "CONFIRMED",
-                    "status": "CONFIRMED",
-                    "is_confirmed": True,
-                    "can_take": True,
-                    "remaining_budget_after": budget_remaining,
-                    "reason": f"Confirmed: ₹{investment:,.2f} allocated (Qty: {qty} @ ₹{entry_px:.2f}). Max 15% pos cap & 1% risk enforced."
-                }
-                confirmed_orders.append(order_doc)
-            else:
-                # SKIPPED DUE TO INSUFFICIENT BUDGET OR DAILY LIMIT
-                shortfall = round(max(0.0, investment - budget_remaining), 2)
-                if len(confirmed_orders) >= trades_limit:
-                    skip_reason = f"Daily trade limit reached ({trades_limit} top setups confirmed today; cash buffer reserved for future days)."
-                    skip_status = "SKIPPED_DAILY_LIMIT"
+            # Guard 5: Invalid quantity or pricing
+            if any(m["qty"] < 1 or m["investment"] <= 0 for m in leg_metrics):
+                msg = (
+                    f"Pair {pid} skipped: calculated quantity is 0 or invalid pricing on one leg."
+                    if is_pair else "Calculated quantity is 0 or invalid entry/SL pricing."
+                )
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(m, "SKIPPED_INVALID_PRICING", "UNCONFIRMED", msg))
+                continue
+
+            unit_cost = round(sum(m["investment"] for m in leg_metrics), 2)
+            slots_ok = (len(confirmed_orders) + len(leg_metrics)) <= trades_limit
+
+            if slots_ok and unit_cost <= budget_remaining:
+                # Determine whether this unit fits inside ALREADY FREE cash or relies on post-Square-Off cash
+                if unit_cost <= real_cash_left:
+                    after_sq_flag = False
+                    real_cash_left = round(real_cash_left - unit_cost, 2)
+                    real_committed_capital = round(real_committed_capital + unit_cost, 2)
                 else:
-                    skip_reason = f"Insufficient remaining capital (Requires ₹{investment:,.2f}, only ₹{budget_remaining:,.2f} available). Shortfall: ₹{shortfall:,.2f}."
-                    skip_status = "SKIPPED_INSUFFICIENT_BUDGET"
+                    after_sq_flag = True
 
-                skipped_orders.append({
-                    "priority_rank": idx,
-                    "symbol": sym,
-                    "name": cand.get("name", sym),
-                    "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
-                    "action": act,
-                    "entry_price": entry_px,
-                    "buy_trigger": entry_px,
-                    "sl_price": sl_px,
-                    "stop_loss": sl_px,
-                    "target_1_2": calc["target_1_2"],
-                    "target_price": calc["target_1_2"],
-                    "quantity": qty,
-                    "investment_amount": investment,
-                    "actual_risk": actual_risk,
-                    "predicted_r": float(cand.get("predicted_r", 0.0)),
-                    "profit_pct": float(cand.get("profit_pct", 0.0)),
-                    "allocation_status": skip_status,
-                    "status": "UNCONFIRMED",
-                    "is_confirmed": False,
-                    "can_take": False,
-                    "shortfall": shortfall,
-                    "reason": skip_reason
-                })
+                budget_remaining = round(budget_remaining - unit_cost, 2)
+                total_committed_capital = round(total_committed_capital + unit_cost, 2)
+
+                for m in leg_metrics:
+                    cand = m["cand"]
+                    calc = m["calc"]
+                    confirmed_symbols_set.add(m["symbol"])
+                    total_risk_committed = round(total_risk_committed + m["actual_risk"], 2)
+                    leg_reason = (
+                        (
+                            f"After Square Off · Pair {pid} leg ({m['act']} {m['qty']} @ ₹{m['entry_px']:.2f}; pair total ₹{unit_cost:,.2f})."
+                            if is_pair
+                            else f"After Square Off · ₹{m['investment']:,.2f} allocated (Qty: {m['qty']} @ ₹{m['entry_px']:.2f}) once holdings clear."
+                        )
+                        if after_sq_flag
+                        else (
+                            f"Confirmed Pair {pid} leg ({m['act']} {m['qty']} @ ₹{m['entry_px']:.2f}; both legs ₹{unit_cost:,.2f} fit budget)."
+                            if is_pair
+                            else f"Confirmed: ₹{m['investment']:,.2f} allocated (Qty: {m['qty']} @ ₹{m['entry_px']:.2f}). Max 10% cap & 1% risk enforced."
+                        )
+                    )
+                    order_doc = {
+                        "priority_rank": m["rank"],
+                        "symbol": m["symbol"],
+                        "name": cand.get("name", m["symbol"]),
+                        "strategy": cand.get("strategy", cand.get("strategy_id", "Global Strategy")),
+                        "action": m["act"],
+                        "pair_id": pid,
+                        "leg_num": cand.get("leg_num"),
+                        "is_pair_trade": is_pair,
+                        "pair_total_investment": unit_cost if is_pair else None,
+                        "execution_date": str(cand.get("execution_date") or cand.get("valid_for_date") or cand.get("date") or "").strip()[:10],
+                        "valid_for_date": str(cand.get("valid_for_date") or cand.get("execution_date") or cand.get("date") or "").strip()[:10],
+                        "entry_price": m["entry_px"],
+                        "buy_trigger": m["entry_px"],
+                        "sl_price": m["sl_px"],
+                        "stop_loss": m["sl_px"],
+                        "target_1_1": calc["target_1_1"],
+                        "target_1_2": calc["target_1_2"],
+                        "target_1_3": calc["target_1_3"],
+                        "target_price": calc["target_1_2"],
+                        "amt_1_2": calc["amt_1_2"],
+                        "amt_1_3": calc["amt_1_3"],
+                        "sl_rupee_per_share": calc["sl_rupee_per_share"],
+                        "quantity": m["qty"],
+                        "investment_amount": m["investment"],
+                        "actual_risk": m["actual_risk"],
+                        "risk_pct_per_trade": risk_pct_clean,
+                        "predicted_r": float(cand.get("predicted_r", 0.0)),
+                        "profit_pct": float(cand.get("profit_pct", 0.0)),
+                        "allocation_status": "CONFIRMED",
+                        "status": "AFTER_SQUARE_OFF" if after_sq_flag else "CONFIRMED",
+                        "after_square_off": after_sq_flag,
+                        "after_square_off_label": "After Square Off" if after_sq_flag else "",
+                        "is_confirmed": True,
+                        "can_take": True,
+                        "remaining_budget_after": budget_remaining,
+                        "reason": leg_reason,
+                    }
+                    confirmed_orders.append(order_doc)
+            else:
+                shortfall = round(max(0.0, unit_cost - budget_remaining), 2)
+                if not slots_ok:
+                    skip_status = "SKIPPED_DAILY_LIMIT"
+                    skip_reason = f"Daily trade limit reached ({trades_limit} trades limit)."
+                elif is_pair:
+                    skip_status = "SKIPPED_PAIR_INSUFFICIENT_BUDGET"
+                    skip_reason = (
+                        f"Insufficient remaining capital for both legs of pair {pid} "
+                        f"(Needs ₹{unit_cost:,.2f} total, only ₹{budget_remaining:,.2f} available). Both legs skipped."
+                    )
+                else:
+                    skip_status = "SKIPPED_INSUFFICIENT_BUDGET"
+                    skip_reason = (
+                        f"Insufficient remaining capital (Requires ₹{unit_cost:,.2f}, "
+                        f"only ₹{budget_remaining:,.2f} available). Shortfall: ₹{shortfall:,.2f}."
+                    )
+                for m in leg_metrics:
+                    skipped_orders.append(_make_skipped(m, skip_status, "UNCONFIRMED", skip_reason, shortfall=shortfall))
 
         # Auto-stage confirmed orders into db_manager.staged_orders if requested
         if auto_stage_confirmed and db_manager.staged_orders is not None:
@@ -816,7 +898,6 @@ class RiskCalculator:
                 now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 today_ist_dt = get_ist_today()
                 today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
-                today_tag = datetime.now().strftime("%Y%m%d")
                 staged_docs = []
                 for o in confirmed_orders:
                     raw_act = str(o["action"]).upper()
@@ -833,6 +914,7 @@ class RiskCalculator:
                         "action": norm_act,
                         "pair_id": o.get("pair_id"),
                         "leg_num": o.get("leg_num"),
+                        "after_square_off": bool(o.get("after_square_off", False)),
                         "execution_date": exec_dt,
                         "valid_for_date": exec_dt,
                         "due_today": is_execution_date_due(exec_dt, ref_date=today_ist_dt),
@@ -863,8 +945,8 @@ class RiskCalculator:
                         db_manager.staged_orders.update_one({"_id": doc["_id"]}, {"$set": doc}, upsert=True)
                     logger.info(f"Auto-staged {len(staged_docs)} confirmed orders in MongoDB staged_orders.")
 
-                    # If market is actively open, submit confirmed staged orders ONLY when execution_date == today IST
-                    if is_mkt_open:
+                    # Submit immediately ONLY if market is open, not halted/armed-before-open, AND execution_date == today IST
+                    if is_mkt_open and not liquidation_halted:
                         for doc in staged_docs:
                             if not is_execution_date_due(doc.get("execution_date"), ref_date=today_ist_dt):
                                 logger.info(
@@ -920,11 +1002,12 @@ class RiskCalculator:
             o_copy["is_confirmed"] = False
             all_candidate_orders.append(o_copy)
 
-        free_unallocated_buffer = round(max(0.0, allocated_remaining - total_committed_capital), 2)
+        # Strictly real current unallocated cash buffer (never inflated with post-square-off projections)
+        real_unallocated_buffer = round(max(0.0, real_allocated_remaining - real_committed_capital), 2)
         daily_cap_val = (
             daily_deployment_limit
-            if (daily_budget_pct is not None and daily_budget_pct > 0 and daily_budget_pct < 100)
-            else allocated_remaining
+            if (daily_budget_pct is not None and 0 < float(daily_budget_pct) < 100)
+            else real_allocated_remaining
         )
 
         exec_dates = sorted({str(o.get("execution_date", "")).strip() for o in confirmed_orders if o.get("execution_date")})
@@ -933,15 +1016,18 @@ class RiskCalculator:
 
         plan_summary = {
             "effective_capital": effective_cap,
-            "allocated_remaining_capital": allocated_remaining,
+            "broker_used_capital": broker_used,
+            "allocated_remaining_capital": real_allocated_remaining,
             "risk_pct_per_trade": risk_pct_clean,
             "risk_per_trade": risk_per_trade,
             "total_committed_capital": total_committed_capital,
+            "real_committed_capital": real_committed_capital,
             "total_risk_committed": total_risk_committed,
-            "remaining_unallocated_cash": free_unallocated_buffer,
+            "remaining_unallocated_cash": real_unallocated_buffer,
             "daily_budget_remaining": budget_remaining,
             "daily_deployment_limit": daily_cap_val,
             "confirmed_orders_count": len(confirmed_orders),
+            "after_square_off_orders_count": sum(1 for o in confirmed_orders if o.get("after_square_off")),
             "skipped_orders_count": len(skipped_orders),
             "total_candidates_evaluated": len(all_candidate_orders),
             "confirmed_orders": confirmed_orders,
@@ -952,6 +1038,8 @@ class RiskCalculator:
             "is_execution_due_today": is_execution_date_due(sched_exec_date),
             "liquidation_halted": liquidation_halted,
             "liquidation_halt_reason": liquidation_halt_reason,
+            "liquidation_mode": liquidation_mode,
+            "square_off_with_trade": is_sq_with_trade,
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
 

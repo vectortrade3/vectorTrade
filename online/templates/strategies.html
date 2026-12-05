@@ -174,35 +174,15 @@
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-white">Algorithmic Strategies</h1>
-                    <p class="text-xs text-neutral-400 mt-0.5">Active strategies configured for scanning and order execution: 50 MA Setup &amp; Global Regime.</p>
+                    <p class="text-xs text-neutral-400 mt-0.5">Active strategies configured for scanning and order execution: Global Strategy &amp; Pair Trading (S1).</p>
                 </div>
                 <span class="text-xs font-mono text-neutral-500">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 2) }} Configured Engines</span>
             </div>
 
-            {% set _default_view = default_strategy_view if default_strategy_view is defined else 'ma50' %}
+            {% set _default_view = default_strategy_view if (default_strategy_view is defined and default_strategy_view in ['global', 'pairs']) else 'global' %}
             <!-- Active Strategy Switcher Buttons (2 Enabled Engines) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
-                <!-- Button 1: 50 MA Setup Strategy -->
-                <button type="button" id="strat-btn-ma50" onclick="switchStrategyView('ma50')" 
-                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'ma50' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
-                    <div class="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 shrink-0">
-                        <i data-lucide="candlestick-chart" class="w-5 h-5"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-white tracking-tight">50 MA Setup</span>
-                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">Active</span>
-                        </div>
-                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Bollinger band confluence pullback setup</p>
-                        <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
-                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('50 MA Setup', 0) }}</strong></span>
-                            <span>&bull;</span>
-                            <span>1:2 R:R</span>
-                        </div>
-                    </div>
-                </button>
-
-                <!-- Button 2: Global Regime Strategy -->
+                <!-- Button 1: Global Strategy -->
                 <button type="button" id="strat-btn-global" onclick="switchStrategyView('global')" 
                         class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'global' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
                     <div class="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold border border-emerald-500/20 shrink-0">
@@ -210,14 +190,34 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between">
-                            <span class="text-sm font-bold text-white tracking-tight">Global Regime</span>
+                            <span class="text-sm font-bold text-white tracking-tight">Global Strategy</span>
                             <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Active</span>
                         </div>
-                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Macro trend and regime shift classifier</p>
+                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">ML equity trend classifier with dynamic SL &amp; Target</p>
                         <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
-                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Regime', 0) }}</strong></span>
+                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('Global Strategy', stats.strategies_breakdown.get('Global Regime', 0)) }}</strong></span>
                             <span>&bull;</span>
                             <span>7-Day Window</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Button 2: Pair Trading (S1) -->
+                <button type="button" id="strat-btn-pairs" onclick="switchStrategyView('pairs')" 
+                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'pairs' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
+                    <div class="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-bold border border-blue-500/20 shrink-0">
+                        <i data-lucide="git-compare" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-white tracking-tight">Pair Trading</span>
+                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">Active</span>
+                        </div>
+                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Cointegrated S1 long/short statistical arbitrage pairs</p>
+                        <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
+                            <span>Pairs: <strong class="text-white">{{ pairs|length }}</strong></span>
+                            <span>&bull;</span>
+                            <span>Atomic 2-Leg</span>
                         </div>
                     </div>
                 </button>
@@ -543,45 +543,9 @@
         </section>
 
         <!-- =============================================================== -->
-        <!-- VIEW 2: 50 MA SETUP STRATEGY                                    -->
+        <!-- VIEW 2: GLOBAL STRATEGY                                         -->
         <!-- =============================================================== -->
-        <section id="view-ma50" class="{{ 'space-y-4' if _default_view == 'ma50' else 'hidden space-y-4' }}">
-            <div class="p-6 rounded-2xl hairline-border bg-[#121722] p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                            <i data-lucide="candlestick-chart" class="w-3.5 h-3.5"></i>
-                            <span>Trend Pullback &amp; Bollinger Band Confluence</span>
-                        </div>
-                        <h2 class="text-xl font-bold text-white mt-1">50 MA Setup Strategy</h2>
-                        <p class="text-xs text-neutral-400">Identifies pullback entries when price retests the 50-day moving average and lower Bollinger band in uptrends.</p>
-                    </div>
-                    <a href="/orders" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white apple-spring">
-                        View 50 MA Orders &rarr;
-                    </a>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs font-mono">
-                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
-                        <span class="text-neutral-500 block text-[10px] uppercase">Entry Rule</span>
-                        <p class="text-white font-bold mt-1">Buy = High + &#8377;1.00</p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
-                        <span class="text-neutral-500 block text-[10px] uppercase">Stop Loss</span>
-                        <p class="text-rose-400 font-bold mt-1">SL = Low - &#8377;1.00</p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
-                        <span class="text-neutral-500 block text-[10px] uppercase">Target Payoff</span>
-                        <p class="text-emerald-400 font-bold mt-1">Target = 1:2.00 R:R (2x Risk)</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- =============================================================== -->
-        <!-- VIEW 3: GLOBAL REGIME STRATEGY                                  -->
-        <!-- =============================================================== -->
-        <section id="view-global" class="hidden space-y-4">
+        <section id="view-global" class="{{ 'space-y-4' if _default_view == 'global' else 'hidden space-y-4' }}">
             <div class="p-6 rounded-2xl hairline-border bg-[#121722] p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
@@ -589,11 +553,11 @@
                             <i data-lucide="globe" class="w-3.5 h-3.5"></i>
                             <span>7-Day Forward Global Market Regime</span>
                         </div>
-                        <h2 class="text-xl font-bold text-white mt-1">Global Regime Strategy</h2>
-                        <p class="text-xs text-neutral-400">Classifies broad equity macro trends using multi-constituent gain/drop probabilities and volatility regimes.</p>
+                        <h2 class="text-xl font-bold text-white mt-1">Global Strategy</h2>
+                        <p class="text-xs text-neutral-400">Classifies broad equity trends using multi-constituent gain/drop probabilities and volatility regimes.</p>
                     </div>
                     <a href="/orders" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white apple-spring">
-                        View Regime Setups &rarr;
+                        View Global Orders &rarr;
                     </a>
                 </div>
 
@@ -720,9 +684,9 @@
         let priceChartInstance = null;
         let zscoreChartInstance = null;
 
-        // 1. Switch Strategy Views (50 MA, Global Regime, Pair Trading)
+        // 1. Switch Strategy Views (Global Strategy, Pair Trading)
         function switchStrategyView(strat) {
-            ['ma50', 'global', 'pairs'].forEach(s => {
+            ['global', 'pairs'].forEach(s => {
                 const btn = document.getElementById(`strat-btn-${s}`);
                 const view = document.getElementById(`view-${s}`);
                 if (!view) return;

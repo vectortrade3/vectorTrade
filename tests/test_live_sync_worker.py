@@ -63,6 +63,7 @@ class TestLiveSyncWorker(unittest.TestCase):
     def test_02_stage_1_amo_submitted_when_market_opens(self):
         """Verifies staged off-market orders are submitted to MegaBull broker as soon as market opens."""
         with patch.object(megabull_service, "is_market_open", return_value=True), \
+             patch.object(megabull_service, "get_account_details", return_value={"premium_type": "PRO", "virtual_money": 500000.0}), \
              patch("online.services.live_sync_worker.db_manager") as mock_db, \
              patch.object(megabull_service, "get_holdings", return_value=[]), \
              patch.object(megabull_service, "get_orders", return_value={"open": [], "executed": []}), \
@@ -93,6 +94,7 @@ class TestLiveSyncWorker(unittest.TestCase):
     def test_03_stage_2_pending_order_transition_on_fill(self):
         """Verifies open pending broker order transitions to RUNNING when holding appears."""
         with patch.object(megabull_service, "is_market_open", return_value=True), \
+             patch.object(megabull_service, "get_account_details", return_value={"premium_type": "PRO", "virtual_money": 500000.0}), \
              patch("online.services.live_sync_worker.db_manager") as mock_db, \
              patch.object(megabull_service, "get_holdings") as mock_holdings, \
              patch.object(megabull_service, "get_orders") as mock_orders, \
@@ -110,6 +112,8 @@ class TestLiveSyncWorker(unittest.TestCase):
             mock_brackets.return_value = {"target_order": "TGT_1", "sl_order": "SL_1"}
             mock_col = MagicMock()
             mock_col.find.return_value = []
+            mock_col.find_one.return_value = None
+            mock_col.count_documents.return_value = 0
             mock_db.staged_orders = mock_col
             mock_db.signals_watchlist = MagicMock()
             mock_db.signals_watchlist.find.return_value = []
@@ -123,6 +127,7 @@ class TestLiveSyncWorker(unittest.TestCase):
     def test_04_stage_3_bracket_order_placement_and_daily_rearm(self):
         """Verifies target and stoploss bracket orders are placed for active holdings lacking brackets."""
         with patch.object(megabull_service, "is_market_open", return_value=True), \
+             patch.object(megabull_service, "get_account_details", return_value={"premium_type": "PRO", "virtual_money": 500000.0}), \
              patch("online.services.live_sync_worker.db_manager") as mock_db, \
              patch.object(megabull_service, "get_holdings") as mock_holdings, \
              patch.object(megabull_service, "get_orders") as mock_orders, \
@@ -138,6 +143,8 @@ class TestLiveSyncWorker(unittest.TestCase):
 
             mock_col = MagicMock()
             mock_col.find.return_value = []
+            mock_col.find_one.return_value = None
+            mock_col.count_documents.return_value = 0
             mock_db.staged_orders = mock_col
             mock_db.signals_watchlist = MagicMock()
             mock_db.signals_watchlist.find.return_value = [
@@ -157,6 +164,7 @@ class TestLiveSyncWorker(unittest.TestCase):
     def test_05_stage_4_completed_trade_detection_and_bracket_cancel(self):
         """Verifies that when an active holding is closed, opposing brackets are cancelled and trade is COMPLETED."""
         with patch.object(megabull_service, "is_market_open", return_value=True), \
+             patch.object(megabull_service, "get_account_details", return_value={"premium_type": "PRO", "virtual_money": 500000.0}), \
              patch("online.services.live_sync_worker.db_manager") as mock_db, \
              patch.object(megabull_service, "get_holdings", return_value=[]), \
              patch.object(megabull_service, "get_orders", return_value={"open": [], "executed": []}), \

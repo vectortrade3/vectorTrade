@@ -959,7 +959,7 @@ class PlaceOrderRequest(BaseModel):
     price: float = Field(..., gt=0, description="Order / Trigger price in INR")
     target_price: Optional[float] = Field(None, description="Profit target price in INR")
     sl_price: Optional[float] = Field(None, description="Stop loss price in INR")
-    strategy: Optional[str] = Field("50 MA Setup", description="Strategy name e.g. 50 MA Setup")
+    strategy: Optional[str] = Field("Global Strategy", description="Strategy name e.g. Global Strategy, Pair Trading")
     product: Optional[str] = Field("CNC", description="CNC (Delivery) or MIS (Intraday)")
     order_type: Optional[str] = Field("LIMIT", description="LIMIT or MARKET")
     enforce_duplicate_check: Optional[bool] = Field(True, description="Strictly prevent duplicate portfolio orders")
@@ -978,7 +978,7 @@ async def place_megabull_order_api(order_req: PlaceOrderRequest):
         price=order_req.price,
         target_price=order_req.target_price,
         sl_price=order_req.sl_price,
-        strategy=order_req.strategy or "50 MA Setup",
+        strategy=order_req.strategy or "Global Strategy",
         product=order_req.product or "CNC",
         order_type=order_req.order_type or "LIMIT",
         enforce_duplicate_check=order_req.enforce_duplicate_check
@@ -1035,6 +1035,7 @@ async def get_portfolio_symbols_api():
 
 class LiquidateAllRequest(BaseModel):
     force_market_open: Optional[bool] = Field(None, description="Optional override for market open status (testing/simulation)")
+    mode: Optional[str] = Field("LIQUIDATE_ONLY", description="LIQUIDATE_ONLY or SQUARE_OFF_WITH_TRADE")
 
 
 @app.get("/api/megabull/liquidation-status")
@@ -1051,27 +1052,37 @@ async def get_liquidation_status_api():
 @app.post("/api/megabull/liquidate-all")
 async def liquidate_all_api(req: Optional[LiquidateAllRequest] = None):
     """
-    Emergency Liquidate / Square Off All Positions:
-    Case 1 (Market Open): Immediately sends MARKET exit orders to MegaBull to sell all holdings,
-    cancels all open orders and pending staged buy orders.
-    Case 2 (Market Closed): Stages liquidation in MongoDB Atlas for automated execution at market open (09:15 IST),
-    cancels all buy orders, and arms persistent warning banner with cancel capability.
+    Emergency Liquidate / Square Off All Positions (or Square Off /w Trade):
+    - `mode="LIQUIDATE_ONLY"`: Squares off all holdings at MKT and halts all new buying.
+    - `mode="SQUARE_OFF_WITH_TRADE"`: Squares off all holdings first at MKT on market open, then recalculates
+      & allows confirmed same-day orders to execute cleanly with the freed capital.
     """
+    from online.services.risk_calculator import risk_calculator
     force_mo = req.force_market_open if req else None
-    result = megabull_service.liquidate_all_positions(force_market_open=force_mo)
+    liq_mode = (req.mode if req and req.mode else "LIQUIDATE_ONLY")
+    result = megabull_service.liquidate_all_positions(force_market_open=force_mo, mode=liq_mode)
+    risk_calculator._cached_trading_settings = None
+    risk_calculator._cached_broker_capital = None
+    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
     return {
         "status": "SUCCESS",
-        "data": result
+        "data": result,
+        "plan": plan,
     }
 
 
 @app.post("/api/megabull/cancel-liquidation")
 async def cancel_liquidation_api():
-    """Cancels the scheduled off-market emergency liquidation and restores normal operations."""
+    """Cancels scheduled liquidation, restores normal operations, and recalculates confirmed orders against real cash."""
+    from online.services.risk_calculator import risk_calculator
     result = megabull_service.cancel_scheduled_liquidation()
+    risk_calculator._cached_trading_settings = None
+    risk_calculator._cached_broker_capital = None
+    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
     return {
         "status": "SUCCESS",
-        "data": result
+        "data": result,
+        "plan": plan,
     }
 
 
@@ -1213,7 +1224,7 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
         "strategies_breakdown": breakdown,
     }
     if not default_strategy_view:
-        default_strategy_view = "pairs" if str(request.url.path).startswith(("/pairs", "/strategy/pairs")) else "ma50"
+        default_strategy_view = "pairs" if str(request.url.path).startswith(("/pairs", "/strategy/pairs")) else "global"
 
     validated_pairs_bundle: Dict[str, Any] = {}
     pair_s1_1y: Dict[str, Any] = {}

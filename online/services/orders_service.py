@@ -49,26 +49,24 @@ class OrdersService:
         sector = str(doc.get("sector", "General")).strip()
         date = str(doc.get("valid_for_date", doc.get("date", ""))).strip()
 
-        strategy = str(doc.get("strategy", doc.get("strategy_id", "50 MA Setup"))).strip()
+        strategy = str(doc.get("strategy", doc.get("strategy_id", "Global Strategy"))).strip()
         # Clean up strategy name display
-        if strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
-            strategy = "50 MA Setup"
-        elif strategy == "GLOBAL_FORECAST":
-            strategy = "Global Forecast"
+        if strategy in ("GLOBAL_FORECAST", "Global Forecast"):
+            strategy = "Global Strategy"
+        elif strategy in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
+            strategy = "Pair Trading"
+        elif not strategy or strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
+            strategy = "Global Strategy"
 
         setup_subclass = str(doc.get("setup_subclass", "")).strip()
         setup_num = int(doc.get("setup_num", 1))
 
         # Default setup labels if missing
         if not setup_subclass:
-            if setup_num == 1:
-                setup_subclass = "50MA Setup 1 (Confluence Zone)"
-            elif setup_num == 2:
-                setup_subclass = "50MA Setup 2 (Extended Trend)"
-            elif setup_num == 3:
-                setup_subclass = "50MA Setup 3 (Mean-Reverting)"
+            if doc.get("pair_id"):
+                setup_subclass = f"Pair {doc.get('pair_id')}"
             else:
-                setup_subclass = f"Setup {setup_num}"
+                setup_subclass = "Global ML Signal" if "Global" in strategy else f"Setup {setup_num}"
 
         action = str(doc.get("action", "BUY")).strip().upper()
         if "STRONG" in action:
@@ -411,17 +409,18 @@ class OrdersService:
                     active_count += 1
 
                 # Strategy name clean up
-                strat = str(d.get("strategy", d.get("strategy_id", "50 MA Setup"))).strip()
-                if strat in ("50MA_PULLBACK", "50_MA_SETUP"):
-                    strat = "50 MA Setup"
-                elif strat == "GLOBAL_FORECAST":
-                    strat = "Global Forecast"
+                strat = str(d.get("strategy", d.get("strategy_id", "Global Strategy"))).strip()
+                if strat in ("GLOBAL_FORECAST", "Global Forecast"):
+                    strat = "Global Strategy"
+                elif strat in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
+                    strat = "Pair Trading"
+                elif not strat or strat in ("50MA_PULLBACK", "50_MA_SETUP"):
+                    strat = "Global Strategy"
                 strat_counts[strat] = strat_counts.get(strat, 0) + 1
 
                 setup_sub = str(d.get("setup_subclass", "")).strip()
                 if not setup_sub:
-                    s_num = int(d.get("setup_num", 1))
-                    setup_sub = f"50MA Setup {s_num}" if s_num in (1, 2, 3) else f"Setup {s_num}"
+                    setup_sub = f"Pair {d.get('pair_id')}" if d.get("pair_id") else f"Setup {int(d.get('setup_num', 1))}"
                 setup_counts[setup_sub] = setup_counts.get(setup_sub, 0) + 1
 
                 dt = str(d.get("valid_for_date", d.get("date", ""))).strip()
@@ -548,13 +547,13 @@ class OrdersService:
             buy_date = ""
 
         # 3. Strategy Name
-        strategy = str(trade.get("strategy_name", trade.get("strategy", trade.get("strategy_id", "50 MA Setup")))).strip()
-        if strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
-            strategy = "50 MA Setup"
-        elif strategy == "GLOBAL_FORECAST":
-            strategy = "Global Forecast"
-        elif not strategy:
-            strategy = "50 MA Setup"
+        strategy = str(trade.get("strategy_name", trade.get("strategy", trade.get("strategy_id", "Global Strategy")))).strip()
+        if strategy in ("GLOBAL_FORECAST", "Global Forecast"):
+            strategy = "Global Strategy"
+        elif strategy in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
+            strategy = "Pair Trading"
+        elif not strategy or strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
+            strategy = "Global Strategy"
 
         # 4. Timeframe (TF)
         tf = str(trade.get("tf", "Daily")).strip() or "Daily"
@@ -770,7 +769,7 @@ class OrdersService:
             trade_raw = {
                 "symbol": sym,
                 "buy_date": sig.get("valid_for_date", h.get("entry_date", "")),
-                "strategy": sig.get("strategy", "50 MA Setup"),
+                "strategy": sig.get("strategy", "Global Strategy"),
                 "tf": "Daily",
                 "qty": h_qty,
                 "entry": live_entry,
@@ -794,7 +793,7 @@ class OrdersService:
             trade_raw = {
                 "symbol": sym,
                 "buy_date": sig.get("valid_for_date", c.get("closed_date", "")),
-                "strategy": sig.get("strategy", "50 MA Setup"),
+                "strategy": sig.get("strategy", "Global Strategy"),
                 "tf": "Daily",
                 "qty": c.get("quantity", 1),
                 "entry": c.get("order_price", sig.get("buy_trigger", 0.0)),
@@ -824,7 +823,7 @@ class OrdersService:
             trade_raw = {
                 "symbol": sym,
                 "buy_date": str(s.get("created_at", ""))[:10],
-                "strategy": s.get("strategy", "50 MA Setup"),
+                "strategy": s.get("strategy", "Global Strategy"),
                 "tf": "Daily",
                 "qty": s.get("quantity", 1),
                 "entry": s.get("entry_price", s.get("price", 0.0)),

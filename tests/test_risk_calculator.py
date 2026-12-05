@@ -127,29 +127,50 @@ class TestRiskCalculator(unittest.TestCase):
         - If user sets 10 Lakh (more than paper balance) -> caps at actual paper balance
         - If user resets to None -> uses full paper balance
         """
+        fake_store = {}
+        fake_col = MagicMock()
+        fake_col.find_one.side_effect = lambda q: dict(fake_store[q["_id"]]) if q.get("_id") in fake_store else None
+
+        def _fake_update(filt, upd, upsert=False):
+            doc = dict(fake_store.get(filt["_id"], {"_id": filt["_id"]}))
+            doc.update(upd.get("$set", {}))
+            fake_store[filt["_id"]] = doc
+
+        fake_col.update_one.side_effect = _fake_update
+
         calc = RiskCalculator()
         calc._cached_broker_capital = 526545.11
         calc._broker_cache_time = 9999999999.0
 
-        # Case A: Custom limit < Broker balance (e.g. 1 Lakh)
-        calc.update_trading_settings(custom_capital_limit=100000.0, risk_pct_per_trade=1.0)
-        s = calc.get_trading_settings()
-        self.assertEqual(s["effective_capital"], 100000.0)
-        self.assertTrue(s["is_custom_limit_active"])
-        self.assertEqual(s["risk_per_trade_inr"], 1000.0)
+        with patch("online.services.risk_calculator.db_manager") as mock_db, \
+             patch("online.services.megabull_service.megabull_service.get_account_details", return_value={
+                 "virtual_money": 526545.11,
+                 "virtual_money_left": 526545.11,
+                 "virtual_money_blocked": 0.0,
+                 "premium_type": "FREE",
+             }), \
+             patch.object(calc, "evaluate_and_allocate_candidate_orders", return_value={"confirmed_orders": [], "skipped_orders": []}):
+            mock_db.trading_settings = fake_col
 
-        # Case B: Custom limit > Broker balance (e.g. 10 Lakh) -> ignore limit, cap at actual
-        calc.update_trading_settings(custom_capital_limit=1000000.0, risk_pct_per_trade=1.0)
-        s = calc.get_trading_settings()
-        self.assertEqual(s["effective_capital"], 526545.11)
-        self.assertFalse(s["is_custom_limit_active"])
-        self.assertEqual(s["risk_per_trade_inr"], 5265.45)
+            # Case A: Custom limit < Broker balance (e.g. 1 Lakh)
+            calc.update_trading_settings(custom_capital_limit=100000.0, risk_pct_per_trade=1.0)
+            s = calc.get_trading_settings()
+            self.assertEqual(s["effective_capital"], 100000.0)
+            self.assertTrue(s["is_custom_limit_active"])
+            self.assertEqual(s["risk_per_trade_inr"], 1000.0)
 
-        # Case C: Reset to None -> default full money
-        calc.update_trading_settings(custom_capital_limit=None, risk_pct_per_trade=1.0)
-        s = calc.get_trading_settings()
-        self.assertEqual(s["effective_capital"], 526545.11)
-        self.assertFalse(s["is_custom_limit_active"])
+            # Case B: Custom limit > Broker balance (e.g. 10 Lakh) -> ignore limit, cap at actual
+            calc.update_trading_settings(custom_capital_limit=1000000.0, risk_pct_per_trade=1.0)
+            s = calc.get_trading_settings()
+            self.assertEqual(s["effective_capital"], 526545.11)
+            self.assertFalse(s["is_custom_limit_active"])
+            self.assertEqual(s["risk_per_trade_inr"], 5265.45)
+
+            # Case C: Reset to None -> default full money
+            calc.update_trading_settings(custom_capital_limit=None, risk_pct_per_trade=1.0)
+            s = calc.get_trading_settings()
+            self.assertEqual(s["effective_capital"], 526545.11)
+            self.assertFalse(s["is_custom_limit_active"])
 
     def test_05_orders_service_integration(self):
         """Validates that OrdersService uses RiskCalculator in normalize_order and summary_stats."""
@@ -287,7 +308,7 @@ class TestRiskCalculator(unittest.TestCase):
             action="BUY",
             quantity=5,
             price=3000.0,
-            strategy="50 MA Setup"
+            strategy="Global Strategy"
         )
 
         self.assertEqual(res["status"], "ERROR")

@@ -1318,7 +1318,7 @@ class MegaBullService:
         price: float,
         target_price: Optional[float] = None,
         sl_price: Optional[float] = None,
-        strategy: str = "50 MA Setup",
+        strategy: str = "Global Strategy",
         product: str = "CNC",
         order_type: str = "LIMIT",
         enforce_duplicate_check: bool = True
@@ -1634,6 +1634,7 @@ class MegaBullService:
                     self._liquidation_state = {
                         "armed": bool(doc.get("armed", False)),
                         "status": str(doc.get("status", "IDLE")),
+                        "mode": str(doc.get("mode", "LIQUIDATE_ONLY")),
                         "armed_at": doc.get("armed_at"),
                         "market_open_at_stage": bool(doc.get("market_open_at_stage", False)),
                         "holdings_count": int(doc.get("holdings_count", 0)),
@@ -1659,10 +1660,12 @@ class MegaBullService:
     def is_buying_halted_by_liquidation(self) -> Tuple[bool, str, Dict[str, Any]]:
         """
         Single source of truth for whether new BUY entries must be blocked:
-        - True while emergency liquidation is armed/scheduled (`armed == True`).
-        - True for the entire IST session date on which liquidation executed.
+        - In `LIQUIDATE_ONLY` mode (normal Square Off): blocks new buying while armed and for the execution day.
+        - In `SQUARE_OFF_WITH_TRADE` mode (Square Off /w Trade): allows staging & same-day trading once exits execute;
+          only pauses momentarily while market-open exit orders are still actively executing/retrying.
         """
         liq = self.get_liquidation_status()
+        mode = str(liq.get("mode", "LIQUIDATE_ONLY")).upper()
         is_armed = bool(liq.get("armed", False))
         try:
             today_str = self.get_ist_now().strftime("%Y-%m-%d")
@@ -1671,6 +1674,15 @@ class MegaBullService:
         executed_at = str(liq.get("executed_at") or "")
         executed_today = bool(executed_at and (executed_at.startswith(today_str) or executed_at.startswith(time.strftime("%Y-%m-%d"))))
         status_str = str(liq.get("status", ""))
+
+        if mode == "SQUARE_OFF_WITH_TRADE":
+            if is_armed and status_str in ("EXECUTING", "PARTIAL_RETRYING"):
+                return (
+                    True,
+                    "Squaring off existing holdings at market price first before placing new orders.",
+                    liq,
+                )
+            return False, "", liq
 
         if is_armed:
             return (
@@ -1849,10 +1861,10 @@ class MegaBullService:
         except Exception as e:
             logger.debug(f"Could not sync staged liquidation orders to MongoDB: {e}")
 
-    def cancel_open_orders(self, symbol: Optional[str] = None) -> Dict[str, Any]:
+    def cancel_open_orders(self, symbol: Optional[str] = None, preserve_staged_entries: bool = False) -> Dict[str, Any]:
         """
         Cancels pending/open orders on MegaBull paper broker (optionally filtered by symbol),
-        and marks staged buy orders in MongoDB as CANCELLED.
+        and marks staged buy orders in MongoDB as CANCELLED (unless `preserve_staged_entries=True`).
         """
         cancelled_broker_orders: List[str] = []
         orders = self.get_orders()
@@ -1882,27 +1894,28 @@ class MegaBullService:
         self._cache.pop("orders", None)
 
         staged_cancelled_count = 0
-        try:
-            from online.db import db_manager
-            col = db_manager.staged_orders
-            if col is not None:
-                query = {
-                    "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "AMO", "ENTRY_SUBMITTED"]},
-                    "is_liquidation_order": {"$ne": True},
-                }
-                if sym_filter:
-                    query["symbol"] = sym_filter
-                res = col.update_many(
-                    query,
-                    {"$set": {
-                        "status": "CANCELLED",
-                        "cancel_reason": f"Order cancelled ({f'Symbol {sym_filter}' if sym_filter else 'Emergency Liquidation'})",
-                        "cancelled_at": time.strftime("%Y-%m-%d %H:%M:%S")
-                    }}
-                )
-                staged_cancelled_count = res.modified_count
-        except Exception as e:
-            logger.debug(f"Could not cancel staged orders in MongoDB: {e}")
+        if not preserve_staged_entries:
+            try:
+                from online.db import db_manager
+                col = db_manager.staged_orders
+                if col is not None:
+                    query = {
+                        "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "AMO", "ENTRY_SUBMITTED"]},
+                        "is_liquidation_order": {"$ne": True},
+                    }
+                    if sym_filter:
+                        query["symbol"] = sym_filter
+                    res = col.update_many(
+                        query,
+                        {"$set": {
+                            "status": "CANCELLED",
+                            "cancel_reason": f"Order cancelled ({f'Symbol {sym_filter}' if sym_filter else 'Emergency Liquidation'})",
+                            "cancelled_at": time.strftime("%Y-%m-%d %H:%M:%S")
+                        }}
+                    )
+                    staged_cancelled_count = res.modified_count
+            except Exception as e:
+                logger.debug(f"Could not cancel staged orders in MongoDB: {e}")
 
         return {
             "broker_cancelled_count": len(cancelled_broker_orders),
@@ -1918,6 +1931,7 @@ class MegaBullService:
         self._liquidation_state = {
             "armed": False,
             "status": "CANCELLED_BY_USER",
+            "mode": "LIQUIDATE_ONLY",
             "armed_at": self._liquidation_state.get("armed_at"),
             "market_open_at_stage": self._liquidation_state.get("market_open_at_stage", False),
             "holdings_count": self._liquidation_state.get("holdings_count", 0),
@@ -1996,26 +2010,19 @@ class MegaBullService:
             "state": self._liquidation_state
         }
 
-    def liquidate_all_positions(self, force_market_open: Optional[bool] = None) -> Dict[str, Any]:
+    def liquidate_all_positions(self, force_market_open: Optional[bool] = None, mode: str = "LIQUIDATE_ONLY") -> Dict[str, Any]:
         """
-        Executes emergency square off of all active portfolio holdings and positions:
-        - Long holdings/positions (qty > 0): Sold at MARKET price (SELL).
-        - Short holdings/positions (qty < 0): Bought back / covered at MARKET price (BUY).
-        - Duration is preserved strictly: CNC for delivery holdings, MIS for intraday positions.
-        - Cancels all pending/open broker orders and staged buy orders to prevent new buying.
-        - Strict idempotency: Executes exactly once with thread locking and deduplication.
-
-        Case 1 (Market Open):
-            Immediately fires MARKET exit orders to MegaBull and completes liquidation.
-        Case 2 (Market Closed):
-            Stages emergency liquidation in MongoDB Atlas system_state.
-            Displays persistent banner on UI with Cancel option.
-            Automatically executes as soon as market opens (09:15 IST).
+        Executes emergency square off (or Square Off /w Trade) of all active portfolio holdings and positions:
+        - `mode="LIQUIDATE_ONLY"`: Square off all holdings at MKT and halt all new trades for the day.
+        - `mode="SQUARE_OFF_WITH_TRADE"`: Square off all holdings first at MKT when market opens, then allow
+          new same-day trades to execute using the freed capital.
         """
+        liq_mode = "SQUARE_OFF_WITH_TRADE" if str(mode or "").upper() in ("SQUARE_OFF_WITH_TRADE", "WITH_TRADE") else "LIQUIDATE_ONLY"
         with self._liquidation_lock:
             now_ts = time.time()
-            # Guard against duplicate concurrent execution within 5 seconds unless explicitly forced
-            if force_market_open is None and (now_ts - self._last_liquidation_time < 5.0):
+            # Guard against duplicate concurrent execution within 5 seconds unless explicitly forced or mode changed
+            cur_mode_mem = str(self._liquidation_state.get("mode", "LIQUIDATE_ONLY")).upper()
+            if force_market_open is None and liq_mode == cur_mode_mem and (now_ts - self._last_liquidation_time < 5.0):
                 logger.warning("liquidate_all_positions called too rapidly. Throttling execution.")
                 return {
                     "status": "THROTTLED",
@@ -2098,7 +2105,7 @@ class MegaBullService:
                     "source": "POSITION"
                 })
 
-            cancel_info = self.cancel_open_orders()
+            cancel_info = self.cancel_open_orders(preserve_staged_entries=(liq_mode == "SQUARE_OFF_WITH_TRADE"))
             try:
                 timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
             except Exception:
@@ -2113,6 +2120,7 @@ class MegaBullService:
                 return {
                     "status": "SUCCESS",
                     "case": "ALREADY_EMPTY",
+                    "mode": liq_mode,
                     "market_open": market_open,
                     "message": "Portfolio is already 100% clean. Zero active holdings or positions exist to square off.",
                     "holdings_squared_off": 0,
@@ -2121,13 +2129,14 @@ class MegaBullService:
                     "orders_cancelled": cancel_info
                 }
 
-            # Guard 2: If market is closed and square-off is already armed for market open, do not duplicate
-            if not market_open and cur_liq.get("armed") and cur_liq.get("status") == "SCHEDULED_FOR_MARKET_OPEN":
+            # Guard 2: If market is closed and same-mode square-off is already armed for market open, do not duplicate
+            if not market_open and cur_liq.get("armed") and cur_liq.get("status") == "SCHEDULED_FOR_MARKET_OPEN" and str(cur_liq.get("mode", "LIQUIDATE_ONLY")).upper() == liq_mode:
                 logger.info("Square off already armed for market open. Skipping duplicate staging.")
                 self._sync_staged_liquidation_orders(targets_to_close, timestamp_str)
                 return {
                     "status": "SUCCESS",
                     "case": "CASE_2_MARKET_CLOSED",
+                    "mode": liq_mode,
                     "market_open": False,
                     "message": f"Square off is already armed for market open (09:15 IST). All {len(targets_to_close)} stocks will be cleanly exited once.",
                     "holdings_count": len(targets_to_close),
@@ -2141,6 +2150,7 @@ class MegaBullService:
                 self._liquidation_state = {
                     "armed": True,
                     "status": "EXECUTING",
+                    "mode": liq_mode,
                     "armed_at": self._liquidation_state.get("armed_at", timestamp_str),
                     "market_open_at_stage": True,
                     "holdings_count": len(targets_to_close),
@@ -2293,13 +2303,18 @@ class MegaBullService:
                 self._liquidation_state = {
                     "armed": True,
                     "status": "SCHEDULED_FOR_MARKET_OPEN",
+                    "mode": liq_mode,
                     "armed_at": timestamp_str,
                     "market_open_at_stage": False,
                     "holdings_count": len(targets_to_close),
                     "holdings_snapshot": snapshot,
                     "executed_at": None,
                     "disarmed_at": None,
-                    "message": f"Market Closed: Scheduled emergency square-off for all {len(targets_to_close)} stocks at market open (09:15 IST). All buy orders cancelled."
+                    "message": (
+                        f"Square Off /w Trade Armed: Will exit all {len(targets_to_close)} stocks at MKT on market open (09:15 IST), then place today's confirmed trades."
+                        if liq_mode == "SQUARE_OFF_WITH_TRADE"
+                        else f"Market Closed: Scheduled emergency square-off for all {len(targets_to_close)} stocks at market open (09:15 IST). All buy orders cancelled."
+                    )
                 }
 
                 try:
@@ -2318,8 +2333,9 @@ class MegaBullService:
                 return {
                     "status": "SUCCESS",
                     "case": "CASE_2_MARKET_CLOSED",
+                    "mode": liq_mode,
                     "market_open": False,
-                    "message": f"Emergency liquidation armed for market open (09:15 IST). All {len(targets_to_close)} stocks will be sold at market price. All buy orders cancelled.",
+                    "message": self._liquidation_state["message"],
                     "holdings_count": len(targets_to_close),
                     "holdings_snapshot": snapshot,
                     "orders_cancelled": cancel_info

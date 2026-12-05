@@ -356,16 +356,33 @@ class LiveSyncWorker:
             if isinstance(pause_res, tuple) and len(pause_res) >= 2:
                 is_maint_paused, maint_reason = bool(pause_res[0]), str(pause_res[1] or "")
             liq_status = megabull_service.get_liquidation_status()
+            liq_mode = str(liq_status.get("mode", "LIQUIDATE_ONLY")).upper()
             is_liq_armed = bool(liq_status.get("armed", False))
             if is_liq_armed and market_open:
-                logger.info("Market is OPEN & Liquidation Armed: Executing portfolio emergency liquidation.")
-                liq_res = megabull_service.liquidate_all_positions(force_market_open=True)
+                logger.info(f"Market is OPEN & Liquidation Armed ({liq_mode}): Executing portfolio liquidation first.")
+                liq_res = megabull_service.liquidate_all_positions(force_market_open=True, mode=liq_mode)
                 if db_manager.staged_orders is not None and liq_res.get("status") == "SUCCESS":
                     db_manager.staged_orders.update_many(
                         {"is_liquidation_order": True},
                         {"$set": {"status": "EXECUTED", "executed_at": timestamp_str, "result": liq_res}}
                     )
                 amo_fired_count += 1
+                if liq_mode == "SQUARE_OFF_WITH_TRADE" and not bool(megabull_service.get_liquidation_status().get("armed", False)):
+                    # Re-fetch now-cleared holdings/orders and proceed with today's confirmed entries in same cycle
+                    raw_holdings = megabull_service.get_holdings(enrich_ltp=True)
+                    raw_orders = megabull_service.get_orders()
+                    open_orders = raw_orders.get("open", [])
+                    executed_orders = raw_orders.get("executed", [])
+                    active_symbols_map = {
+                        str(h.get("symbol", "")).strip().upper(): h
+                        for h in raw_holdings if int(h.get("qty", 0)) != 0
+                    }
+                    try:
+                        from online.services.risk_calculator import risk_calculator
+                        risk_calculator._cached_trading_settings = None
+                        risk_calculator._cached_broker_capital = None
+                    except Exception:
+                        pass
             halt_res = megabull_service.is_buying_halted_by_liquidation()
             if isinstance(halt_res, tuple) and len(halt_res) >= 2:
                 is_liq_halted, liq_halt_reason = bool(halt_res[0]), str(halt_res[1] or "")
@@ -486,7 +503,7 @@ class LiveSyncWorker:
                                 price=s_price,
                                 target_price=so.get("target_price"),
                                 sl_price=so.get("sl_price"),
-                                strategy=so.get("strategy", "50 MA Setup"),
+                                strategy=so.get("strategy", "Global Strategy"),
                                 product=so.get("product", "CNC"),
                                 order_type="MKT" if megabull_service.is_market_open() else so.get("order_type", "LIMIT"),
                                 enforce_duplicate_check=True

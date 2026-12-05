@@ -172,9 +172,14 @@
         <div class="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div class="flex items-center space-x-3 text-rose-100">
                 <span class="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 flex-shrink-0"></span>
-                <div class="leading-tight">
+                <div class="leading-tight" id="liquidationBannerText">
+                    {% if liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}
+                    <span class="font-bold text-amber-300">Scheduled Square Off /w Trade Armed:</span>
+                    <span class="text-rose-100 ml-1">All existing holdings will be sold at market open (09:15 IST) FIRST, then confirmed same-day setups (tagged After Square Off) will be placed.</span>
+                    {% else %}
                     <span class="font-bold text-rose-300">Scheduled Portfolio Liquidation Armed:</span>
                     <span class="text-rose-100 ml-1">All portfolio stocks are scheduled to be sold at market open (09:15 IST). All buy orders are cancelled and new buying is halted.</span>
+                    {% endif %}
                 </div>
             </div>
             <button onclick="cancelScheduledLiquidation()" id="btnCancelLiquidationBanner" class="px-3.5 py-1.5 rounded-lg font-semibold bg-white text-rose-950 hover:bg-neutral-100 flex items-center space-x-1.5 cursor-pointer flex-shrink-0">
@@ -231,9 +236,13 @@
                         <i data-lucide="table-2" class="w-3.5 h-3.5 text-[#94A3B8]"></i>
                         <span>Quantity Calculator</span>
                     </button>
-                    <button onclick="openLiquidateAllModal()" id="btnLiquidateAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/35 flex items-center space-x-1.5 cursor-pointer" title="Emergency Liquidate All: Square off all holdings at market price">
+                    <button onclick="openLiquidateAllModal('LIQUIDATE_ONLY')" id="btnLiquidateAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/35 flex items-center space-x-1.5 cursor-pointer" title="Emergency Liquidate All: Square off all holdings at market price (No new buys)">
                         <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                         <span>Square Off All</span>
+                    </button>
+                    <button onclick="openLiquidateAllModal('SQUARE_OFF_WITH_TRADE')" id="btnSquareOffWithTrade" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 flex items-center space-x-1.5 cursor-pointer" title="Square off all existing holdings at open, then execute confirmed trades using freed capital">
+                        <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                        <span>Square Off /w Trade</span>
                     </button>
                     <button onclick="openManualOrderModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -310,7 +319,7 @@
                     <i data-lucide="check-circle" class="w-4 h-4"></i>
                     <span>Confirmed Orders (Tomorrow)</span>
                     <span id="badgeConfirmedCount" class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/20 text-white">
-                        {% if liquidation_orders %}{{ liquidation_orders|length }} Exit{% else %}{{ confirmed_orders|length }}{% endif %}
+                        {% if liquidation_orders and liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}{{ liquidation_orders|length }} Exit + {{ confirmed_orders|length }}{% elif liquidation_orders %}{{ liquidation_orders|length }} Exit{% else %}{{ confirmed_orders|length }}{% endif %}
                     </span>
                 </button>
                 <button onclick="switchMainView('ALL_ORDERS')" id="tabBtnAllOrders" class="px-4 py-2 rounded-xl text-xs font-medium text-neutral-400 hover:text-white apple-spring flex items-center space-x-2">
@@ -346,15 +355,23 @@
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-base font-bold text-[#F1F5F9] tracking-tight">Scheduled Square-Off Exit Orders</h2>
-                            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                {% if liquidation_status and liquidation_status.armed %}ARMED FOR 09:15 AM MKT EXIT{% else %}SQUARE-OFF SESSION HALT{% endif %}
+                            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded {{ 'bg-amber-500/15 text-amber-300 border border-amber-500/30' if (liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE') else 'bg-rose-500/15 text-rose-400 border border-rose-500/30' }}">
+                                {% if liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}SQUARE OFF /W TRADE · EXITS FIRST THEN TRADES{% elif liquidation_status and liquidation_status.armed %}ARMED FOR 09:15 AM MKT EXIT{% else %}SQUARE-OFF SESSION HALT{% endif %}
                             </span>
                             <span class="px-2 py-0.5 text-[11px] font-mono rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">
-                                {{ liquidation_orders|length }} Queued Exit Order(s) · 0 New Buys Allowed
+                                {% if liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}
+                                    {{ liquidation_orders|length }} Queued Exit Order(s) · {{ confirmed_orders|length }} Post-Exit Trade(s)
+                                {% else %}
+                                    {{ liquidation_orders|length }} Queued Exit Order(s) · 0 New Buys Allowed
+                                {% endif %}
                             </span>
                         </div>
                         <p class="text-xs text-[#94A3B8] mt-1">
-                            All active holdings below are queued for automatic Market (MKT) square-off at 09:15 IST market open. All new buy orders and auto-allocations are strictly halted for the session.
+                            {% if liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}
+                                All active holdings below will be squared off at Market (MKT) price when market opens (09:15 IST). Once exits complete, confirmed same-day trades tagged <strong>After Square Off</strong> execute immediately.
+                            {% else %}
+                                All active holdings below are queued for automatic Market (MKT) square-off at 09:15 IST market open. All new buy orders and auto-allocations are strictly halted for the session.
+                            {% endif %}
                         </p>
                     </div>
                     {% if liquidation_status and liquidation_status.armed %}
@@ -384,7 +401,7 @@
                         </thead>
                         <tbody class="divide-y divide-white/[0.04]">
                             {% for lo in liquidation_orders %}
-                            <tr class="hover:bg-white/[0.02] vt-chart-row-hover" data-chart-symbol="{{ lo.symbol }}" data-chart-entry="{{ lo.avg_buy_price or 0 }}" title="Click to view daily candlestick chart (Price, 50 MA, BB Lower 20)">
+                            <tr class="hover:bg-white/[0.02] vt-chart-row-hover" data-chart-symbol="{{ lo.symbol }}" data-chart-entry="{{ lo.avg_buy_price or 0 }}" title="Click to view daily candlestick chart">
                                 <td class="py-3 px-4 text-center font-mono text-rose-400 font-bold">#{{ loop.index }}</td>
                                 <td class="py-3 px-4 font-mono">
                                     <span class="font-bold text-[#F1F5F9] text-sm">{{ lo.symbol }}</span>
@@ -438,10 +455,6 @@
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span>Re-evaluate Pool</span>
                     </button>
-                    <a href="/plan" class="apple-spring px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 flex items-center space-x-1.5">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>Filter Pipeline</span>
-                    </a>
                 </div>
             </section>
 
@@ -473,24 +486,30 @@
                                     #{{ loop.index }}
                                 </td>
                                 <td class="py-3.5 px-4 font-mono">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex items-center flex-wrap gap-1.5">
                                         <span class="font-bold text-white text-base tracking-tight">{{ order.symbol }}</span>
-                                        <span class="px-2 py-0.5 text-[10px] font-mono rounded-md bg-white/[0.05] text-neutral-300 hairline-border">{{ order.strategy or '50 MA Setup' }}</span>
+                                        <span class="px-2 py-0.5 text-[10px] font-mono rounded-md bg-white/[0.05] text-neutral-300 hairline-border">{{ order.strategy or 'Global Strategy' }}</span>
+                                        {% if order.pair_id %}
+                                        <span class="px-1.5 py-0.5 text-[9px] font-mono rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">PAIR {{ order.pair_id }}</span>
+                                        {% endif %}
                                     </div>
                                     <div class="text-[11px] text-neutral-400 truncate max-w-[200px]">{{ order.name or order.symbol }}</div>
                                 </td>
                                 <td class="py-3.5 px-3 font-mono">
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ 'bg-rose-500/15 text-rose-400 border border-rose-500/30' if (order.action or 'BUY')|upper == 'SELL' else 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' }}">
                                         {{ order.action or 'BUY' }}
                                     </span>
-                                    <div class="text-[10px] text-neutral-400 mt-0.5">High + ₹1.00</div>
+                                    {% if order.after_square_off %}
+                                    <div class="mt-1">
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">After Square Off</span>
+                                    </div>
+                                    {% endif %}
                                 </td>
                                 <td class="py-3.5 px-3 text-right font-mono font-bold text-white text-sm">
                                     ₹{{ "%.2f"|format(order.entry_price or order.buy_trigger or 0.0) }}
                                 </td>
                                 <td class="py-3.5 px-3 text-right font-mono">
                                     <span class="text-rose-400 font-semibold text-xs">₹{{ "%.2f"|format(order.sl_price or order.stop_loss or 0.0) }}</span>
-                                    <div class="text-[10px] text-neutral-400">Low - ₹1.00</div>
                                 </td>
                                 <td class="py-3.5 px-3 text-right font-mono">
                                     <span class="text-emerald-400 font-bold text-xs">₹{{ "%.2f"|format(order.target_1_2 or order.target_price or 0.0) }}</span>
@@ -513,10 +532,15 @@
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-3 text-center font-mono">
-                                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 inline-flex items-center space-x-1">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
-                                        <span>CONFIRMED</span>
-                                    </span>
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 inline-flex items-center space-x-1">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 "></span>
+                                            <span>CONFIRMED</span>
+                                        </span>
+                                        {% if order.after_square_off %}
+                                        <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">After Square Off</span>
+                                        {% endif %}
+                                    </div>
                                 </td>
                                 <td class="py-3.5 px-4 text-right font-mono">
                                     <button onclick="removeConfirmedOrder('{{ order.symbol }}')" class="apple-spring px-3 py-1.5 rounded-xl text-xs font-medium text-rose-400 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/30 flex items-center space-x-1.5 ml-auto  shadow-sm" title="Remove {{ order.symbol }} from confirmed orders">
@@ -604,9 +628,12 @@
                                     #{{ loop.index }}
                                 </td>
                                 <td class="py-3.5 px-4 font-mono">
-                                    <div class="flex items-center space-x-2">
+                                    <div class="flex items-center flex-wrap gap-1.5">
                                         <span class="font-bold text-white text-base tracking-tight">{{ order.symbol }}</span>
-                                        <span class="px-2 py-0.5 text-[10px] font-mono rounded-md bg-white/[0.05] text-neutral-300 hairline-border">{{ order.strategy or '50 MA Setup' }}</span>
+                                        <span class="px-2 py-0.5 text-[10px] font-mono rounded-md bg-white/[0.05] text-neutral-300 hairline-border">{{ order.strategy or 'Global Strategy' }}</span>
+                                        {% if order.pair_id %}
+                                        <span class="px-1.5 py-0.5 text-[9px] font-mono rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">PAIR {{ order.pair_id }}</span>
+                                        {% endif %}
                                     </div>
                                     <div class="text-[11px] text-neutral-400 truncate max-w-[200px]">{{ order.name or order.symbol }}</div>
                                 </td>
@@ -966,12 +993,12 @@
                         <span id="modalATR" class="text-white font-bold">32.2</span>
                     </div>
                     <div class="hairline-border rounded-lg p-2 bg-white/[0.02]">
-                        <span class="text-[9px] text-neutral-400 block">50 MA</span>
-                        <span id="modalMA50" class="text-white font-bold">2110.0</span>
+                        <span class="text-[9px] text-neutral-400 block">Ref Price</span>
+                        <span id="modalMA50" class="text-white font-bold">--</span>
                     </div>
                     <div class="hairline-border rounded-lg p-2 bg-white/[0.02]">
-                        <span class="text-[9px] text-neutral-400 block">Dist to MA</span>
-                        <span id="modalDistMA" class="text-white font-bold">-11.2</span>
+                        <span class="text-[9px] text-neutral-400 block">Signal Dist</span>
+                        <span id="modalDistMA" class="text-white font-bold">--</span>
                     </div>
                 </div>
 
@@ -995,7 +1022,7 @@
                         <div>
                             <div class="flex items-center space-x-2">
                                 <h3 id="placeOrderSymbol" class="text-lg font-bold text-white tracking-tight">SYMBOL</h3>
-                                <span id="placeOrderStrategyBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-neutral-300 hairline-border">50 MA Setup</span>
+                                <span id="placeOrderStrategyBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] text-neutral-300 hairline-border">Global Strategy</span>
                             </div>
                             <p id="placeOrderSubtext" class="text-xs text-apple-subtext">Automated Off-Market Staging &amp; Dynamic Bracket Management</p>
                         </div>
@@ -1138,8 +1165,8 @@
                         <div>
                             <label class="text-[11px] text-apple-subtext font-sans block mb-1">Strategy</label>
                             <select id="manualStrategy" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-blue-500/50">
-                                <option value="50 MA Setup">50 MA Setup</option>
-                                <option value="Global Forecast">Global Forecast</option>
+                                <option value="Global Strategy">Global Strategy</option>
+                                <option value="Pair Trading">Pair Trading</option>
                                 <option value="Custom Discretionary">Custom Discretionary</option>
                             </select>
                         </div>
@@ -1214,8 +1241,8 @@
                             <i data-lucide="flame" class="w-6 h-6 text-rose-400"></i>
                         </div>
                         <div>
-                            <h3 class="text-lg font-bold text-white tracking-tight">Square Off All Holdings</h3>
-                            <p class="text-xs text-rose-300 font-mono">Emergency Market Liquidation Protocol</p>
+                            <h3 id="liquidateModalTitle" class="text-lg font-bold text-white tracking-tight">Square Off All Holdings</h3>
+                            <p id="liquidateModalSubtitle" class="text-xs text-rose-300 font-mono">Emergency Market Liquidation Protocol</p>
                         </div>
                     </div>
                     <button onclick="closeLiquidateAllModal()" class="h-8 w-8 rounded-full hairline-border bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-neutral-400 hover:text-white apple-spring">
@@ -1234,7 +1261,7 @@
                         <i data-lucide="shield-alert" class="w-4 h-4"></i>
                         <span>Liquidation Safeguards &amp; Behavior:</span>
                     </div>
-                    <ul class="list-disc pl-5 space-y-1.5 text-rose-200">
+                    <ul id="liquidateModalBehaviorList" class="list-disc pl-5 space-y-1.5 text-rose-200">
                         <li><strong>Long Holdings</strong>: Liquidated via MARKET SELL orders at prevailing price.</li>
                         <li><strong>Short Holdings</strong>: Squared off via MARKET BUY (cover) orders.</li>
                         <li><strong>Order Cancellation</strong>: Cancels all pending/open broker orders and staged buy setups.</li>
@@ -1799,7 +1826,11 @@
                         <div class="text-[11px] text-neutral-400 truncate max-w-[170px]">${escapeHtml(ord.name || ord.symbol)}</div>
                     </td>
                     <td class="py-4 px-3">
-                        <div class="text-xs text-neutral-200 font-semibold">${escapeHtml(ord.strategy || '50 MA Setup')}</div>
+                        <div class="flex items-center flex-wrap gap-1.5">
+                            <span class="text-xs text-neutral-200 font-semibold">${escapeHtml(ord.strategy || 'Global Strategy')}</span>
+                            ${ord.pair_id ? `<span class="px-1.5 py-0.5 text-[9px] font-mono rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">PAIR ${escapeHtml(ord.pair_id)}</span>` : ''}
+                            ${ord.after_square_off ? `<span class="px-1.5 py-0.5 text-[9px] font-mono rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">After Square Off</span>` : ''}
+                        </div>
                         <div class="flex items-center space-x-2 text-[10px] text-neutral-400 mt-0.5">
                             <span class="text-amber-400 font-mono font-bold">+${Number(ord.predicted_r || 0).toFixed(2)} R</span>
                             <span>•</span>
@@ -2259,10 +2290,10 @@
                     </td>
                     <td class="py-3.5 px-4 text-center font-mono">
                         <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/[0.04] text-neutral-200 hairline-border inline-block">
-                            ${o.strategy || '50 MA Setup'}
+                            ${o.strategy || 'Global Strategy'}
                         </span>
                         <span class="text-[10px] text-apple-subtext block mt-0.5">
-                            ${o.setup_subclass || ('Setup' + o.setup_num)}
+                            ${o.pair_id ? ('PAIR ' + o.pair_id) : (o.setup_subclass || ('Setup' + (o.setup_num || 1)))}
                         </span>
                     </td>
                     <td class="py-3.5 px-4 text-center">
@@ -2452,7 +2483,7 @@
 
             document.getElementById('placeOrderBadge').textContent = (o.symbol || '').substring(0, 2);
             document.getElementById('placeOrderSymbol').textContent = o.symbol;
-            document.getElementById('placeOrderStrategyBadge').textContent = o.strategy || '50 MA Setup';
+            document.getElementById('placeOrderStrategyBadge').textContent = o.strategy || 'Global Strategy';
             setPlaceOrderAction(placedOrderAction);
 
             document.getElementById('placeOrderProduct').value = 'CNC';
@@ -2499,7 +2530,7 @@
                 price: parseFloat(document.getElementById('placeOrderPrice').value) || currentPlacedOrder.buy_trigger,
                 target_price: parseFloat(document.getElementById('placeOrderTarget').value) || currentPlacedOrder.target_price,
                 sl_price: parseFloat(document.getElementById('placeOrderSL').value) || currentPlacedOrder.sl_price,
-                strategy: currentPlacedOrder.strategy || '50 MA Setup',
+                strategy: currentPlacedOrder.strategy || 'Global Strategy',
                 product: document.getElementById('placeOrderProduct').value || 'CNC',
                 order_type: 'LIMIT',
                 enforce_duplicate_check: true
@@ -2633,7 +2664,7 @@
             const qty = parseInt(document.getElementById('manualQty').value) || 1;
             const tgt = parseFloat(document.getElementById('manualTarget').value) || null;
             const sl = parseFloat(document.getElementById('manualSL').value) || null;
-            const strat = document.getElementById('manualStrategy').value || '50 MA Setup';
+            const strat = document.getElementById('manualStrategy').value || 'Global Strategy';
             const prod = document.getElementById('manualProduct').value || 'CNC';
 
             const btn = document.getElementById('btnConfirmManualOrder');
@@ -2728,10 +2759,10 @@
 
             document.getElementById('modalRationale').textContent = o.rationale || o.outcome_detail;
 
-            document.getElementById('modalRSI').textContent = o.rsi.toFixed(1);
-            document.getElementById('modalATR').textContent = o.atr.toFixed(1);
-            document.getElementById('modalMA50').textContent = o.ma50.toFixed(1);
-            document.getElementById('modalDistMA').textContent = o.dist_low_ma50.toFixed(1);
+            document.getElementById('modalRSI').textContent = (o.rsi != null ? Number(o.rsi).toFixed(1) : '--');
+            document.getElementById('modalATR').textContent = (o.atr != null ? Number(o.atr).toFixed(1) : '--');
+            document.getElementById('modalMA50').textContent = (o.entry_price != null ? '₹' + Number(o.entry_price).toFixed(1) : '--');
+            document.getElementById('modalDistMA').textContent = (o.risk_per_share != null ? '₹' + Number(o.risk_per_share).toFixed(1) : '--');
 
             document.getElementById('orderModal').classList.remove('hidden');
         }
@@ -2745,13 +2776,38 @@
         // ==========================================
         let liquidationState = {{ liquidation_status|tojson|safe if liquidation_status else 'null' }};
         let isMarketOpenNow = {{ 'true' if is_market_open else 'false' }};
+        let currentLiquidateMode = 'LIQUIDATE_ONLY';
 
-        async function openLiquidateAllModal() {
+        async function openLiquidateAllModal(mode = 'LIQUIDATE_ONLY') {
+            currentLiquidateMode = mode === 'SQUARE_OFF_WITH_TRADE' ? 'SQUARE_OFF_WITH_TRADE' : 'LIQUIDATE_ONLY';
+            const isWithTrade = currentLiquidateMode === 'SQUARE_OFF_WITH_TRADE';
+
             const modal = document.getElementById('liquidateAllModal');
+            const titleEl = document.getElementById('liquidateModalTitle');
+            const subtitleEl = document.getElementById('liquidateModalSubtitle');
+            const behaviorListEl = document.getElementById('liquidateModalBehaviorList');
             const noticeEl = document.getElementById('liquidateModalMarketNotice');
             const listEl = document.getElementById('liquidateHoldingsList');
             const countEl = document.getElementById('liquidateHoldingsCount');
             const confirmBtnText = document.getElementById('btnConfirmLiquidateText');
+
+            if (titleEl) titleEl.textContent = isWithTrade ? 'Square Off /w Trade' : 'Square Off All Holdings';
+            if (subtitleEl) subtitleEl.textContent = isWithTrade
+                ? 'Market-Open Exit First, Then Same-Day Auto Execution'
+                : 'Emergency Market Liquidation Protocol';
+            if (behaviorListEl) {
+                behaviorListEl.innerHTML = isWithTrade ? `
+                    <li><strong>Market-Open Exit First</strong>: All current Long &amp; Short holdings exit via MKT orders at 09:15 IST open.</li>
+                    <li><strong>Real Current KPIs</strong>: Budget &amp; buffer cards remain at real current cash until exits actually fill.</li>
+                    <li><strong>Confirmed List Preview</strong>: Confirmed Orders list immediately recalculates against freed capital with an <strong>After Square Off</strong> tag.</li>
+                    <li><strong>Same-Day Auto Execution</strong>: Once exits finish at market open, confirmed orders fire automatically on the same day.</li>
+                ` : `
+                    <li><strong>Long Holdings</strong>: Liquidated via MARKET SELL orders at prevailing price.</li>
+                    <li><strong>Short Holdings</strong>: Squared off via MARKET BUY (cover) orders.</li>
+                    <li><strong>Order Cancellation</strong>: Cancels all pending/open broker orders and staged buy setups.</li>
+                    <li><strong>No New Buying</strong>: Halts all subsequent buying until liquidation finishes or is cancelled.</li>
+                `;
+            }
 
             listEl.innerHTML = '<div class="text-center py-4 text-apple-subtext">Fetching live holdings...</div>';
             modal.classList.remove('hidden');
@@ -2769,24 +2825,36 @@
 
                 if (isMarketOpenNow) {
                     noticeEl.className = "p-3.5 rounded-2xl hairline-border bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono space-y-1";
-                    noticeEl.innerHTML = `
+                    noticeEl.innerHTML = isWithTrade ? `
+                        <div class="flex items-center space-x-2 font-bold text-emerald-200">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
+                            <span>CASE 1: LIVE MARKET OPEN · SQUARE OFF /W TRADE</span>
+                        </div>
+                        <p class="text-emerald-100 text-[11px]">Clicking confirm immediately exits all holdings at MKT price and updates your confirmed orders queue for same-day execution.</p>
+                    ` : `
                         <div class="flex items-center space-x-2 font-bold text-emerald-200">
                             <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
                             <span>CASE 1: LIVE MARKET OPEN (09:15 – 15:30 IST)</span>
                         </div>
                         <p class="text-emerald-100 text-[11px]">Clicking confirm will immediately transmit MARKET exit orders to MegaBull to sell all holdings at prevailing prices. All pending orders will be cancelled instantly.</p>
                     `;
-                    confirmBtnText.textContent = "Execute Market Square Off Now";
+                    confirmBtnText.textContent = isWithTrade ? "Square Off & Trade Now" : "Execute Market Square Off Now";
                 } else {
                     noticeEl.className = "p-3.5 rounded-2xl hairline-border bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono space-y-1";
-                    noticeEl.innerHTML = `
+                    noticeEl.innerHTML = isWithTrade ? `
+                        <div class="flex items-center space-x-2 font-bold text-amber-200">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span>CASE 2: MARKET CLOSED · SQUARE OFF /W TRADE</span>
+                        </div>
+                        <p class="text-amber-100 text-[11px]">Existing holdings will be squared off FIRST at 09:15 IST open, then today's confirmed trades (tagged <strong>After Square Off</strong>) will be placed immediately on the same session.</p>
+                    ` : `
                         <div class="flex items-center space-x-2 font-bold text-amber-200">
                             <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
                             <span>CASE 2: MARKET CURRENTLY CLOSED</span>
                         </div>
                         <p class="text-amber-100 text-[11px]">MegaBull market is closed. Clicking confirm will STAGE emergency liquidation in MongoDB. All stocks will be sold automatically as soon as the market opens (09:15 IST). All buy orders are cancelled, and a persistent banner with a Cancel button will appear.</p>
                     `;
-                    confirmBtnText.textContent = "Arm Liquidation for Market Open";
+                    confirmBtnText.textContent = isWithTrade ? "Arm Square Off /w Trade" : "Arm Liquidation for Market Open";
                 }
 
                 const holdings = (holdingsResp && holdingsResp.data) ? holdingsResp.data : [];
@@ -2827,6 +2895,7 @@
         async function executeLiquidateAll() {
             const btn = document.getElementById('btnConfirmLiquidateAll');
             const btnText = document.getElementById('btnConfirmLiquidateText');
+            const isWithTrade = currentLiquidateMode === 'SQUARE_OFF_WITH_TRADE';
             btn.disabled = true;
             btnText.textContent = 'Transmitting Order...';
 
@@ -2834,7 +2903,7 @@
                 const res = await fetch('/api/megabull/liquidate-all', {
                     method: 'POST',
                     headers: { 'Content-Type':'application/json' },
-                    body: JSON.stringify({})
+                    body: JSON.stringify({ mode: currentLiquidateMode })
                 });
                 const data = await res.json();
 
@@ -2842,13 +2911,25 @@
                     closeLiquidateAllModal();
                     const detail = data.data || {};
                     if (detail.case === 'CASE_1_MARKET_OPEN') {
-                        showToast(`Immediate Liquidation Complete: Squared off ${detail.holdings_squared_off} holdings at market price. All orders cancelled.`, 'success');
+                        showToast(
+                            isWithTrade ? 'Square Off /w Trade Complete' : 'Immediate Liquidation Complete',
+                            `Squared off ${detail.holdings_squared_off} holdings at market price.${isWithTrade ? ' Confirmed orders refreshed.' : ' All pending orders cancelled.'}`,
+                            true
+                        );
                     } else {
-                        document.getElementById('liquidationBanner').classList.remove('hidden');
-                        showToast(`Emergency Liquidation Scheduled for Market Open (09:15 IST). All ${detail.holdings_count} stocks will be sold. All buy orders cancelled.`, 'warning');
+                        document.getElementById('liquidationBanner')?.classList.remove('hidden');
+                        showToast(
+                            isWithTrade ? 'Square Off /w Trade Armed' : 'Emergency Liquidation Scheduled',
+                            isWithTrade
+                                ? `All ${detail.holdings_count} holdings exit first at 09:15 IST, then confirmed orders execute same day.`
+                                : `All ${detail.holdings_count} stocks will be sold at 09:15 IST. All buy orders cancelled.`,
+                            true
+                        );
                     }
-                    fetchOrdersAndStats();
-                    pollLiquidationStatus();
+                    if (data.plan && typeof renderAllocationUI === 'function') {
+                        renderAllocationUI(data.plan);
+                    }
+                    setTimeout(() => window.location.reload(), 450);
                 } else {
                     alert('Error executing liquidation: ' + (data.detail || data.message || 'Unknown error'));
                 }
@@ -2856,12 +2937,12 @@
                 alert('Network error executing liquidation: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btnText.textContent = 'Confirm Square Off All';
+                btnText.textContent = isWithTrade ? 'Arm Square Off /w Trade' : 'Confirm Square Off All';
             }
         }
 
         async function cancelScheduledLiquidation() {
-            if (!confirm('Are you sure you want to CANCEL the scheduled emergency liquidation and restore normal trading operations?')) {
+            if (!confirm('Are you sure you want to CANCEL the scheduled liquidation and restore normal trading operations?')) {
                 return;
             }
 
@@ -2876,9 +2957,12 @@
                 const data = await res.json();
 
                 if (res.ok && data.status === 'SUCCESS') {
-                    document.getElementById('liquidationBanner').classList.add('hidden');
-                    showToast('Scheduled liquidation cancelled. Normal trading operations restored.', 'success');
-                    pollLiquidationStatus();
+                    document.getElementById('liquidationBanner')?.classList.add('hidden');
+                    showToast('Liquidation Cancelled', 'Scheduled liquidation cancelled and confirmed order list recalculated.', true);
+                    if (data.plan && typeof renderAllocationUI === 'function') {
+                        renderAllocationUI(data.plan);
+                    }
+                    setTimeout(() => window.location.reload(), 450);
                 } else {
                     alert('Error cancelling liquidation: ' + (data.detail || data.message || 'Unknown error'));
                 }

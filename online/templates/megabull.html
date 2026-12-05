@@ -156,8 +156,13 @@
             <div class="flex items-center space-x-3 text-rose-100">
                 <span class="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 flex-shrink-0"></span>
                 <div class="leading-tight">
+                    {% if liquidation_status and liquidation_status.mode == 'SQUARE_OFF_WITH_TRADE' %}
+                    <span class="font-bold text-amber-300">Scheduled Square Off /w Trade Armed:</span>
+                    <span class="text-rose-100 ml-1">All portfolio stocks exit at market open (09:15 IST) FIRST, then confirmed same-day trades (tagged After Square Off) execute automatically.</span>
+                    {% else %}
                     <span class="font-bold text-rose-300">Scheduled Portfolio Liquidation Armed:</span>
                     <span class="text-rose-100 ml-1">All portfolio stocks are scheduled to be sold at market open (09:15 IST). All buy orders are cancelled and new buying is halted.</span>
+                    {% endif %}
                 </div>
             </div>
             <button onclick="cancelScheduledLiquidation()" id="btnCancelLiquidationBanner" class="px-3.5 py-1.5 rounded-lg font-semibold bg-white text-rose-950 hover:bg-neutral-100 flex items-center space-x-1.5 cursor-pointer flex-shrink-0">
@@ -192,9 +197,13 @@
                     <i data-lucide="shield-check" id="syncBracketsIcon" class="w-3.5 h-3.5"></i>
                     <span>Sync Brackets</span>
                 </button>
-                <button onclick="openLiquidateAllModal()" id="btnLiquidateAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/35 flex items-center space-x-1.5 cursor-pointer" title="Emergency Liquidate All: Square off all holdings at market price">
+                <button onclick="openLiquidateAllModal('LIQUIDATE_ONLY')" id="btnLiquidateAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/35 flex items-center space-x-1.5 cursor-pointer" title="Emergency Liquidate All: Square off all holdings at market price (No new buys)">
                     <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                     <span>Square Off All</span>
+                </button>
+                <button onclick="openLiquidateAllModal('SQUARE_OFF_WITH_TRADE')" id="btnSquareOffWithTrade" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 flex items-center space-x-1.5 cursor-pointer" title="Square off all existing holdings at open, then execute confirmed trades on same session">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                    <span>Square Off /w Trade</span>
                 </button>
                 <button onclick="openManualOrderModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center space-x-1.5 cursor-pointer">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -930,8 +939,8 @@
                     <div>
                         <label class="text-[11px] text-apple-subtext font-sans block mb-1">Strategy</label>
                         <select id="manualStrategy" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-blue-500/50">
-                            <option value="50 MA Setup">50 MA Setup</option>
-                            <option value="Global Forecast">Global Forecast</option>
+                            <option value="Global Strategy">Global Strategy</option>
+                            <option value="Pair Trading">Pair Trading</option>
                             <option value="Custom Discretionary">Custom Discretionary</option>
                         </select>
                     </div>
@@ -1006,8 +1015,8 @@
                         <i data-lucide="flame" class="w-6 h-6 text-rose-400"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-bold text-white tracking-tight">Square Off All Holdings</h3>
-                        <p class="text-xs text-rose-300 font-mono">Emergency Market Liquidation Protocol</p>
+                        <h3 id="liquidateModalTitle" class="text-lg font-bold text-white tracking-tight">Square Off All Holdings</h3>
+                        <p id="liquidateModalSubtitle" class="text-xs text-rose-300 font-mono">Emergency Market Liquidation Protocol</p>
                     </div>
                 </div>
                 <button onclick="closeLiquidateAllModal()" class="h-8 w-8 rounded-full hairline-border bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-neutral-400 hover:text-white apple-spring">
@@ -1026,7 +1035,7 @@
                     <i data-lucide="shield-alert" class="w-4 h-4"></i>
                     <span>Liquidation Safeguards &amp; Behavior:</span>
                 </div>
-                <ul class="list-disc pl-5 space-y-1.5 text-rose-200">
+                <ul id="liquidateModalBehaviorList" class="list-disc pl-5 space-y-1.5 text-rose-200">
                     <li><strong>Long Holdings</strong>: Liquidated via MARKET SELL orders at prevailing price.</li>
                     <li><strong>Short Holdings</strong>: Squared off via MARKET BUY (cover) orders.</li>
                     <li><strong>Order Cancellation</strong>: Cancels all pending/open broker orders and staged buy setups.</li>
@@ -1351,7 +1360,7 @@
             const qty = parseInt(document.getElementById('manualQty').value) || 1;
             const tgt = parseFloat(document.getElementById('manualTarget').value) || null;
             const sl = parseFloat(document.getElementById('manualSL').value) || null;
-            const strat = document.getElementById('manualStrategy').value || '50 MA Setup';
+            const strat = document.getElementById('manualStrategy').value || 'Global Strategy';
             const prod = document.getElementById('manualProduct').value || 'CNC';
 
             const btn = document.getElementById('btnConfirmManualOrder');
@@ -1479,13 +1488,38 @@
         // ==========================================
         let liquidationState = {{ liquidation_status|tojson|safe if liquidation_status else 'null' }};
         let isMarketOpenNow = {{ 'true' if is_market_open else 'false' }};
+        let currentLiquidateMode = 'LIQUIDATE_ONLY';
 
-        async function openLiquidateAllModal() {
+        async function openLiquidateAllModal(mode = 'LIQUIDATE_ONLY') {
+            currentLiquidateMode = mode === 'SQUARE_OFF_WITH_TRADE' ? 'SQUARE_OFF_WITH_TRADE' : 'LIQUIDATE_ONLY';
+            const isWithTrade = currentLiquidateMode === 'SQUARE_OFF_WITH_TRADE';
+
             const modal = document.getElementById('liquidateAllModal');
+            const titleEl = document.getElementById('liquidateModalTitle');
+            const subtitleEl = document.getElementById('liquidateModalSubtitle');
+            const behaviorListEl = document.getElementById('liquidateModalBehaviorList');
             const noticeEl = document.getElementById('liquidateModalMarketNotice');
             const listEl = document.getElementById('liquidateHoldingsList');
             const countEl = document.getElementById('liquidateHoldingsCount');
             const confirmBtnText = document.getElementById('btnConfirmLiquidateText');
+
+            if (titleEl) titleEl.textContent = isWithTrade ? 'Square Off /w Trade' : 'Square Off All Holdings';
+            if (subtitleEl) subtitleEl.textContent = isWithTrade
+                ? 'Market-Open Exit First, Then Same-Day Auto Execution'
+                : 'Emergency Market Liquidation Protocol';
+            if (behaviorListEl) {
+                behaviorListEl.innerHTML = isWithTrade ? `
+                    <li><strong>Market-Open Exit First</strong>: All current Long &amp; Short holdings exit via MKT orders at 09:15 IST open.</li>
+                    <li><strong>Real Current KPIs</strong>: Budget &amp; buffer cards remain at real current cash until exits actually fill.</li>
+                    <li><strong>Confirmed List Preview</strong>: Confirmed Orders list immediately recalculates against freed capital with an <strong>After Square Off</strong> tag.</li>
+                    <li><strong>Same-Day Auto Execution</strong>: Once exits finish at market open, confirmed orders fire automatically on the same day.</li>
+                ` : `
+                    <li><strong>Long Holdings</strong>: Liquidated via MARKET SELL orders at prevailing price.</li>
+                    <li><strong>Short Holdings</strong>: Squared off via MARKET BUY (cover) orders.</li>
+                    <li><strong>Order Cancellation</strong>: Cancels all pending/open broker orders and staged buy setups.</li>
+                    <li><strong>No New Buying</strong>: Halts all subsequent buying until liquidation finishes or is cancelled.</li>
+                `;
+            }
 
             listEl.innerHTML = '<div class="text-center py-4 text-apple-subtext">Fetching live holdings...</div>';
             modal.classList.remove('hidden');
@@ -1503,24 +1537,36 @@
 
                 if (isMarketOpenNow) {
                     noticeEl.className = "p-3.5 rounded-2xl hairline-border bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono space-y-1";
-                    noticeEl.innerHTML = `
+                    noticeEl.innerHTML = isWithTrade ? `
+                        <div class="flex items-center space-x-2 font-bold text-emerald-200">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
+                            <span>CASE 1: LIVE MARKET OPEN · SQUARE OFF /W TRADE</span>
+                        </div>
+                        <p class="text-emerald-100 text-[11px]">Clicking confirm immediately exits all holdings at MKT price and prepares confirmed orders for same-day execution.</p>
+                    ` : `
                         <div class="flex items-center space-x-2 font-bold text-emerald-200">
                             <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 "></span>
                             <span>CASE 1: LIVE MARKET OPEN (09:15 – 15:30 IST)</span>
                         </div>
                         <p class="text-emerald-100 text-[11px]">Clicking confirm will immediately transmit MARKET exit orders to MegaBull to sell all holdings at prevailing prices. All pending orders will be cancelled instantly.</p>
                     `;
-                    confirmBtnText.textContent = "Execute Market Square Off Now";
+                    confirmBtnText.textContent = isWithTrade ? "Square Off & Trade Now" : "Execute Market Square Off Now";
                 } else {
                     noticeEl.className = "p-3.5 rounded-2xl hairline-border bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono space-y-1";
-                    noticeEl.innerHTML = `
+                    noticeEl.innerHTML = isWithTrade ? `
+                        <div class="flex items-center space-x-2 font-bold text-amber-200">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span>CASE 2: MARKET CLOSED · SQUARE OFF /W TRADE</span>
+                        </div>
+                        <p class="text-amber-100 text-[11px]">Existing holdings will be squared off FIRST at 09:15 IST open, then today's confirmed trades (tagged <strong>After Square Off</strong>) will be placed immediately on the same session.</p>
+                    ` : `
                         <div class="flex items-center space-x-2 font-bold text-amber-200">
                             <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
                             <span>CASE 2: MARKET CURRENTLY CLOSED</span>
                         </div>
                         <p class="text-amber-100 text-[11px]">MegaBull market is closed. Clicking confirm will STAGE emergency liquidation in MongoDB. All stocks will be sold automatically as soon as the market opens (09:15 IST). All buy orders are cancelled, and a persistent banner with a Cancel button will appear.</p>
                     `;
-                    confirmBtnText.textContent = "Arm Liquidation for Market Open";
+                    confirmBtnText.textContent = isWithTrade ? "Arm Square Off /w Trade" : "Arm Liquidation for Market Open";
                 }
 
                 const holdings = (holdingsResp && holdingsResp.data) ? holdingsResp.data : [];
@@ -1561,6 +1607,7 @@
         async function executeLiquidateAll() {
             const btn = document.getElementById('btnConfirmLiquidateAll');
             const btnText = document.getElementById('btnConfirmLiquidateText');
+            const isWithTrade = currentLiquidateMode === 'SQUARE_OFF_WITH_TRADE';
             btn.disabled = true;
             btnText.textContent = 'Transmitting Order...';
 
@@ -1568,7 +1615,7 @@
                 const res = await fetch('/api/megabull/liquidate-all', {
                     method: 'POST',
                     headers: { 'Content-Type':'application/json' },
-                    body: JSON.stringify({})
+                    body: JSON.stringify({ mode: currentLiquidateMode })
                 });
                 const data = await res.json();
 
@@ -1576,13 +1623,22 @@
                     closeLiquidateAllModal();
                     const detail = data.data || {};
                     if (detail.case === 'CASE_1_MARKET_OPEN') {
-                        showToast('Immediate Liquidation Complete', `Squared off ${detail.holdings_squared_off} holdings at market price. All orders cancelled.`, true);
+                        showToast(
+                            isWithTrade ? 'Square Off /w Trade Complete' : 'Immediate Liquidation Complete',
+                            `Squared off ${detail.holdings_squared_off} holdings at market price.${isWithTrade ? ' Confirmed orders updated.' : ' All orders cancelled.'}`,
+                            true
+                        );
                     } else {
-                        document.getElementById('liquidationBanner').classList.remove('hidden');
-                        showToast('Emergency Liquidation Scheduled', `All ${detail.holdings_count} stocks will be sold at market open (09:15 IST). All buy orders cancelled.`, false);
+                        document.getElementById('liquidationBanner')?.classList.remove('hidden');
+                        showToast(
+                            isWithTrade ? 'Square Off /w Trade Armed' : 'Emergency Liquidation Scheduled',
+                            isWithTrade
+                                ? `All ${detail.holdings_count} holdings will be exited at 09:15 IST, then same-day confirmed trades will execute.`
+                                : `All ${detail.holdings_count} stocks will be sold at market open (09:15 IST). All buy orders cancelled.`,
+                            true
+                        );
                     }
-                    await refreshMegaBullData();
-                    pollLiquidationStatus();
+                    setTimeout(() => window.location.reload(), 450);
                 } else {
                     alert('Error executing liquidation: ' + (data.detail || data.message || 'Unknown error'));
                 }
@@ -1590,7 +1646,7 @@
                 alert('Network error executing liquidation: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btnText.textContent = 'Confirm Square Off All';
+                btnText.textContent = isWithTrade ? 'Arm Square Off /w Trade' : 'Confirm Square Off All';
             }
         }
 
