@@ -334,6 +334,9 @@ class TestOnlinePairAndSquareOffTrade(unittest.TestCase):
         r_strat = client.get("/strategies")
         self.assertIn("Global Strategy", r_strat.text)
         self.assertIn("Pair Trading", r_strat.text)
+        r_sw = client.get("/service-worker.js")
+        self.assertEqual(r_sw.status_code, 200)
+        self.assertIn("unregister()", r_sw.text)
 
 
 if __name__ == "__main__":

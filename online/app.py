@@ -17,7 +17,7 @@ from urllib.parse import parse_qs
 from pydantic import BaseModel, Field
 
 from fastapi import FastAPI, Request, Query, HTTPException, Depends
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
@@ -180,6 +180,43 @@ async def logout(request: Request):
         logger.info(f"User '{user}' signed out.")
     request.session.clear()
     return RedirectResponse(url="/login", status_code=303)
+
+
+@app.get("/service-worker.js")
+async def cleanup_stale_service_worker():
+    """
+    Self-unregistering service worker stub so browsers with a cached PWA/SW
+    from another local app (e.g. llama-server on :8080) automatically unregister
+    the stale worker and clear its cache when updating.
+    """
+    js = """
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    } catch (e) {}
+    try {
+      await self.registration.unregister();
+    } catch (e) {}
+    try {
+      const clients = await self.clients.matchAll({ type: 'window' });
+      for (const client of clients) {
+        client.navigate(client.url);
+      }
+    } catch (e) {}
+  })());
+});
+""".strip()
+    return Response(
+        content=js,
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Service-Worker-Allowed": "/",
+        },
+    )
 
 
 # ==============================================================================
