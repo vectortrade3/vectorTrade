@@ -468,8 +468,16 @@ class OfflineDailyScheduler:
         logger.info("OfflineDailyScheduler background thread stopped.")
 
     def start(self):
-        """Starts the scheduler in a background daemon thread after verifying laptop lock."""
+        """Starts the scheduler in a background daemon thread after verifying laptop lock & enabled flag."""
         enforce_laptop_only(exit_on_fail=False)
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(BASE_DIR / ".env", override=False)
+        except Exception:
+            pass
+        if str(os.environ.get("AUTO_ANALYSIS_ENABLED", "true")).strip().lower() in ("0", "false", "no", "off"):
+            logger.info("[Scheduler] Auto-analysis scheduler is switched off (AUTO_ANALYSIS_ENABLED=false).")
+            return
         with self._lock:
             if self._running:
                 logger.warning("Scheduler is already running.")

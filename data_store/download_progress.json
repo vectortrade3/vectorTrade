@@ -5,12 +5,12 @@
   "current_index": 207,
   "total_stocks": 207,
   "percentage": 100.0,
-  "from_date": "2026-11-27",
-  "to_date": "2026-11-27",
-  "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
-  "elapsed_seconds": 124.3,
+  "from_date": "2026-12-03",
+  "to_date": "2026-12-05",
+  "message": "Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable).",
+  "elapsed_seconds": 71.9,
   "error": null,
-  "last_downloaded_date": "2026-11-27",
-  "last_append_date": "2026-11-27",
-  "updated_at": "2026-11-27T16:02:51.393329+05:30"
+  "last_downloaded_date": "2026-12-05",
+  "last_append_date": "2026-12-05",
+  "updated_at": "2026-12-05T12:44:36.927222+05:30"
 }

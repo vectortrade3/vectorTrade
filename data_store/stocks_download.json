@@ -1,10 +1,46 @@
 {
-  "last_downloaded_date": "2026-11-27",
+  "last_downloaded_date": "2026-12-05",
   "status": "COMPLETED",
-  "total_stocks": 207,
-  "last_updated": "2026-11-27T16:02:51.393329+05:30",
-  "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
+  "total_stocks": 149,
+  "last_updated": "2026-12-05T12:44:36.925876+05:30",
+  "message": "Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable).",
   "download_history": [
+    {
+      "timestamp": "2026-12-05T12:44:36.925876+05:30",
+      "date_synced": "2026-12-05",
+      "last_append_date": "2026-12-05",
+      "status": "COMPLETED",
+      "stocks_updated": 149,
+      "duration_seconds": 71.89,
+      "message": "Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable)."
+    },
+    {
+      "timestamp": "2026-12-02T11:10:56.119197+05:30",
+      "date_synced": "2026-12-02",
+      "last_append_date": "2026-12-02",
+      "status": "COMPLETED",
+      "stocks_updated": 149,
+      "duration_seconds": 1035.93,
+      "message": "Successfully stored 375,433 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-02 (58 skipped <10y/unavailable)."
+    },
+    {
+      "timestamp": "2026-12-01T21:54:31.377540+05:30",
+      "date_synced": "2026-12-01",
+      "last_append_date": "2026-12-01",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 113.77,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-12-01."
+    },
+    {
+      "timestamp": "2026-11-30T16:03:23.061764+05:30",
+      "date_synced": "2026-11-30",
+      "last_append_date": "2026-11-30",
+      "status": "COMPLETED",
+      "stocks_updated": 207,
+      "duration_seconds": 162.52,
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-30."
+    },
     {
       "timestamp": "2026-11-27T16:02:51.393329+05:30",
       "date_synced": "2026-11-27",
@@ -259,7 +295,243 @@
       "message": "Appended records up to 2026-10-30 across 207 constituents in 90.2s."
     }
   ],
-  "last_append_date": "2026-11-27",
-  "last_download_run_date": "2026-11-27",
-  "last_run_timestamp": "2026-11-27T16:02:51.393329+05:30"
+  "last_append_date": "2026-12-05",
+  "last_download_run_date": "2026-12-05",
+  "last_run_timestamp": "2026-12-05T12:44:36.925876+05:30",
+  "raw_data_dir": "stocks_past_data/raw/",
+  "skipped_stocks": [
+    {
+      "symbol": "360ONE",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ABCAPITAL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ADANIGREEN",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ATGL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "AUBANK",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "BDL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "BHEL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "COCHINSHIP",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "DIXON",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "DMART",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ENRIN",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ETERNAL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "GLENMARK",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "GRASIM",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "GROWW",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "HAL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "HDFCAMC",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "HDFCLIFE",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "HUDCO",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "HYUNDAI",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ICICIAMC",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "ICICIGI",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "INDIGO",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "IRCTC",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "IREDA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "IRFC",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "JIOFIN",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "KALYANKJIL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "KPITTECH",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "LENSKART",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "LGEINDIA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "LICI",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "LODHA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "MANKIND",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "MAXHEALTH",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "MAZDOCK",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "MEESHO",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "NESTLEIND",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "NYKAA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "PATANJALI",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "PAYTM",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "POLICYBZR",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "POLYCAB",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "POWERINDIA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "PREMIERENE",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "RVNL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "SBICARD",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "SBILIFE",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "SUZLON",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "SWIGGY",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "TATACAP",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "TIINDIA",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "TMCV",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "VAML",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "VBL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "VEDL",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "VMM",
+      "reason": "Not in 10-year baseline universe"
+    },
+    {
+      "symbol": "WAAREEENER",
+      "reason": "Not in 10-year baseline universe"
+    }
+  ],
+  "skipped_count": 58
 }

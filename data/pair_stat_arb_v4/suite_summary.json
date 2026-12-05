@@ -1,0 +1,806 @@
+{
+  "status": "SUCCESS",
+  "generated_at": "2026-12-05 00:19:16",
+  "strategies": {
+    "s1": {
+      "key": "s1",
+      "short_label": "S1 \u00b7 Classic v1",
+      "title": "Strategy 1: Cointegrated Stat-Arb v1 (Classic)",
+      "tagline": "Entry |Z|>=2.0 \u00b7 Exit Z=0.0 \u00b7 SL Z=3.50 \u00b7 Equal Beta-Neutral Units",
+      "horizons": {
+        "1y": {
+          "strategy_key": "s1",
+          "strategy_title": "Strategy 1: Cointegrated Stat-Arb v1 (Classic)",
+          "version": "1.0.0",
+          "horizon": "1y",
+          "horizon_label": "Result 1 Year",
+          "start_date": "2025-11-25",
+          "end_date": "2026-12-02",
+          "trading_days": 252,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": -0.31,
+          "gross_return_pct": 4.42,
+          "win_rate_pct": 50.0,
+          "gross_win_rate_pct": 54.65,
+          "net_wins": 43,
+          "net_losses": 43,
+          "profit_factor": 0.98,
+          "gross_profit_factor": 1.54,
+          "max_drawdown_pct": 4.98,
+          "gross_max_drawdown_pct": 3.39,
+          "total_trades": 86,
+          "avg_hold_days": 22.26,
+          "avg_net_trade_pct": 0.22,
+          "exit_breakdown": {
+            "TARGET_Z0.00": {
+              "count": 47,
+              "pct": 54.7
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 32,
+              "pct": 37.2
+            },
+            "PARTITION_END": {
+              "count": 7,
+              "pct": 8.1
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 0,
+            "earnings_blackout_blocked": 0,
+            "earnings_note": "No earnings blackout configured for this strategy."
+          }
+        },
+        "3y": {
+          "strategy_key": "s1",
+          "strategy_title": "Strategy 1: Cointegrated Stat-Arb v1 (Classic)",
+          "version": "1.0.0",
+          "horizon": "3y",
+          "horizon_label": "Result 3 Years",
+          "start_date": "2023-11-08",
+          "end_date": "2026-12-02",
+          "trading_days": 756,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 15.39,
+          "gross_return_pct": 34.46,
+          "win_rate_pct": 58.87,
+          "gross_win_rate_pct": 63.12,
+          "net_wins": 166,
+          "net_losses": 116,
+          "profit_factor": 1.31,
+          "gross_profit_factor": 1.83,
+          "max_drawdown_pct": 5.9,
+          "gross_max_drawdown_pct": 4.35,
+          "total_trades": 282,
+          "avg_hold_days": 19.74,
+          "avg_net_trade_pct": 0.507,
+          "exit_breakdown": {
+            "TARGET_Z0.00": {
+              "count": 196,
+              "pct": 69.5
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 79,
+              "pct": 28.0
+            },
+            "PARTITION_END": {
+              "count": 7,
+              "pct": 2.5
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": true,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 0,
+            "earnings_blackout_blocked": 0,
+            "earnings_note": "No earnings blackout configured for this strategy."
+          }
+        },
+        "5y": {
+          "strategy_key": "s1",
+          "strategy_title": "Strategy 1: Cointegrated Stat-Arb v1 (Classic)",
+          "version": "1.0.0",
+          "horizon": "5y",
+          "horizon_label": "Result 5 Years",
+          "start_date": "2021-10-27",
+          "end_date": "2026-12-02",
+          "trading_days": 1260,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 24.64,
+          "gross_return_pct": 58.07,
+          "win_rate_pct": 56.85,
+          "gross_win_rate_pct": 60.9,
+          "net_wins": 253,
+          "net_losses": 192,
+          "profit_factor": 1.28,
+          "gross_profit_factor": 1.72,
+          "max_drawdown_pct": 7.42,
+          "gross_max_drawdown_pct": 4.99,
+          "total_trades": 445,
+          "avg_hold_days": 21.14,
+          "avg_net_trade_pct": 0.464,
+          "exit_breakdown": {
+            "TARGET_Z0.00": {
+              "count": 306,
+              "pct": 68.8
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 132,
+              "pct": 29.7
+            },
+            "PARTITION_END": {
+              "count": 7,
+              "pct": 1.6
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 0,
+            "earnings_blackout_blocked": 0,
+            "earnings_note": "No earnings blackout configured for this strategy."
+          }
+        }
+      }
+    },
+    "s2": {
+      "key": "s2",
+      "short_label": "S2 \u00b7 Staged TP v2",
+      "title": "Strategy 2: Cointegrated Stat-Arb v2 (Confirmed Hook & Staged Exits)",
+      "tagline": "Hook <=1.85 (from >=2.10) \u00b7 50% TP1@0.80 + BE Stop \u00b7 TP2@0.20 \u00b7 HL*1.75",
+      "horizons": {
+        "1y": {
+          "strategy_key": "s2",
+          "strategy_title": "Strategy 2: Cointegrated Stat-Arb v2 (Confirmed Hook & Staged Exits)",
+          "version": "2.0.0",
+          "horizon": "1y",
+          "horizon_label": "Result 1 Year",
+          "start_date": "2025-11-25",
+          "end_date": "2026-12-02",
+          "trading_days": 252,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": -8.37,
+          "gross_return_pct": -4.11,
+          "win_rate_pct": 43.21,
+          "gross_win_rate_pct": 51.85,
+          "net_wins": 35,
+          "net_losses": 46,
+          "profit_factor": 0.4,
+          "gross_profit_factor": 0.69,
+          "max_drawdown_pct": 9.38,
+          "gross_max_drawdown_pct": 6.11,
+          "total_trades": 81,
+          "avg_hold_days": 12.53,
+          "avg_net_trade_pct": -0.826,
+          "exit_breakdown": {
+            "TP1+TARGET_TP2_Z0.20": {
+              "count": 22,
+              "pct": 27.2
+            },
+            "TP1+BE_STOP_AFTER_TP1": {
+              "count": 21,
+              "pct": 25.9
+            },
+            "TIME_STOP_HL": {
+              "count": 20,
+              "pct": 24.7
+            },
+            "TP1+TIME_STOP_HL": {
+              "count": 7,
+              "pct": 8.6
+            },
+            "STOP_LOSS_Z3.20": {
+              "count": 7,
+              "pct": 8.6
+            },
+            "TARGET_TP2_Z0.20": {
+              "count": 2,
+              "pct": 2.5
+            },
+            "TP1+PARTITION_END": {
+              "count": 2,
+              "pct": 2.5
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 35,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=5d); older history gracefully skipped."
+          }
+        },
+        "3y": {
+          "strategy_key": "s2",
+          "strategy_title": "Strategy 2: Cointegrated Stat-Arb v2 (Confirmed Hook & Staged Exits)",
+          "version": "2.0.0",
+          "horizon": "3y",
+          "horizon_label": "Result 3 Years",
+          "start_date": "2023-11-08",
+          "end_date": "2026-12-02",
+          "trading_days": 756,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": -10.85,
+          "gross_return_pct": 2.33,
+          "win_rate_pct": 54.47,
+          "gross_win_rate_pct": 60.98,
+          "net_wins": 134,
+          "net_losses": 112,
+          "profit_factor": 0.7,
+          "gross_profit_factor": 1.09,
+          "max_drawdown_pct": 13.68,
+          "gross_max_drawdown_pct": 6.11,
+          "total_trades": 246,
+          "avg_hold_days": 11.41,
+          "avg_net_trade_pct": -0.356,
+          "exit_breakdown": {
+            "TP1+TARGET_TP2_Z0.20": {
+              "count": 74,
+              "pct": 30.1
+            },
+            "TP1+BE_STOP_AFTER_TP1": {
+              "count": 56,
+              "pct": 22.8
+            },
+            "TIME_STOP_HL": {
+              "count": 51,
+              "pct": 20.7
+            },
+            "TP1+TIME_STOP_HL": {
+              "count": 32,
+              "pct": 13.0
+            },
+            "STOP_LOSS_Z3.20": {
+              "count": 17,
+              "pct": 6.9
+            },
+            "TARGET_TP2_Z0.20": {
+              "count": 14,
+              "pct": 5.7
+            },
+            "TP1+PARTITION_END": {
+              "count": 2,
+              "pct": 0.8
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 149,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=5d); older history gracefully skipped."
+          }
+        },
+        "5y": {
+          "strategy_key": "s2",
+          "strategy_title": "Strategy 2: Cointegrated Stat-Arb v2 (Confirmed Hook & Staged Exits)",
+          "version": "2.0.0",
+          "horizon": "5y",
+          "horizon_label": "Result 5 Years",
+          "start_date": "2021-10-27",
+          "end_date": "2026-12-02",
+          "trading_days": 1260,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": -18.31,
+          "gross_return_pct": 2.27,
+          "win_rate_pct": 53.0,
+          "gross_win_rate_pct": 59.25,
+          "net_wins": 212,
+          "net_losses": 188,
+          "profit_factor": 0.69,
+          "gross_profit_factor": 1.06,
+          "max_drawdown_pct": 19.52,
+          "gross_max_drawdown_pct": 6.61,
+          "total_trades": 400,
+          "avg_hold_days": 11.41,
+          "avg_net_trade_pct": -0.39,
+          "exit_breakdown": {
+            "TP1+TARGET_TP2_Z0.20": {
+              "count": 115,
+              "pct": 28.7
+            },
+            "TP1+BE_STOP_AFTER_TP1": {
+              "count": 96,
+              "pct": 24.0
+            },
+            "TIME_STOP_HL": {
+              "count": 88,
+              "pct": 22.0
+            },
+            "TP1+TIME_STOP_HL": {
+              "count": 49,
+              "pct": 12.2
+            },
+            "STOP_LOSS_Z3.20": {
+              "count": 30,
+              "pct": 7.5
+            },
+            "TARGET_TP2_Z0.20": {
+              "count": 20,
+              "pct": 5.0
+            },
+            "TP1+PARTITION_END": {
+              "count": 2,
+              "pct": 0.5
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 262,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=5d); older history gracefully skipped."
+          }
+        }
+      }
+    },
+    "s3": {
+      "key": "s3",
+      "short_label": "S3 \u00b7 Alpha Max v3",
+      "title": "Strategy 3: Cointegrated Stat-Arb v3 (Asymmetric Alpha Maximizer)",
+      "tagline": "Conviction Sizing (0.6x\u20131.45x) \u00b7 Ratchet@0.70->1.50 \u00b7 Overshoot -0.20 \u00b7 HL*2.2",
+      "horizons": {
+        "1y": {
+          "strategy_key": "s3",
+          "strategy_title": "Strategy 3: Cointegrated Stat-Arb v3 (Asymmetric Alpha Maximizer)",
+          "version": "3.0.0",
+          "horizon": "1y",
+          "horizon_label": "Result 1 Year",
+          "start_date": "2025-11-25",
+          "end_date": "2026-12-02",
+          "trading_days": 252,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": -2.45,
+          "gross_return_pct": 2.3,
+          "win_rate_pct": 44.23,
+          "gross_win_rate_pct": 50.96,
+          "net_wins": 46,
+          "net_losses": 58,
+          "profit_factor": 0.81,
+          "gross_profit_factor": 1.23,
+          "max_drawdown_pct": 5.67,
+          "gross_max_drawdown_pct": 4.37,
+          "total_trades": 104,
+          "avg_hold_days": 16.33,
+          "avg_net_trade_pct": -0.203,
+          "exit_breakdown": {
+            "TIME_STOP_HL": {
+              "count": 45,
+              "pct": 43.3
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 24,
+              "pct": 23.1
+            },
+            "OVERSHOOT_RUNNER_Z-0.20": {
+              "count": 21,
+              "pct": 20.2
+            },
+            "TARGET_Z0.05": {
+              "count": 6,
+              "pct": 5.8
+            },
+            "RATCHET_STOP_Z1.50": {
+              "count": 4,
+              "pct": 3.8
+            },
+            "PARTITION_END": {
+              "count": 4,
+              "pct": 3.8
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.75,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 122,
+            "earnings_note": "Applied on 28/28 symbols (pre=3d, post=3d); older history gracefully skipped."
+          }
+        },
+        "3y": {
+          "strategy_key": "s3",
+          "strategy_title": "Strategy 3: Cointegrated Stat-Arb v3 (Asymmetric Alpha Maximizer)",
+          "version": "3.0.0",
+          "horizon": "3y",
+          "horizon_label": "Result 3 Years",
+          "start_date": "2023-11-08",
+          "end_date": "2026-12-02",
+          "trading_days": 756,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 4.75,
+          "gross_return_pct": 22.85,
+          "win_rate_pct": 47.38,
+          "gross_win_rate_pct": 54.65,
+          "net_wins": 163,
+          "net_losses": 181,
+          "profit_factor": 1.11,
+          "gross_profit_factor": 1.66,
+          "max_drawdown_pct": 6.0,
+          "gross_max_drawdown_pct": 3.21,
+          "total_trades": 344,
+          "avg_hold_days": 13.54,
+          "avg_net_trade_pct": 0.227,
+          "exit_breakdown": {
+            "TIME_STOP_HL": {
+              "count": 170,
+              "pct": 49.4
+            },
+            "OVERSHOOT_RUNNER_Z-0.20": {
+              "count": 81,
+              "pct": 23.5
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 57,
+              "pct": 16.6
+            },
+            "RATCHET_STOP_Z1.50": {
+              "count": 24,
+              "pct": 7.0
+            },
+            "TARGET_Z0.05": {
+              "count": 8,
+              "pct": 2.3
+            },
+            "PARTITION_END": {
+              "count": 4,
+              "pct": 1.2
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.75,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 311,
+            "earnings_note": "Applied on 28/28 symbols (pre=3d, post=3d); older history gracefully skipped."
+          }
+        },
+        "5y": {
+          "strategy_key": "s3",
+          "strategy_title": "Strategy 3: Cointegrated Stat-Arb v3 (Asymmetric Alpha Maximizer)",
+          "version": "3.0.0",
+          "horizon": "5y",
+          "horizon_label": "Result 5 Years",
+          "start_date": "2021-10-27",
+          "end_date": "2026-12-02",
+          "trading_days": 1260,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 10.31,
+          "gross_return_pct": 43.82,
+          "win_rate_pct": 47.77,
+          "gross_win_rate_pct": 55.5,
+          "net_wins": 278,
+          "net_losses": 304,
+          "profit_factor": 1.13,
+          "gross_profit_factor": 1.65,
+          "max_drawdown_pct": 7.11,
+          "gross_max_drawdown_pct": 5.07,
+          "total_trades": 582,
+          "avg_hold_days": 13.4,
+          "avg_net_trade_pct": 0.23,
+          "exit_breakdown": {
+            "TIME_STOP_HL": {
+              "count": 276,
+              "pct": 47.4
+            },
+            "OVERSHOOT_RUNNER_Z-0.20": {
+              "count": 130,
+              "pct": 22.3
+            },
+            "STOP_LOSS_Z3.50": {
+              "count": 108,
+              "pct": 18.6
+            },
+            "RATCHET_STOP_Z1.50": {
+              "count": 39,
+              "pct": 6.7
+            },
+            "TARGET_Z0.05": {
+              "count": 25,
+              "pct": 4.3
+            },
+            "PARTITION_END": {
+              "count": 4,
+              "pct": 0.7
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.75,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Disabled in config",
+            "vix_frozen_days": 0,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 570,
+            "earnings_note": "Applied on 28/28 symbols (pre=3d, post=3d); older history gracefully skipped."
+          }
+        }
+      }
+    },
+    "s4": {
+      "key": "s4",
+      "short_label": "S4 \u00b7 Risk-Engineered v4",
+      "title": "Strategy 4: Cointegrated Stat-Arb v4 (Risk-Engineered Pure Alpha)",
+      "tagline": "2.10<=|Z|<=3.00 + Velocity \u00b7 India VIX Overlay \u00b7 Vol-Inverse \u00b7 Target 0.40 \u00b7 SL 2.85",
+      "horizons": {
+        "1y": {
+          "strategy_key": "s4",
+          "strategy_title": "Strategy 4: Cointegrated Stat-Arb v4 (Risk-Engineered Pure Alpha)",
+          "version": "4.0.0",
+          "horizon": "1y",
+          "horizon_label": "Result 1 Year",
+          "start_date": "2025-11-25",
+          "end_date": "2026-12-02",
+          "trading_days": 252,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 0.09,
+          "gross_return_pct": 5.44,
+          "win_rate_pct": 43.96,
+          "gross_win_rate_pct": 49.45,
+          "net_wins": 40,
+          "net_losses": 51,
+          "profit_factor": 1.01,
+          "gross_profit_factor": 1.43,
+          "max_drawdown_pct": 3.47,
+          "gross_max_drawdown_pct": 2.63,
+          "total_trades": 91,
+          "avg_hold_days": 14.7,
+          "avg_net_trade_pct": -0.031,
+          "exit_breakdown": {
+            "STOP_LOSS_Z2.85": {
+              "count": 35,
+              "pct": 38.5
+            },
+            "TIME_STOP_HL": {
+              "count": 26,
+              "pct": 28.6
+            },
+            "TARGET_Z0.40": {
+              "count": 25,
+              "pct": 27.5
+            },
+            "PARTITION_END": {
+              "count": 5,
+              "pct": 5.5
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Yahoo ^INDIAVIX (cached)",
+            "vix_frozen_days": 6,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 40,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=2d); older history gracefully skipped."
+          }
+        },
+        "3y": {
+          "strategy_key": "s4",
+          "strategy_title": "Strategy 4: Cointegrated Stat-Arb v4 (Risk-Engineered Pure Alpha)",
+          "version": "4.0.0",
+          "horizon": "3y",
+          "horizon_label": "Result 3 Years",
+          "start_date": "2023-11-08",
+          "end_date": "2026-12-02",
+          "trading_days": 756,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 1.61,
+          "gross_return_pct": 16.4,
+          "win_rate_pct": 47.72,
+          "gross_win_rate_pct": 51.04,
+          "net_wins": 115,
+          "net_losses": 126,
+          "profit_factor": 1.04,
+          "gross_profit_factor": 1.57,
+          "max_drawdown_pct": 3.96,
+          "gross_max_drawdown_pct": 2.65,
+          "total_trades": 241,
+          "avg_hold_days": 11.98,
+          "avg_net_trade_pct": 0.113,
+          "exit_breakdown": {
+            "TARGET_Z0.40": {
+              "count": 91,
+              "pct": 37.8
+            },
+            "STOP_LOSS_Z2.85": {
+              "count": 85,
+              "pct": 35.3
+            },
+            "TIME_STOP_HL": {
+              "count": 60,
+              "pct": 24.9
+            },
+            "PARTITION_END": {
+              "count": 5,
+              "pct": 2.1
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Yahoo ^INDIAVIX (cached)",
+            "vix_frozen_days": 7,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 103,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=2d); older history gracefully skipped."
+          }
+        },
+        "5y": {
+          "strategy_key": "s4",
+          "strategy_title": "Strategy 4: Cointegrated Stat-Arb v4 (Risk-Engineered Pure Alpha)",
+          "version": "4.0.0",
+          "horizon": "5y",
+          "horizon_label": "Result 5 Years",
+          "start_date": "2021-10-27",
+          "end_date": "2026-12-02",
+          "trading_days": 1260,
+          "pairs_evaluated": 22,
+          "cost_pct_applied": 0.45,
+          "net_return_pct": 3.88,
+          "gross_return_pct": 28.88,
+          "win_rate_pct": 48.21,
+          "gross_win_rate_pct": 52.3,
+          "net_wins": 189,
+          "net_losses": 203,
+          "profit_factor": 1.07,
+          "gross_profit_factor": 1.56,
+          "max_drawdown_pct": 4.84,
+          "gross_max_drawdown_pct": 3.03,
+          "total_trades": 392,
+          "avg_hold_days": 12.01,
+          "avg_net_trade_pct": 0.105,
+          "exit_breakdown": {
+            "TARGET_Z0.40": {
+              "count": 145,
+              "pct": 37.0
+            },
+            "STOP_LOSS_Z2.85": {
+              "count": 131,
+              "pct": 33.4
+            },
+            "TIME_STOP_HL": {
+              "count": 111,
+              "pct": 28.3
+            },
+            "PARTITION_END": {
+              "count": 5,
+              "pct": 1.3
+            }
+          },
+          "benchmarks_vs_v4": {
+            "target_win_rate_pct": 58.0,
+            "passed_win_rate": false,
+            "target_profit_factor_min": 1.65,
+            "passed_profit_factor": false,
+            "target_max_drawdown_pct_max": 24.0,
+            "passed_max_drawdown": true
+          },
+          "indian_adaptations": {
+            "vix_source": "Yahoo ^INDIAVIX (cached)",
+            "vix_frozen_days": 23,
+            "vix_halved_signals": 0,
+            "dd_dampened_trades": 0,
+            "earnings_symbols_covered": 28,
+            "earnings_blackout_blocked": 199,
+            "earnings_note": "Applied on 28/28 symbols (pre=5d, post=2d); older history gracefully skipped."
+          }
+        }
+      }
+    }
+  }
+}

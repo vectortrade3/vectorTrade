@@ -30,7 +30,7 @@ logger = logging.getLogger("PairTradeEngine")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_STORE_DIR = BASE_DIR / "data_store"
-RAW_DATA_DIR = BASE_DIR / "5_year_data" / "raw"
+RAW_DATA_DIR = BASE_DIR / "stocks_past_data" / "raw"
 PAIR_STRATEGY_DIR = DATA_STORE_DIR / "pair_strategy"
 CONFIG_FILE = BASE_DIR / "pair_strategy_v4_config.json"
 CURATED_PAIRS_FILE = DATA_STORE_DIR / "curated_pairs.json"

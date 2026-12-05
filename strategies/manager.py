@@ -178,6 +178,9 @@ class StrategyManager:
         if "global" in q or "regime" in q:
             if "global_regime" in cls._all_strategies:
                 return "global_regime"
+        if "pair" in q and "failed" not in q:
+            if "pair_trading" in cls._all_strategies:
+                return "pair_trading"
 
         # Match by strategy name or display_name
         for s_id, strat in cls._all_strategies.items():

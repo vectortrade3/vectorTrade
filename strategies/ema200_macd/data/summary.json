@@ -1,0 +1,157 @@
+{
+  "status": "SUCCESS",
+  "strategy_id": "ema200_macd",
+  "strategy_name": "EMA200 MACD",
+  "pine_title": "Trend Filter + MACD Cross Template",
+  "strategy_folder": "strategies/ema200_macd/",
+  "source_script": "strategies/ema200_macd/200-period_EMA.txt",
+  "config_file": "strategies/ema200_macd/config.json",
+  "generated_at": "2026-12-05 00:29:31",
+  "config": {
+    "trendLen": 200,
+    "fastLen": 12,
+    "slowLen": 26,
+    "sigLen": 9,
+    "needBelow": false,
+    "atrLen": 14,
+    "stopMult": 2.5,
+    "useTime": false,
+    "maxBars": 30,
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "cost_pct": 0.3,
+    "initial_capital": 100.0,
+    "reference_portfolio_inr": 100000.0
+  },
+  "horizons": {
+    "1y": {
+      "strategy_id": "ema200_macd",
+      "strategy_name": "EMA200 MACD",
+      "horizon": "1y",
+      "horizon_label": "Result 1 Year",
+      "start_date": "2025-11-25",
+      "end_date": "2026-12-02",
+      "trading_days": 252,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 2175,
+      "median_warmup_bars_before_window": 2269,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "net_return_pct": -4.16,
+      "gross_return_pct": 2.67,
+      "cagr_pct": -4.16,
+      "sharpe_ratio": -0.18,
+      "win_rate_pct": 29.65,
+      "gross_win_rate_pct": 30.09,
+      "profit_factor": 0.89,
+      "gross_profit_factor": 1.01,
+      "max_drawdown_pct": 17.27,
+      "gross_max_drawdown_pct": 14.2,
+      "total_trades": 226,
+      "net_wins": 67,
+      "net_losses": 159,
+      "avg_hold_days": 10.65,
+      "avg_net_trade_pct": -0.275,
+      "open_positions_count": 10,
+      "skipped_slot_full": 532,
+      "exit_breakdown": {
+        "ATR_STOP": {
+          "count": 17,
+          "pct": 7.52
+        },
+        "MACD_CROSS_DOWN": {
+          "count": 209,
+          "pct": 92.48
+        }
+      }
+    },
+    "3y": {
+      "strategy_id": "ema200_macd",
+      "strategy_name": "EMA200 MACD",
+      "horizon": "3y",
+      "horizon_label": "Result 3 Years",
+      "start_date": "2023-11-08",
+      "end_date": "2026-12-02",
+      "trading_days": 756,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 1671,
+      "median_warmup_bars_before_window": 1765,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "net_return_pct": -10.77,
+      "gross_return_pct": 9.27,
+      "cagr_pct": -3.73,
+      "sharpe_ratio": -0.08,
+      "win_rate_pct": 31.34,
+      "gross_win_rate_pct": 32.8,
+      "profit_factor": 0.95,
+      "gross_profit_factor": 1.08,
+      "max_drawdown_pct": 42.23,
+      "gross_max_drawdown_pct": 33.1,
+      "total_trades": 686,
+      "net_wins": 215,
+      "net_losses": 471,
+      "avg_hold_days": 10.96,
+      "avg_net_trade_pct": -0.123,
+      "open_positions_count": 10,
+      "skipped_slot_full": 2342,
+      "exit_breakdown": {
+        "ATR_STOP": {
+          "count": 68,
+          "pct": 9.91
+        },
+        "MACD_CROSS_DOWN": {
+          "count": 618,
+          "pct": 90.09
+        }
+      }
+    },
+    "5y": {
+      "strategy_id": "ema200_macd",
+      "strategy_name": "EMA200 MACD",
+      "horizon": "5y",
+      "horizon_label": "Result 5 Years",
+      "start_date": "2021-10-27",
+      "end_date": "2026-12-02",
+      "trading_days": 1260,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 1167,
+      "median_warmup_bars_before_window": 1261,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "net_return_pct": -18.66,
+      "gross_return_pct": 14.1,
+      "cagr_pct": -4.05,
+      "sharpe_ratio": -0.13,
+      "win_rate_pct": 32.41,
+      "gross_win_rate_pct": 33.97,
+      "profit_factor": 0.94,
+      "gross_profit_factor": 1.07,
+      "max_drawdown_pct": 42.23,
+      "gross_max_drawdown_pct": 33.1,
+      "total_trades": 1151,
+      "net_wins": 373,
+      "net_losses": 778,
+      "avg_hold_days": 10.9,
+      "avg_net_trade_pct": -0.148,
+      "open_positions_count": 10,
+      "skipped_slot_full": 3982,
+      "exit_breakdown": {
+        "ATR_STOP": {
+          "count": 103,
+          "pct": 8.95
+        },
+        "MACD_CROSS_DOWN": {
+          "count": 1048,
+          "pct": 91.05
+        }
+      }
+    }
+  }
+}

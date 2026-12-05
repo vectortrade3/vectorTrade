@@ -1,0 +1,3636 @@
+{
+  "status": "SUCCESS",
+  "generated_at": "2026-12-05 00:35:45",
+  "config": {
+    "sma_fast": 20,
+    "sma_mid": 50,
+    "sma_slow": 100,
+    "sma_bull": 200,
+    "sma_macro": 300,
+    "warmup_bars": 300,
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "cost_pct": 0.3,
+    "initial_capital": 100.0,
+    "reference_portfolio_inr": 100000.0
+  },
+  "summary": {
+    "strategy_id": "ma_regime_sop",
+    "strategy_name": "MA Regime SOP",
+    "horizon": "1y",
+    "horizon_label": "Result 1 Year",
+    "start_date": "2025-11-25",
+    "end_date": "2026-12-02",
+    "trading_days": 252,
+    "stocks_count": 149,
+    "min_warmup_bars_before_window": 2175,
+    "median_warmup_bars_before_window": 2269,
+    "warmup_verified": true,
+    "cost_pct_applied": 0.3,
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "mode": "cash",
+    "net_return_pct": -0.36,
+    "gross_return_pct": 1.32,
+    "cagr_pct": -0.36,
+    "sharpe_ratio": 0.07,
+    "win_rate_pct": 17.78,
+    "profit_factor": 0.22,
+    "gross_profit_factor": 0.25,
+    "max_drawdown_pct": 18.12,
+    "gross_max_drawdown_pct": 17.22,
+    "total_trades": 90,
+    "net_wins": 16,
+    "net_losses": 74,
+    "short_trades_count": 0,
+    "avg_hold_days": 33.74,
+    "avg_net_trade_pct": -3.227,
+    "skipped_slot_full": 21690,
+    "open_stocks_count": 10,
+    "stage_breakdown": {
+      "BULL_S1A": {
+        "count": 7,
+        "pct": 7.78,
+        "win_rate_pct": 0.0,
+        "avg_net_pnl_pct": -3.2
+      },
+      "BULL_S1B": {
+        "count": 61,
+        "pct": 67.78,
+        "win_rate_pct": 14.8,
+        "avg_net_pnl_pct": -4.14
+      },
+      "BEAR_BOUNCE": {
+        "count": 16,
+        "pct": 17.78,
+        "win_rate_pct": 31.2,
+        "avg_net_pnl_pct": -1.15
+      },
+      "BEAR_CHAN_LONG": {
+        "count": 6,
+        "pct": 6.67,
+        "win_rate_pct": 33.3,
+        "avg_net_pnl_pct": 0.47
+      }
+    },
+    "fno_comparison": {
+      "mode": "fno",
+      "net_return_pct": -7.96,
+      "gross_return_pct": -5.43,
+      "cagr_pct": -7.96,
+      "sharpe_ratio": -0.45,
+      "win_rate_pct": 20.83,
+      "profit_factor": 0.21,
+      "gross_profit_factor": 0.25,
+      "max_drawdown_pct": 18.35,
+      "gross_max_drawdown_pct": 16.51,
+      "total_trades": 144,
+      "net_wins": 30,
+      "net_losses": 114,
+      "short_trades_count": 33,
+      "avg_hold_days": 21.0,
+      "avg_net_trade_pct": -2.582,
+      "skipped_slot_full": 26519,
+      "open_stocks_count": 10,
+      "stage_breakdown": {
+        "BULL_S1A": {
+          "count": 14,
+          "pct": 9.72,
+          "win_rate_pct": 0.0,
+          "avg_net_pnl_pct": -2.61
+        },
+        "BULL_S1B": {
+          "count": 66,
+          "pct": 45.83,
+          "win_rate_pct": 10.6,
+          "avg_net_pnl_pct": -4.62
+        },
+        "BEAR_BOUNCE": {
+          "count": 22,
+          "pct": 15.28,
+          "win_rate_pct": 36.4,
+          "avg_net_pnl_pct": -0.52
+        },
+        "BEAR_CHAN_LONG": {
+          "count": 9,
+          "pct": 6.25,
+          "win_rate_pct": 44.4,
+          "avg_net_pnl_pct": 0.79
+        },
+        "BEAR_SHORT": {
+          "count": 33,
+          "pct": 22.92,
+          "win_rate_pct": 33.3,
+          "avg_net_pnl_pct": -0.79
+        }
+      }
+    }
+  },
+  "equity_curve": [
+    {
+      "time": "2025-11-25",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": 0.0,
+      "open_stocks": 0,
+      "fno_equity_pct": 0.0
+    },
+    {
+      "time": "2025-11-26",
+      "equity_pct": 0.55,
+      "gross_equity_pct": 0.7,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": 0.23
+    },
+    {
+      "time": "2025-11-27",
+      "equity_pct": 0.61,
+      "gross_equity_pct": 0.91,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": 0.29
+    },
+    {
+      "time": "2025-11-28",
+      "equity_pct": 0.49,
+      "gross_equity_pct": 0.79,
+      "drawdown_pct": -0.12,
+      "open_stocks": 10,
+      "fno_equity_pct": 0.4
+    },
+    {
+      "time": "2025-12-01",
+      "equity_pct": 0.03,
+      "gross_equity_pct": 0.33,
+      "drawdown_pct": -0.58,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.02
+    },
+    {
+      "time": "2025-12-02",
+      "equity_pct": -0.73,
+      "gross_equity_pct": -0.43,
+      "drawdown_pct": -1.34,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.55
+    },
+    {
+      "time": "2025-12-03",
+      "equity_pct": -1.65,
+      "gross_equity_pct": -1.35,
+      "drawdown_pct": -2.25,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.43
+    },
+    {
+      "time": "2025-12-04",
+      "equity_pct": -1.4,
+      "gross_equity_pct": -1.1,
+      "drawdown_pct": -2.01,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.31
+    },
+    {
+      "time": "2025-12-05",
+      "equity_pct": -0.09,
+      "gross_equity_pct": 0.21,
+      "drawdown_pct": -0.7,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.31
+    },
+    {
+      "time": "2025-12-08",
+      "equity_pct": -1.12,
+      "gross_equity_pct": -0.82,
+      "drawdown_pct": -1.72,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.04
+    },
+    {
+      "time": "2025-12-09",
+      "equity_pct": -1.57,
+      "gross_equity_pct": -1.27,
+      "drawdown_pct": -2.17,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.62
+    },
+    {
+      "time": "2025-12-10",
+      "equity_pct": -2.35,
+      "gross_equity_pct": -2.05,
+      "drawdown_pct": -2.95,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.31
+    },
+    {
+      "time": "2025-12-11",
+      "equity_pct": -1.66,
+      "gross_equity_pct": -1.36,
+      "drawdown_pct": -2.26,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.67
+    },
+    {
+      "time": "2025-12-12",
+      "equity_pct": -0.87,
+      "gross_equity_pct": -0.57,
+      "drawdown_pct": -1.47,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.04
+    },
+    {
+      "time": "2025-12-15",
+      "equity_pct": -1.36,
+      "gross_equity_pct": -1.06,
+      "drawdown_pct": -1.97,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.61
+    },
+    {
+      "time": "2025-12-16",
+      "equity_pct": -2.3,
+      "gross_equity_pct": -2.0,
+      "drawdown_pct": -2.89,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.94
+    },
+    {
+      "time": "2025-12-17",
+      "equity_pct": -1.91,
+      "gross_equity_pct": -1.61,
+      "drawdown_pct": -2.51,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.79
+    },
+    {
+      "time": "2025-12-18",
+      "equity_pct": -1.92,
+      "gross_equity_pct": -1.62,
+      "drawdown_pct": -2.52,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.96
+    },
+    {
+      "time": "2025-12-19",
+      "equity_pct": -1.1,
+      "gross_equity_pct": -0.8,
+      "drawdown_pct": -1.7,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.58
+    },
+    {
+      "time": "2025-12-22",
+      "equity_pct": -0.1,
+      "gross_equity_pct": 0.2,
+      "drawdown_pct": -0.71,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.88
+    },
+    {
+      "time": "2025-12-23",
+      "equity_pct": -0.15,
+      "gross_equity_pct": 0.15,
+      "drawdown_pct": -0.76,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.22
+    },
+    {
+      "time": "2025-12-24",
+      "equity_pct": -0.27,
+      "gross_equity_pct": 0.03,
+      "drawdown_pct": -0.87,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.54
+    },
+    {
+      "time": "2025-12-26",
+      "equity_pct": -0.77,
+      "gross_equity_pct": -0.47,
+      "drawdown_pct": -1.38,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.89
+    },
+    {
+      "time": "2025-12-29",
+      "equity_pct": -1.21,
+      "gross_equity_pct": -0.91,
+      "drawdown_pct": -1.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.31
+    },
+    {
+      "time": "2025-12-30",
+      "equity_pct": -0.72,
+      "gross_equity_pct": -0.42,
+      "drawdown_pct": -1.33,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.35
+    },
+    {
+      "time": "2025-12-31",
+      "equity_pct": 0.33,
+      "gross_equity_pct": 0.63,
+      "drawdown_pct": -0.28,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.71
+    },
+    {
+      "time": "2026-01-01",
+      "equity_pct": 0.86,
+      "gross_equity_pct": 1.16,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.45
+    },
+    {
+      "time": "2026-01-02",
+      "equity_pct": 1.43,
+      "gross_equity_pct": 1.73,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.82
+    },
+    {
+      "time": "2026-01-05",
+      "equity_pct": 1.25,
+      "gross_equity_pct": 1.55,
+      "drawdown_pct": -0.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.24
+    },
+    {
+      "time": "2026-01-06",
+      "equity_pct": 1.01,
+      "gross_equity_pct": 1.31,
+      "drawdown_pct": -0.41,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.61
+    },
+    {
+      "time": "2026-01-07",
+      "equity_pct": 0.24,
+      "gross_equity_pct": 0.57,
+      "drawdown_pct": -1.17,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.03
+    },
+    {
+      "time": "2026-01-08",
+      "equity_pct": -1.35,
+      "gross_equity_pct": -1.02,
+      "drawdown_pct": -2.73,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.52
+    },
+    {
+      "time": "2026-01-09",
+      "equity_pct": -2.05,
+      "gross_equity_pct": -1.72,
+      "drawdown_pct": -3.42,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.11
+    },
+    {
+      "time": "2026-01-12",
+      "equity_pct": -0.95,
+      "gross_equity_pct": -0.62,
+      "drawdown_pct": -2.34,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.96
+    },
+    {
+      "time": "2026-01-13",
+      "equity_pct": -1.37,
+      "gross_equity_pct": -1.01,
+      "drawdown_pct": -2.76,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.19
+    },
+    {
+      "time": "2026-01-14",
+      "equity_pct": -0.67,
+      "gross_equity_pct": -0.31,
+      "drawdown_pct": -2.06,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.79
+    },
+    {
+      "time": "2026-01-15",
+      "equity_pct": -0.67,
+      "gross_equity_pct": -0.31,
+      "drawdown_pct": -2.06,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.79
+    },
+    {
+      "time": "2026-01-16",
+      "equity_pct": -0.77,
+      "gross_equity_pct": -0.41,
+      "drawdown_pct": -2.17,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.73
+    },
+    {
+      "time": "2026-01-19",
+      "equity_pct": -1.55,
+      "gross_equity_pct": -1.19,
+      "drawdown_pct": -2.94,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.92
+    },
+    {
+      "time": "2026-01-20",
+      "equity_pct": -3.1,
+      "gross_equity_pct": -2.72,
+      "drawdown_pct": -4.46,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.06
+    },
+    {
+      "time": "2026-01-21",
+      "equity_pct": -2.84,
+      "gross_equity_pct": -2.44,
+      "drawdown_pct": -4.21,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.74
+    },
+    {
+      "time": "2026-01-22",
+      "equity_pct": -2.75,
+      "gross_equity_pct": -2.35,
+      "drawdown_pct": -4.12,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.32
+    },
+    {
+      "time": "2026-01-23",
+      "equity_pct": -3.11,
+      "gross_equity_pct": -2.7,
+      "drawdown_pct": -4.47,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.77
+    },
+    {
+      "time": "2026-01-27",
+      "equity_pct": -1.65,
+      "gross_equity_pct": -1.24,
+      "drawdown_pct": -3.03,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.15
+    },
+    {
+      "time": "2026-01-28",
+      "equity_pct": -0.21,
+      "gross_equity_pct": 0.2,
+      "drawdown_pct": -1.61,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.61
+    },
+    {
+      "time": "2026-01-29",
+      "equity_pct": 2.97,
+      "gross_equity_pct": 3.38,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": 0.09
+    },
+    {
+      "time": "2026-01-30",
+      "equity_pct": 0.35,
+      "gross_equity_pct": 0.75,
+      "drawdown_pct": -2.55,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.22
+    },
+    {
+      "time": "2026-02-02",
+      "equity_pct": -3.21,
+      "gross_equity_pct": -2.81,
+      "drawdown_pct": -6.01,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.99
+    },
+    {
+      "time": "2026-02-03",
+      "equity_pct": -0.75,
+      "gross_equity_pct": -0.35,
+      "drawdown_pct": -3.62,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.02
+    },
+    {
+      "time": "2026-02-04",
+      "equity_pct": -0.6,
+      "gross_equity_pct": -0.19,
+      "drawdown_pct": -3.47,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.84
+    },
+    {
+      "time": "2026-02-05",
+      "equity_pct": -1.34,
+      "gross_equity_pct": -0.94,
+      "drawdown_pct": -4.19,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.39
+    },
+    {
+      "time": "2026-02-06",
+      "equity_pct": -1.69,
+      "gross_equity_pct": -1.26,
+      "drawdown_pct": -4.53,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.31
+    },
+    {
+      "time": "2026-02-09",
+      "equity_pct": 0.83,
+      "gross_equity_pct": 1.26,
+      "drawdown_pct": -2.08,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.06
+    },
+    {
+      "time": "2026-02-10",
+      "equity_pct": 1.36,
+      "gross_equity_pct": 1.79,
+      "drawdown_pct": -1.57,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.64
+    },
+    {
+      "time": "2026-02-11",
+      "equity_pct": 1.99,
+      "gross_equity_pct": 2.43,
+      "drawdown_pct": -0.95,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.97
+    },
+    {
+      "time": "2026-02-12",
+      "equity_pct": 2.64,
+      "gross_equity_pct": 3.1,
+      "drawdown_pct": -0.33,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.35
+    },
+    {
+      "time": "2026-02-13",
+      "equity_pct": 0.84,
+      "gross_equity_pct": 1.3,
+      "drawdown_pct": -2.07,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.08
+    },
+    {
+      "time": "2026-02-16",
+      "equity_pct": 0.38,
+      "gross_equity_pct": 0.84,
+      "drawdown_pct": -2.52,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.39
+    },
+    {
+      "time": "2026-02-17",
+      "equity_pct": -0.39,
+      "gross_equity_pct": 0.06,
+      "drawdown_pct": -3.27,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.37
+    },
+    {
+      "time": "2026-02-18",
+      "equity_pct": 0.67,
+      "gross_equity_pct": 1.13,
+      "drawdown_pct": -2.24,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.22
+    },
+    {
+      "time": "2026-02-19",
+      "equity_pct": -0.63,
+      "gross_equity_pct": -0.17,
+      "drawdown_pct": -3.5,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.23
+    },
+    {
+      "time": "2026-02-20",
+      "equity_pct": 0.07,
+      "gross_equity_pct": 0.56,
+      "drawdown_pct": -2.82,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.59
+    },
+    {
+      "time": "2026-02-23",
+      "equity_pct": 0.37,
+      "gross_equity_pct": 0.86,
+      "drawdown_pct": -2.53,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.42
+    },
+    {
+      "time": "2026-02-24",
+      "equity_pct": -0.01,
+      "gross_equity_pct": 0.49,
+      "drawdown_pct": -2.89,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.72
+    },
+    {
+      "time": "2026-02-25",
+      "equity_pct": 1.33,
+      "gross_equity_pct": 1.83,
+      "drawdown_pct": -1.6,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.52
+    },
+    {
+      "time": "2026-02-26",
+      "equity_pct": 1.57,
+      "gross_equity_pct": 2.07,
+      "drawdown_pct": -1.36,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.37
+    },
+    {
+      "time": "2026-02-27",
+      "equity_pct": 0.22,
+      "gross_equity_pct": 0.72,
+      "drawdown_pct": -2.68,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.71
+    },
+    {
+      "time": "2026-03-02",
+      "equity_pct": -0.46,
+      "gross_equity_pct": 0.05,
+      "drawdown_pct": -3.33,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.61
+    },
+    {
+      "time": "2026-03-04",
+      "equity_pct": -2.89,
+      "gross_equity_pct": -2.38,
+      "drawdown_pct": -5.7,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.83
+    },
+    {
+      "time": "2026-03-05",
+      "equity_pct": -1.07,
+      "gross_equity_pct": -0.56,
+      "drawdown_pct": -3.93,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.07
+    },
+    {
+      "time": "2026-03-06",
+      "equity_pct": -2.4,
+      "gross_equity_pct": -1.88,
+      "drawdown_pct": -5.21,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.05
+    },
+    {
+      "time": "2026-03-09",
+      "equity_pct": -3.97,
+      "gross_equity_pct": -3.45,
+      "drawdown_pct": -6.74,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.23
+    },
+    {
+      "time": "2026-03-10",
+      "equity_pct": -1.88,
+      "gross_equity_pct": -1.36,
+      "drawdown_pct": -4.71,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.6
+    },
+    {
+      "time": "2026-03-11",
+      "equity_pct": -3.48,
+      "gross_equity_pct": -2.96,
+      "drawdown_pct": -6.26,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.91
+    },
+    {
+      "time": "2026-03-12",
+      "equity_pct": -4.33,
+      "gross_equity_pct": -3.81,
+      "drawdown_pct": -7.09,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.55
+    },
+    {
+      "time": "2026-03-13",
+      "equity_pct": -7.13,
+      "gross_equity_pct": -6.58,
+      "drawdown_pct": -9.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.91
+    },
+    {
+      "time": "2026-03-16",
+      "equity_pct": -7.2,
+      "gross_equity_pct": -6.62,
+      "drawdown_pct": -9.88,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.21
+    },
+    {
+      "time": "2026-03-17",
+      "equity_pct": -5.29,
+      "gross_equity_pct": -4.72,
+      "drawdown_pct": -8.03,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.59
+    },
+    {
+      "time": "2026-03-18",
+      "equity_pct": -5.45,
+      "gross_equity_pct": -4.88,
+      "drawdown_pct": -8.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.76
+    },
+    {
+      "time": "2026-03-19",
+      "equity_pct": -8.28,
+      "gross_equity_pct": -7.71,
+      "drawdown_pct": -10.93,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.79
+    },
+    {
+      "time": "2026-03-20",
+      "equity_pct": -9.04,
+      "gross_equity_pct": -8.45,
+      "drawdown_pct": -11.67,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.24
+    },
+    {
+      "time": "2026-03-23",
+      "equity_pct": -12.49,
+      "gross_equity_pct": -11.9,
+      "drawdown_pct": -15.02,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.32
+    },
+    {
+      "time": "2026-03-24",
+      "equity_pct": -10.84,
+      "gross_equity_pct": -10.22,
+      "drawdown_pct": -13.42,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.2
+    },
+    {
+      "time": "2026-03-25",
+      "equity_pct": -8.54,
+      "gross_equity_pct": -7.91,
+      "drawdown_pct": -11.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.64
+    },
+    {
+      "time": "2026-03-27",
+      "equity_pct": -9.97,
+      "gross_equity_pct": -9.35,
+      "drawdown_pct": -12.57,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.84
+    },
+    {
+      "time": "2026-03-30",
+      "equity_pct": -11.25,
+      "gross_equity_pct": -10.61,
+      "drawdown_pct": -13.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.1
+    },
+    {
+      "time": "2026-04-01",
+      "equity_pct": -8.13,
+      "gross_equity_pct": -7.49,
+      "drawdown_pct": -10.78,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.41
+    },
+    {
+      "time": "2026-04-02",
+      "equity_pct": -8.26,
+      "gross_equity_pct": -7.63,
+      "drawdown_pct": -10.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.72
+    },
+    {
+      "time": "2026-04-06",
+      "equity_pct": -6.51,
+      "gross_equity_pct": -5.87,
+      "drawdown_pct": -9.21,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.36
+    },
+    {
+      "time": "2026-04-07",
+      "equity_pct": -6.03,
+      "gross_equity_pct": -5.39,
+      "drawdown_pct": -8.75,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.4
+    },
+    {
+      "time": "2026-04-08",
+      "equity_pct": -3.64,
+      "gross_equity_pct": -3.0,
+      "drawdown_pct": -6.42,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.64
+    },
+    {
+      "time": "2026-04-09",
+      "equity_pct": -2.86,
+      "gross_equity_pct": -2.22,
+      "drawdown_pct": -5.66,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.38
+    },
+    {
+      "time": "2026-04-10",
+      "equity_pct": -1.94,
+      "gross_equity_pct": -1.3,
+      "drawdown_pct": -4.77,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.3
+    },
+    {
+      "time": "2026-04-13",
+      "equity_pct": -1.91,
+      "gross_equity_pct": -1.27,
+      "drawdown_pct": -4.74,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.24
+    },
+    {
+      "time": "2026-04-15",
+      "equity_pct": -0.09,
+      "gross_equity_pct": 0.56,
+      "drawdown_pct": -2.97,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.69
+    },
+    {
+      "time": "2026-04-16",
+      "equity_pct": 0.75,
+      "gross_equity_pct": 1.39,
+      "drawdown_pct": -2.16,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.38
+    },
+    {
+      "time": "2026-04-17",
+      "equity_pct": 1.65,
+      "gross_equity_pct": 2.3,
+      "drawdown_pct": -1.28,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.45
+    },
+    {
+      "time": "2026-04-20",
+      "equity_pct": 1.04,
+      "gross_equity_pct": 1.69,
+      "drawdown_pct": -1.87,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.88
+    },
+    {
+      "time": "2026-04-21",
+      "equity_pct": 1.0,
+      "gross_equity_pct": 1.65,
+      "drawdown_pct": -1.92,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.78
+    },
+    {
+      "time": "2026-04-22",
+      "equity_pct": 1.31,
+      "gross_equity_pct": 1.96,
+      "drawdown_pct": -1.61,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.94
+    },
+    {
+      "time": "2026-04-23",
+      "equity_pct": 0.78,
+      "gross_equity_pct": 1.43,
+      "drawdown_pct": -2.13,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.7
+    },
+    {
+      "time": "2026-04-24",
+      "equity_pct": 0.54,
+      "gross_equity_pct": 1.18,
+      "drawdown_pct": -2.37,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.05
+    },
+    {
+      "time": "2026-04-27",
+      "equity_pct": 1.41,
+      "gross_equity_pct": 2.06,
+      "drawdown_pct": -1.52,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.17
+    },
+    {
+      "time": "2026-04-28",
+      "equity_pct": 2.27,
+      "gross_equity_pct": 2.92,
+      "drawdown_pct": -0.68,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.55
+    },
+    {
+      "time": "2026-04-29",
+      "equity_pct": 2.37,
+      "gross_equity_pct": 3.02,
+      "drawdown_pct": -0.59,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.17
+    },
+    {
+      "time": "2026-04-30",
+      "equity_pct": 0.37,
+      "gross_equity_pct": 1.02,
+      "drawdown_pct": -2.53,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.8
+    },
+    {
+      "time": "2026-05-04",
+      "equity_pct": 0.72,
+      "gross_equity_pct": 1.37,
+      "drawdown_pct": -2.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.31
+    },
+    {
+      "time": "2026-05-05",
+      "equity_pct": 0.72,
+      "gross_equity_pct": 1.37,
+      "drawdown_pct": -2.19,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.45
+    },
+    {
+      "time": "2026-05-06",
+      "equity_pct": 2.05,
+      "gross_equity_pct": 2.69,
+      "drawdown_pct": -0.9,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.27
+    },
+    {
+      "time": "2026-05-07",
+      "equity_pct": 3.26,
+      "gross_equity_pct": 3.91,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.15
+    },
+    {
+      "time": "2026-05-08",
+      "equity_pct": 2.12,
+      "gross_equity_pct": 2.77,
+      "drawdown_pct": -1.11,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.17
+    },
+    {
+      "time": "2026-05-11",
+      "equity_pct": 1.38,
+      "gross_equity_pct": 2.03,
+      "drawdown_pct": -1.82,
+      "open_stocks": 10,
+      "fno_equity_pct": -2.72
+    },
+    {
+      "time": "2026-05-12",
+      "equity_pct": 1.03,
+      "gross_equity_pct": 1.68,
+      "drawdown_pct": -2.17,
+      "open_stocks": 10,
+      "fno_equity_pct": -3.13
+    },
+    {
+      "time": "2026-05-13",
+      "equity_pct": 2.59,
+      "gross_equity_pct": 3.24,
+      "drawdown_pct": -0.65,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.88
+    },
+    {
+      "time": "2026-05-14",
+      "equity_pct": 4.67,
+      "gross_equity_pct": 5.34,
+      "drawdown_pct": 0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.18
+    },
+    {
+      "time": "2026-05-15",
+      "equity_pct": 3.38,
+      "gross_equity_pct": 4.04,
+      "drawdown_pct": -1.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.94
+    },
+    {
+      "time": "2026-05-18",
+      "equity_pct": 3.38,
+      "gross_equity_pct": 4.04,
+      "drawdown_pct": -1.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.83
+    },
+    {
+      "time": "2026-05-19",
+      "equity_pct": 3.48,
+      "gross_equity_pct": 4.14,
+      "drawdown_pct": -1.14,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.47
+    },
+    {
+      "time": "2026-05-20",
+      "equity_pct": 3.89,
+      "gross_equity_pct": 4.55,
+      "drawdown_pct": -0.75,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.66
+    },
+    {
+      "time": "2026-05-21",
+      "equity_pct": 3.35,
+      "gross_equity_pct": 4.01,
+      "drawdown_pct": -1.26,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.34
+    },
+    {
+      "time": "2026-05-22",
+      "equity_pct": 3.33,
+      "gross_equity_pct": 3.99,
+      "drawdown_pct": -1.28,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.7
+    },
+    {
+      "time": "2026-05-25",
+      "equity_pct": 3.77,
+      "gross_equity_pct": 4.44,
+      "drawdown_pct": -0.86,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.47
+    },
+    {
+      "time": "2026-05-26",
+      "equity_pct": 4.67,
+      "gross_equity_pct": 5.35,
+      "drawdown_pct": -0.0,
+      "open_stocks": 10,
+      "fno_equity_pct": -0.62
+    },
+    {
+      "time": "2026-05-27",
+      "equity_pct": 4.17,
+      "gross_equity_pct": 4.85,
+      "drawdown_pct": -0.48,
+      "open_stocks": 10,
+      "fno_equity_pct": -1.89
+    },
+    {
+      "time": "2026-05-29",
+      "equity_pct": 1.71,
+      "gross_equity_pct": 2.39,
+      "drawdown_pct": -2.83,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.05
+    },
+    {
+      "time": "2026-06-01",
+      "equity_pct": 1.18,
+      "gross_equity_pct": 1.86,
+      "drawdown_pct": -3.34,
+      "open_stocks": 10,
+      "fno_equity_pct": -4.67
+    },
+    {
+      "time": "2026-06-02",
+      "equity_pct": 0.74,
+      "gross_equity_pct": 1.42,
+      "drawdown_pct": -3.76,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.02
+    },
+    {
+      "time": "2026-06-03",
+      "equity_pct": 0.67,
+      "gross_equity_pct": 1.34,
+      "drawdown_pct": -3.83,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.13
+    },
+    {
+      "time": "2026-06-04",
+      "equity_pct": 0.4,
+      "gross_equity_pct": 1.07,
+      "drawdown_pct": -4.08,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.27
+    },
+    {
+      "time": "2026-06-05",
+      "equity_pct": -1.68,
+      "gross_equity_pct": -1.0,
+      "drawdown_pct": -6.06,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.0
+    },
+    {
+      "time": "2026-06-08",
+      "equity_pct": -3.11,
+      "gross_equity_pct": -2.44,
+      "drawdown_pct": -7.44,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.66
+    },
+    {
+      "time": "2026-06-09",
+      "equity_pct": -2.21,
+      "gross_equity_pct": -1.54,
+      "drawdown_pct": -6.58,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.05
+    },
+    {
+      "time": "2026-06-10",
+      "equity_pct": -4.04,
+      "gross_equity_pct": -3.38,
+      "drawdown_pct": -8.33,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.4
+    },
+    {
+      "time": "2026-06-11",
+      "equity_pct": -4.52,
+      "gross_equity_pct": -3.83,
+      "drawdown_pct": -8.78,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.81
+    },
+    {
+      "time": "2026-06-12",
+      "equity_pct": -2.33,
+      "gross_equity_pct": -1.63,
+      "drawdown_pct": -6.69,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.93
+    },
+    {
+      "time": "2026-06-15",
+      "equity_pct": -1.25,
+      "gross_equity_pct": -0.55,
+      "drawdown_pct": -5.66,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.95
+    },
+    {
+      "time": "2026-06-16",
+      "equity_pct": -1.85,
+      "gross_equity_pct": -1.15,
+      "drawdown_pct": -6.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.35
+    },
+    {
+      "time": "2026-06-17",
+      "equity_pct": -2.0,
+      "gross_equity_pct": -1.3,
+      "drawdown_pct": -6.37,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.84
+    },
+    {
+      "time": "2026-06-18",
+      "equity_pct": -2.23,
+      "gross_equity_pct": -1.54,
+      "drawdown_pct": -6.6,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.95
+    },
+    {
+      "time": "2026-06-19",
+      "equity_pct": -2.04,
+      "gross_equity_pct": -1.34,
+      "drawdown_pct": -6.41,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.86
+    },
+    {
+      "time": "2026-06-22",
+      "equity_pct": -1.71,
+      "gross_equity_pct": -1.01,
+      "drawdown_pct": -6.1,
+      "open_stocks": 10,
+      "fno_equity_pct": -6.46
+    },
+    {
+      "time": "2026-06-23",
+      "equity_pct": -3.33,
+      "gross_equity_pct": -2.63,
+      "drawdown_pct": -7.64,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.91
+    },
+    {
+      "time": "2026-06-24",
+      "equity_pct": -3.24,
+      "gross_equity_pct": -2.52,
+      "drawdown_pct": -7.56,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.88
+    },
+    {
+      "time": "2026-06-25",
+      "equity_pct": -4.01,
+      "gross_equity_pct": -3.29,
+      "drawdown_pct": -8.29,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.43
+    },
+    {
+      "time": "2026-06-29",
+      "equity_pct": -3.06,
+      "gross_equity_pct": -2.34,
+      "drawdown_pct": -7.39,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.62
+    },
+    {
+      "time": "2026-06-30",
+      "equity_pct": -3.51,
+      "gross_equity_pct": -2.79,
+      "drawdown_pct": -7.82,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.1
+    },
+    {
+      "time": "2026-07-01",
+      "equity_pct": -3.17,
+      "gross_equity_pct": -2.45,
+      "drawdown_pct": -7.5,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.53
+    },
+    {
+      "time": "2026-07-02",
+      "equity_pct": -3.25,
+      "gross_equity_pct": -2.5,
+      "drawdown_pct": -7.57,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.68
+    },
+    {
+      "time": "2026-07-03",
+      "equity_pct": -3.16,
+      "gross_equity_pct": -2.4,
+      "drawdown_pct": -7.48,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.51
+    },
+    {
+      "time": "2026-07-06",
+      "equity_pct": -2.9,
+      "gross_equity_pct": -2.13,
+      "drawdown_pct": -7.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.49
+    },
+    {
+      "time": "2026-07-07",
+      "equity_pct": -3.99,
+      "gross_equity_pct": -3.24,
+      "drawdown_pct": -8.28,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.49
+    },
+    {
+      "time": "2026-07-08",
+      "equity_pct": -4.45,
+      "gross_equity_pct": -3.69,
+      "drawdown_pct": -8.71,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.01
+    },
+    {
+      "time": "2026-07-09",
+      "equity_pct": -3.84,
+      "gross_equity_pct": -3.08,
+      "drawdown_pct": -8.13,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.14
+    },
+    {
+      "time": "2026-07-10",
+      "equity_pct": -3.01,
+      "gross_equity_pct": -2.25,
+      "drawdown_pct": -7.34,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.5
+    },
+    {
+      "time": "2026-07-13",
+      "equity_pct": -2.98,
+      "gross_equity_pct": -2.21,
+      "drawdown_pct": -7.31,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.55
+    },
+    {
+      "time": "2026-07-14",
+      "equity_pct": -2.92,
+      "gross_equity_pct": -2.16,
+      "drawdown_pct": -7.26,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.33
+    },
+    {
+      "time": "2026-07-15",
+      "equity_pct": -2.96,
+      "gross_equity_pct": -2.2,
+      "drawdown_pct": -7.29,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.3
+    },
+    {
+      "time": "2026-07-16",
+      "equity_pct": -3.95,
+      "gross_equity_pct": -3.19,
+      "drawdown_pct": -8.24,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.3
+    },
+    {
+      "time": "2026-07-17",
+      "equity_pct": -4.62,
+      "gross_equity_pct": -3.86,
+      "drawdown_pct": -8.88,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.9
+    },
+    {
+      "time": "2026-07-20",
+      "equity_pct": -4.4,
+      "gross_equity_pct": -3.64,
+      "drawdown_pct": -8.67,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.55
+    },
+    {
+      "time": "2026-07-21",
+      "equity_pct": -4.14,
+      "gross_equity_pct": -3.35,
+      "drawdown_pct": -8.42,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.33
+    },
+    {
+      "time": "2026-07-22",
+      "equity_pct": -4.69,
+      "gross_equity_pct": -3.88,
+      "drawdown_pct": -8.95,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.66
+    },
+    {
+      "time": "2026-07-23",
+      "equity_pct": -5.51,
+      "gross_equity_pct": -4.67,
+      "drawdown_pct": -9.73,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.31
+    },
+    {
+      "time": "2026-07-24",
+      "equity_pct": -6.33,
+      "gross_equity_pct": -5.49,
+      "drawdown_pct": -10.51,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.99
+    },
+    {
+      "time": "2026-07-27",
+      "equity_pct": -5.85,
+      "gross_equity_pct": -5.02,
+      "drawdown_pct": -10.05,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.61
+    },
+    {
+      "time": "2026-07-28",
+      "equity_pct": -6.64,
+      "gross_equity_pct": -5.78,
+      "drawdown_pct": -10.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.23
+    },
+    {
+      "time": "2026-07-29",
+      "equity_pct": -5.36,
+      "gross_equity_pct": -4.44,
+      "drawdown_pct": -9.58,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.29
+    },
+    {
+      "time": "2026-07-30",
+      "equity_pct": -5.73,
+      "gross_equity_pct": -4.81,
+      "drawdown_pct": -9.93,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.82
+    },
+    {
+      "time": "2026-07-31",
+      "equity_pct": -4.66,
+      "gross_equity_pct": -3.72,
+      "drawdown_pct": -8.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.94
+    },
+    {
+      "time": "2026-08-03",
+      "equity_pct": -3.22,
+      "gross_equity_pct": -2.28,
+      "drawdown_pct": -7.54,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.91
+    },
+    {
+      "time": "2026-08-04",
+      "equity_pct": -2.92,
+      "gross_equity_pct": -1.98,
+      "drawdown_pct": -7.25,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.02
+    },
+    {
+      "time": "2026-08-05",
+      "equity_pct": -2.92,
+      "gross_equity_pct": -1.98,
+      "drawdown_pct": -7.25,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.25
+    },
+    {
+      "time": "2026-08-06",
+      "equity_pct": -3.37,
+      "gross_equity_pct": -2.43,
+      "drawdown_pct": -7.68,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.88
+    },
+    {
+      "time": "2026-08-07",
+      "equity_pct": -3.61,
+      "gross_equity_pct": -2.68,
+      "drawdown_pct": -7.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.3
+    },
+    {
+      "time": "2026-08-10",
+      "equity_pct": -2.32,
+      "gross_equity_pct": -1.38,
+      "drawdown_pct": -6.68,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.02
+    },
+    {
+      "time": "2026-08-11",
+      "equity_pct": -1.97,
+      "gross_equity_pct": -1.03,
+      "drawdown_pct": -6.35,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.6
+    },
+    {
+      "time": "2026-08-12",
+      "equity_pct": -2.21,
+      "gross_equity_pct": -1.25,
+      "drawdown_pct": -6.58,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.16
+    },
+    {
+      "time": "2026-08-13",
+      "equity_pct": -2.64,
+      "gross_equity_pct": -1.68,
+      "drawdown_pct": -6.99,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.39
+    },
+    {
+      "time": "2026-08-14",
+      "equity_pct": -3.51,
+      "gross_equity_pct": -2.55,
+      "drawdown_pct": -7.82,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.86
+    },
+    {
+      "time": "2026-08-17",
+      "equity_pct": -3.94,
+      "gross_equity_pct": -2.96,
+      "drawdown_pct": -8.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.61
+    },
+    {
+      "time": "2026-08-18",
+      "equity_pct": -4.15,
+      "gross_equity_pct": -3.17,
+      "drawdown_pct": -8.43,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.6
+    },
+    {
+      "time": "2026-08-19",
+      "equity_pct": -4.54,
+      "gross_equity_pct": -3.53,
+      "drawdown_pct": -8.8,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.07
+    },
+    {
+      "time": "2026-08-20",
+      "equity_pct": -3.6,
+      "gross_equity_pct": -2.56,
+      "drawdown_pct": -7.9,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.03
+    },
+    {
+      "time": "2026-08-21",
+      "equity_pct": -3.4,
+      "gross_equity_pct": -2.37,
+      "drawdown_pct": -7.72,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.91
+    },
+    {
+      "time": "2026-08-24",
+      "equity_pct": -2.94,
+      "gross_equity_pct": -1.9,
+      "drawdown_pct": -7.27,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.72
+    },
+    {
+      "time": "2026-08-25",
+      "equity_pct": -2.43,
+      "gross_equity_pct": -1.39,
+      "drawdown_pct": -6.78,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.13
+    },
+    {
+      "time": "2026-08-26",
+      "equity_pct": -2.67,
+      "gross_equity_pct": -1.63,
+      "drawdown_pct": -7.02,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.51
+    },
+    {
+      "time": "2026-08-27",
+      "equity_pct": -3.77,
+      "gross_equity_pct": -2.71,
+      "drawdown_pct": -8.07,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.78
+    },
+    {
+      "time": "2026-08-28",
+      "equity_pct": -3.4,
+      "gross_equity_pct": -2.34,
+      "drawdown_pct": -7.71,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.5
+    },
+    {
+      "time": "2026-08-31",
+      "equity_pct": -3.73,
+      "gross_equity_pct": -2.68,
+      "drawdown_pct": -8.03,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.13
+    },
+    {
+      "time": "2026-09-01",
+      "equity_pct": -4.94,
+      "gross_equity_pct": -3.86,
+      "drawdown_pct": -9.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.85
+    },
+    {
+      "time": "2026-09-02",
+      "equity_pct": -5.53,
+      "gross_equity_pct": -4.42,
+      "drawdown_pct": -9.75,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.18
+    },
+    {
+      "time": "2026-09-03",
+      "equity_pct": -6.28,
+      "gross_equity_pct": -5.12,
+      "drawdown_pct": -10.46,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.97
+    },
+    {
+      "time": "2026-09-04",
+      "equity_pct": -5.85,
+      "gross_equity_pct": -4.68,
+      "drawdown_pct": -10.05,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.57
+    },
+    {
+      "time": "2026-09-07",
+      "equity_pct": -5.51,
+      "gross_equity_pct": -4.34,
+      "drawdown_pct": -9.73,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.32
+    },
+    {
+      "time": "2026-09-08",
+      "equity_pct": -5.6,
+      "gross_equity_pct": -4.4,
+      "drawdown_pct": -9.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.38
+    },
+    {
+      "time": "2026-09-09",
+      "equity_pct": -5.75,
+      "gross_equity_pct": -4.52,
+      "drawdown_pct": -9.96,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.64
+    },
+    {
+      "time": "2026-09-10",
+      "equity_pct": -6.48,
+      "gross_equity_pct": -5.24,
+      "drawdown_pct": -10.65,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.98
+    },
+    {
+      "time": "2026-09-11",
+      "equity_pct": -7.22,
+      "gross_equity_pct": -5.98,
+      "drawdown_pct": -11.36,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.26
+    },
+    {
+      "time": "2026-09-15",
+      "equity_pct": -9.88,
+      "gross_equity_pct": -8.63,
+      "drawdown_pct": -13.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.06
+    },
+    {
+      "time": "2026-09-16",
+      "equity_pct": -9.95,
+      "gross_equity_pct": -8.65,
+      "drawdown_pct": -13.97,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.11
+    },
+    {
+      "time": "2026-09-17",
+      "equity_pct": -9.39,
+      "gross_equity_pct": -8.05,
+      "drawdown_pct": -13.43,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.77
+    },
+    {
+      "time": "2026-09-18",
+      "equity_pct": -8.89,
+      "gross_equity_pct": -7.53,
+      "drawdown_pct": -12.96,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.44
+    },
+    {
+      "time": "2026-09-21",
+      "equity_pct": -9.29,
+      "gross_equity_pct": -7.9,
+      "drawdown_pct": -13.33,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.72
+    },
+    {
+      "time": "2026-09-22",
+      "equity_pct": -9.16,
+      "gross_equity_pct": -7.74,
+      "drawdown_pct": -13.21,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.24
+    },
+    {
+      "time": "2026-09-23",
+      "equity_pct": -8.02,
+      "gross_equity_pct": -6.59,
+      "drawdown_pct": -12.12,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.35
+    },
+    {
+      "time": "2026-09-24",
+      "equity_pct": -9.17,
+      "gross_equity_pct": -7.76,
+      "drawdown_pct": -13.22,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.79
+    },
+    {
+      "time": "2026-09-25",
+      "equity_pct": -9.32,
+      "gross_equity_pct": -7.91,
+      "drawdown_pct": -13.37,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.14
+    },
+    {
+      "time": "2026-09-28",
+      "equity_pct": -10.75,
+      "gross_equity_pct": -9.35,
+      "drawdown_pct": -14.73,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.07
+    },
+    {
+      "time": "2026-09-29",
+      "equity_pct": -10.94,
+      "gross_equity_pct": -9.54,
+      "drawdown_pct": -14.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.69
+    },
+    {
+      "time": "2026-09-30",
+      "equity_pct": -10.94,
+      "gross_equity_pct": -9.52,
+      "drawdown_pct": -14.91,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.18
+    },
+    {
+      "time": "2026-10-01",
+      "equity_pct": -11.51,
+      "gross_equity_pct": -10.09,
+      "drawdown_pct": -15.46,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.58
+    },
+    {
+      "time": "2026-10-05",
+      "equity_pct": -11.62,
+      "gross_equity_pct": -10.17,
+      "drawdown_pct": -15.57,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.77
+    },
+    {
+      "time": "2026-10-06",
+      "equity_pct": -9.85,
+      "gross_equity_pct": -8.38,
+      "drawdown_pct": -13.87,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.94
+    },
+    {
+      "time": "2026-10-07",
+      "equity_pct": -10.1,
+      "gross_equity_pct": -8.63,
+      "drawdown_pct": -14.11,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.86
+    },
+    {
+      "time": "2026-10-08",
+      "equity_pct": -11.93,
+      "gross_equity_pct": -10.48,
+      "drawdown_pct": -15.86,
+      "open_stocks": 10,
+      "fno_equity_pct": -14.13
+    },
+    {
+      "time": "2026-10-09",
+      "equity_pct": -10.89,
+      "gross_equity_pct": -9.42,
+      "drawdown_pct": -14.86,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.51
+    },
+    {
+      "time": "2026-10-12",
+      "equity_pct": -10.52,
+      "gross_equity_pct": -9.05,
+      "drawdown_pct": -14.51,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.97
+    },
+    {
+      "time": "2026-10-13",
+      "equity_pct": -10.47,
+      "gross_equity_pct": -8.98,
+      "drawdown_pct": -14.47,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.53
+    },
+    {
+      "time": "2026-10-14",
+      "equity_pct": -11.06,
+      "gross_equity_pct": -9.58,
+      "drawdown_pct": -15.03,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.75
+    },
+    {
+      "time": "2026-10-15",
+      "equity_pct": -11.43,
+      "gross_equity_pct": -9.96,
+      "drawdown_pct": -15.39,
+      "open_stocks": 10,
+      "fno_equity_pct": -14.89
+    },
+    {
+      "time": "2026-10-16",
+      "equity_pct": -11.22,
+      "gross_equity_pct": -9.73,
+      "drawdown_pct": -15.18,
+      "open_stocks": 10,
+      "fno_equity_pct": -15.13
+    },
+    {
+      "time": "2026-10-19",
+      "equity_pct": -11.66,
+      "gross_equity_pct": -10.19,
+      "drawdown_pct": -15.61,
+      "open_stocks": 10,
+      "fno_equity_pct": -15.94
+    },
+    {
+      "time": "2026-10-21",
+      "equity_pct": -12.72,
+      "gross_equity_pct": -11.23,
+      "drawdown_pct": -16.62,
+      "open_stocks": 10,
+      "fno_equity_pct": -16.78
+    },
+    {
+      "time": "2026-10-22",
+      "equity_pct": -13.11,
+      "gross_equity_pct": -11.6,
+      "drawdown_pct": -16.99,
+      "open_stocks": 10,
+      "fno_equity_pct": -17.06
+    },
+    {
+      "time": "2026-10-23",
+      "equity_pct": -14.3,
+      "gross_equity_pct": -12.79,
+      "drawdown_pct": -18.12,
+      "open_stocks": 10,
+      "fno_equity_pct": -18.03
+    },
+    {
+      "time": "2026-10-26",
+      "equity_pct": -12.53,
+      "gross_equity_pct": -11.0,
+      "drawdown_pct": -16.43,
+      "open_stocks": 10,
+      "fno_equity_pct": -16.98
+    },
+    {
+      "time": "2026-10-27",
+      "equity_pct": -11.1,
+      "gross_equity_pct": -9.55,
+      "drawdown_pct": -15.06,
+      "open_stocks": 10,
+      "fno_equity_pct": -15.88
+    },
+    {
+      "time": "2026-10-28",
+      "equity_pct": -11.54,
+      "gross_equity_pct": -9.99,
+      "drawdown_pct": -15.49,
+      "open_stocks": 10,
+      "fno_equity_pct": -16.3
+    },
+    {
+      "time": "2026-10-29",
+      "equity_pct": -10.3,
+      "gross_equity_pct": -8.74,
+      "drawdown_pct": -14.3,
+      "open_stocks": 10,
+      "fno_equity_pct": -15.33
+    },
+    {
+      "time": "2026-10-30",
+      "equity_pct": -9.14,
+      "gross_equity_pct": -7.56,
+      "drawdown_pct": -13.2,
+      "open_stocks": 10,
+      "fno_equity_pct": -14.6
+    },
+    {
+      "time": "2026-11-02",
+      "equity_pct": -8.63,
+      "gross_equity_pct": -7.05,
+      "drawdown_pct": -12.71,
+      "open_stocks": 10,
+      "fno_equity_pct": -14.48
+    },
+    {
+      "time": "2026-11-03",
+      "equity_pct": -7.06,
+      "gross_equity_pct": -5.47,
+      "drawdown_pct": -11.21,
+      "open_stocks": 10,
+      "fno_equity_pct": -12.88
+    },
+    {
+      "time": "2026-11-04",
+      "equity_pct": -8.03,
+      "gross_equity_pct": -6.44,
+      "drawdown_pct": -12.13,
+      "open_stocks": 10,
+      "fno_equity_pct": -14.02
+    },
+    {
+      "time": "2026-11-05",
+      "equity_pct": -7.22,
+      "gross_equity_pct": -5.62,
+      "drawdown_pct": -11.36,
+      "open_stocks": 10,
+      "fno_equity_pct": -13.28
+    },
+    {
+      "time": "2026-11-06",
+      "equity_pct": -5.51,
+      "gross_equity_pct": -3.89,
+      "drawdown_pct": -9.73,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.69
+    },
+    {
+      "time": "2026-11-09",
+      "equity_pct": -3.79,
+      "gross_equity_pct": -2.15,
+      "drawdown_pct": -8.08,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.97
+    },
+    {
+      "time": "2026-11-11",
+      "equity_pct": -3.9,
+      "gross_equity_pct": -2.26,
+      "drawdown_pct": -8.19,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.46
+    },
+    {
+      "time": "2026-11-12",
+      "equity_pct": -3.58,
+      "gross_equity_pct": -1.93,
+      "drawdown_pct": -7.88,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.36
+    },
+    {
+      "time": "2026-11-13",
+      "equity_pct": -3.15,
+      "gross_equity_pct": -1.51,
+      "drawdown_pct": -7.48,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.81
+    },
+    {
+      "time": "2026-11-16",
+      "equity_pct": -4.5,
+      "gross_equity_pct": -2.87,
+      "drawdown_pct": -8.76,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.76
+    },
+    {
+      "time": "2026-11-17",
+      "equity_pct": -3.75,
+      "gross_equity_pct": -2.11,
+      "drawdown_pct": -8.05,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.34
+    },
+    {
+      "time": "2026-11-18",
+      "equity_pct": -4.39,
+      "gross_equity_pct": -2.76,
+      "drawdown_pct": -8.66,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.18
+    },
+    {
+      "time": "2026-11-19",
+      "equity_pct": -3.95,
+      "gross_equity_pct": -2.31,
+      "drawdown_pct": -8.24,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.84
+    },
+    {
+      "time": "2026-11-20",
+      "equity_pct": -3.95,
+      "gross_equity_pct": -2.3,
+      "drawdown_pct": -8.24,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.94
+    },
+    {
+      "time": "2026-11-23",
+      "equity_pct": -4.07,
+      "gross_equity_pct": -2.41,
+      "drawdown_pct": -8.35,
+      "open_stocks": 10,
+      "fno_equity_pct": -11.74
+    },
+    {
+      "time": "2026-11-25",
+      "equity_pct": -3.29,
+      "gross_equity_pct": -1.62,
+      "drawdown_pct": -7.61,
+      "open_stocks": 10,
+      "fno_equity_pct": -10.89
+    },
+    {
+      "time": "2026-11-26",
+      "equity_pct": -2.5,
+      "gross_equity_pct": -0.84,
+      "drawdown_pct": -6.86,
+      "open_stocks": 10,
+      "fno_equity_pct": -9.15
+    },
+    {
+      "time": "2026-11-27",
+      "equity_pct": -1.77,
+      "gross_equity_pct": -0.1,
+      "drawdown_pct": -6.16,
+      "open_stocks": 10,
+      "fno_equity_pct": -8.88
+    },
+    {
+      "time": "2026-11-30",
+      "equity_pct": 1.29,
+      "gross_equity_pct": 2.99,
+      "drawdown_pct": -3.23,
+      "open_stocks": 10,
+      "fno_equity_pct": -5.97
+    },
+    {
+      "time": "2026-12-01",
+      "equity_pct": 0.34,
+      "gross_equity_pct": 2.04,
+      "drawdown_pct": -4.14,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.01
+    },
+    {
+      "time": "2026-12-02",
+      "equity_pct": -0.36,
+      "gross_equity_pct": 1.32,
+      "drawdown_pct": -4.81,
+      "open_stocks": 10,
+      "fno_equity_pct": -7.96
+    }
+  ],
+  "leaderboard": [
+    {
+      "symbol": "SHRIRAMFIN",
+      "trades": 2,
+      "win_rate_pct": 100.0,
+      "profit_factor": 99.0,
+      "avg_net_pnl_pct": 15.41,
+      "cum_net_pnl_pct": 30.82,
+      "avg_hold_days": 198.5
+    },
+    {
+      "symbol": "BSE",
+      "trades": 5,
+      "win_rate_pct": 40.0,
+      "profit_factor": 2.99,
+      "avg_net_pnl_pct": 3.29,
+      "cum_net_pnl_pct": 16.44,
+      "avg_hold_days": 78.8
+    },
+    {
+      "symbol": "HINDALCO",
+      "trades": 1,
+      "win_rate_pct": 100.0,
+      "profit_factor": 99.0,
+      "avg_net_pnl_pct": 5.71,
+      "cum_net_pnl_pct": 5.71,
+      "avg_hold_days": 124.0
+    },
+    {
+      "symbol": "ICICIBANK",
+      "trades": 7,
+      "win_rate_pct": 28.57,
+      "profit_factor": 0.97,
+      "avg_net_pnl_pct": -0.04,
+      "cum_net_pnl_pct": -0.27,
+      "avg_hold_days": 19.7
+    },
+    {
+      "symbol": "KOTAKBANK",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -1.92,
+      "cum_net_pnl_pct": -1.92,
+      "avg_hold_days": 7.0
+    },
+    {
+      "symbol": "INFY",
+      "trades": 6,
+      "win_rate_pct": 66.67,
+      "profit_factor": 0.65,
+      "avg_net_pnl_pct": -0.65,
+      "cum_net_pnl_pct": -3.91,
+      "avg_hold_days": 9.0
+    },
+    {
+      "symbol": "SBIN",
+      "trades": 4,
+      "win_rate_pct": 25.0,
+      "profit_factor": 0.34,
+      "avg_net_pnl_pct": -1.0,
+      "cum_net_pnl_pct": -3.99,
+      "avg_hold_days": 71.0
+    },
+    {
+      "symbol": "TATASTEEL",
+      "trades": 2,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -3.23,
+      "cum_net_pnl_pct": -6.46,
+      "avg_hold_days": 40.0
+    },
+    {
+      "symbol": "BEL",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -6.75,
+      "cum_net_pnl_pct": -6.75,
+      "avg_hold_days": 20.0
+    },
+    {
+      "symbol": "ONGC",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -6.81,
+      "cum_net_pnl_pct": -6.81,
+      "avg_hold_days": 58.0
+    },
+    {
+      "symbol": "COALINDIA",
+      "trades": 2,
+      "win_rate_pct": 50.0,
+      "profit_factor": 0.08,
+      "avg_net_pnl_pct": -3.45,
+      "cum_net_pnl_pct": -6.89,
+      "avg_hold_days": 41.0
+    },
+    {
+      "symbol": "TCS",
+      "trades": 3,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -2.42,
+      "cum_net_pnl_pct": -7.25,
+      "avg_hold_days": 5.7
+    },
+    {
+      "symbol": "ADANIENSOL",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -9.01,
+      "cum_net_pnl_pct": -9.01,
+      "avg_hold_days": 23.0
+    },
+    {
+      "symbol": "NATIONALUM",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -9.07,
+      "cum_net_pnl_pct": -9.07,
+      "avg_hold_days": 86.0
+    },
+    {
+      "symbol": "AXISBANK",
+      "trades": 2,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -6.93,
+      "cum_net_pnl_pct": -13.86,
+      "avg_hold_days": 74.5
+    },
+    {
+      "symbol": "ADANIENT",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -16.6,
+      "cum_net_pnl_pct": -16.6,
+      "avg_hold_days": 25.0
+    },
+    {
+      "symbol": "IDEA",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -19.7,
+      "cum_net_pnl_pct": -19.7,
+      "avg_hold_days": 27.0
+    },
+    {
+      "symbol": "HDFCBANK",
+      "trades": 8,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -2.47,
+      "cum_net_pnl_pct": -19.73,
+      "avg_hold_days": 11.5
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "trades": 5,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -4.56,
+      "cum_net_pnl_pct": -22.78,
+      "avg_hold_days": 27.4
+    },
+    {
+      "symbol": "HINDZINC",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -25.23,
+      "cum_net_pnl_pct": -25.23,
+      "avg_hold_days": 40.0
+    },
+    {
+      "symbol": "LT",
+      "trades": 7,
+      "win_rate_pct": 14.29,
+      "profit_factor": 0.01,
+      "avg_net_pnl_pct": -3.91,
+      "cum_net_pnl_pct": -27.4,
+      "avg_hold_days": 29.9
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "trades": 7,
+      "win_rate_pct": 14.29,
+      "profit_factor": 0.04,
+      "avg_net_pnl_pct": -4.18,
+      "cum_net_pnl_pct": -29.25,
+      "avg_hold_days": 25.6
+    },
+    {
+      "symbol": "M&M",
+      "trades": 5,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -6.13,
+      "cum_net_pnl_pct": -30.67,
+      "avg_hold_days": 31.4
+    },
+    {
+      "symbol": "RELIANCE",
+      "trades": 10,
+      "win_rate_pct": 10.0,
+      "profit_factor": 0.05,
+      "avg_net_pnl_pct": -3.33,
+      "cum_net_pnl_pct": -33.33,
+      "avg_hold_days": 10.4
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "trades": 6,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "avg_net_pnl_pct": -7.09,
+      "cum_net_pnl_pct": -42.54,
+      "avg_hold_days": 25.7
+    }
+  ],
+  "trades": [
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-11-23",
+      "exit_date": "2026-11-25",
+      "hold_days": 1,
+      "entry_price": 1381.0,
+      "exit_price": 1359.8,
+      "gross_pnl_pct": -1.54,
+      "net_pnl_pct": -1.84,
+      "portfolio_contrib_pct": -0.046
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-11-20",
+      "exit_date": "2026-11-25",
+      "hold_days": 2,
+      "entry_price": 1369.0,
+      "exit_price": 1359.8,
+      "gross_pnl_pct": -0.67,
+      "net_pnl_pct": -0.97,
+      "portfolio_contrib_pct": -0.024
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-11-11",
+      "exit_date": "2026-11-25",
+      "hold_days": 9,
+      "entry_price": 1333.5,
+      "exit_price": 1359.8,
+      "gross_pnl_pct": 1.97,
+      "net_pnl_pct": 1.67,
+      "portfolio_contrib_pct": 0.042
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-10-22",
+      "exit_date": "2026-11-11",
+      "hold_days": 13,
+      "entry_price": 1140.87,
+      "exit_price": 1160.0,
+      "gross_pnl_pct": 1.68,
+      "net_pnl_pct": 1.38,
+      "portfolio_contrib_pct": 0.034
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 75.0,
+      "entry_date": "2026-10-22",
+      "exit_date": "2026-11-06",
+      "hold_days": 11,
+      "entry_price": 1140.87,
+      "exit_price": 1182.8,
+      "gross_pnl_pct": 3.68,
+      "net_pnl_pct": 3.38,
+      "portfolio_contrib_pct": 0.253
+    },
+    {
+      "symbol": "BSE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-10-13",
+      "exit_date": "2026-10-22",
+      "hold_days": 6,
+      "entry_price": 3332.0,
+      "exit_price": 3247.0,
+      "gross_pnl_pct": -2.55,
+      "net_pnl_pct": -2.85,
+      "portfolio_contrib_pct": -0.071
+    },
+    {
+      "symbol": "ADANIENT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-15",
+      "exit_date": "2026-10-22",
+      "hold_days": 25,
+      "entry_price": 3080.0,
+      "exit_price": 2578.0,
+      "gross_pnl_pct": -16.3,
+      "net_pnl_pct": -16.6,
+      "portfolio_contrib_pct": -1.66
+    },
+    {
+      "symbol": "IDEA",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-09",
+      "exit_date": "2026-10-21",
+      "hold_days": 27,
+      "entry_price": 15.36,
+      "exit_price": 12.38,
+      "gross_pnl_pct": -19.4,
+      "net_pnl_pct": -19.7,
+      "portfolio_contrib_pct": -1.97
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-10-12",
+      "exit_date": "2026-10-13",
+      "hold_days": 1,
+      "entry_price": 1352.8,
+      "exit_price": 1339.0,
+      "gross_pnl_pct": -1.02,
+      "net_pnl_pct": -1.32,
+      "portfolio_contrib_pct": -0.033
+    },
+    {
+      "symbol": "BSE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-10-09",
+      "exit_date": "2026-10-12",
+      "hold_days": 1,
+      "entry_price": 3330.0,
+      "exit_price": 3311.0,
+      "gross_pnl_pct": -0.57,
+      "net_pnl_pct": -0.87,
+      "portfolio_contrib_pct": -0.022
+    },
+    {
+      "symbol": "ADANIENSOL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-09-04",
+      "exit_date": "2026-10-09",
+      "hold_days": 23,
+      "entry_price": 1385.6,
+      "exit_price": 1264.9,
+      "gross_pnl_pct": -8.71,
+      "net_pnl_pct": -9.01,
+      "portfolio_contrib_pct": -0.225
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-10-05",
+      "exit_date": "2026-10-06",
+      "hold_days": 1,
+      "entry_price": 731.95,
+      "exit_price": 705.6,
+      "gross_pnl_pct": -3.6,
+      "net_pnl_pct": -3.9,
+      "portfolio_contrib_pct": -0.39
+    },
+    {
+      "symbol": "COALINDIA",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-10-01",
+      "exit_date": "2026-10-05",
+      "hold_days": 1,
+      "entry_price": 410.62,
+      "exit_price": 414.32,
+      "gross_pnl_pct": 0.9,
+      "net_pnl_pct": 0.6,
+      "portfolio_contrib_pct": 0.015
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-21",
+      "exit_date": "2026-10-01",
+      "hold_days": 8,
+      "entry_price": 731.0,
+      "exit_price": 708.4,
+      "gross_pnl_pct": -3.09,
+      "net_pnl_pct": -3.39,
+      "portfolio_contrib_pct": -0.339
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-07-29",
+      "exit_date": "2026-09-30",
+      "hold_days": 44,
+      "entry_price": 1056.0,
+      "exit_price": 981.5,
+      "gross_pnl_pct": -7.05,
+      "net_pnl_pct": -7.35,
+      "portfolio_contrib_pct": -0.735
+    },
+    {
+      "symbol": "KOTAKBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 75.0,
+      "entry_date": "2026-09-16",
+      "exit_date": "2026-09-25",
+      "hold_days": 7,
+      "entry_price": 413.6,
+      "exit_price": 406.9,
+      "gross_pnl_pct": -1.62,
+      "net_pnl_pct": -1.92,
+      "portfolio_contrib_pct": -0.144
+    },
+    {
+      "symbol": "TATASTEEL",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-18",
+      "exit_date": "2026-09-22",
+      "hold_days": 2,
+      "entry_price": 186.4,
+      "exit_price": 183.6,
+      "gross_pnl_pct": -1.5,
+      "net_pnl_pct": -1.8,
+      "portfolio_contrib_pct": -0.18
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-07-02",
+      "exit_date": "2026-09-21",
+      "hold_days": 56,
+      "entry_price": 1370.35,
+      "exit_price": 1347.8,
+      "gross_pnl_pct": -1.65,
+      "net_pnl_pct": -1.95,
+      "portfolio_contrib_pct": -0.049
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-16",
+      "exit_date": "2026-09-18",
+      "hold_days": 2,
+      "entry_price": 714.9,
+      "exit_price": 715.25,
+      "gross_pnl_pct": 0.05,
+      "net_pnl_pct": -0.25,
+      "portfolio_contrib_pct": -0.025
+    },
+    {
+      "symbol": "BSE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-09-04",
+      "exit_date": "2026-09-17",
+      "hold_days": 8,
+      "entry_price": 3400.0,
+      "exit_price": 3255.0,
+      "gross_pnl_pct": -4.26,
+      "net_pnl_pct": -4.56,
+      "portfolio_contrib_pct": -0.114
+    },
+    {
+      "symbol": "SHRIRAMFIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-09-16",
+      "hold_days": 198,
+      "entry_price": 848.49,
+      "exit_price": 971.36,
+      "gross_pnl_pct": 14.48,
+      "net_pnl_pct": 14.18,
+      "portfolio_contrib_pct": 0.709
+    },
+    {
+      "symbol": "SHRIRAMFIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-09-16",
+      "hold_days": 199,
+      "entry_price": 830.68,
+      "exit_price": 971.36,
+      "gross_pnl_pct": 16.94,
+      "net_pnl_pct": 16.64,
+      "portfolio_contrib_pct": 0.832
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 75.0,
+      "entry_date": "2026-07-02",
+      "exit_date": "2026-09-16",
+      "hold_days": 53,
+      "entry_price": 1370.35,
+      "exit_price": 1359.0,
+      "gross_pnl_pct": -0.83,
+      "net_pnl_pct": -1.13,
+      "portfolio_contrib_pct": -0.085
+    },
+    {
+      "symbol": "HINDALCO",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-03-16",
+      "exit_date": "2026-09-16",
+      "hold_days": 124,
+      "entry_price": 902.14,
+      "exit_price": 956.4,
+      "gross_pnl_pct": 6.01,
+      "net_pnl_pct": 5.71,
+      "portfolio_contrib_pct": 0.571
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-09-10",
+      "exit_date": "2026-09-15",
+      "hold_days": 2,
+      "entry_price": 537.11,
+      "exit_price": 512.01,
+      "gross_pnl_pct": -4.67,
+      "net_pnl_pct": -4.97,
+      "portfolio_contrib_pct": -0.124
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-09-10",
+      "exit_date": "2026-09-11",
+      "hold_days": 1,
+      "entry_price": 537.11,
+      "exit_price": 508.07,
+      "gross_pnl_pct": -5.41,
+      "net_pnl_pct": -5.71,
+      "portfolio_contrib_pct": -0.143
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2026-09-09",
+      "exit_date": "2026-09-11",
+      "hold_days": 2,
+      "entry_price": 536.37,
+      "exit_price": 508.07,
+      "gross_pnl_pct": -5.27,
+      "net_pnl_pct": -5.57,
+      "portfolio_contrib_pct": -0.279
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-08",
+      "exit_date": "2026-09-09",
+      "hold_days": 1,
+      "entry_price": 1304.1,
+      "exit_price": 1283.5,
+      "gross_pnl_pct": -1.58,
+      "net_pnl_pct": -1.88,
+      "portfolio_contrib_pct": -0.188
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-08-20",
+      "exit_date": "2026-09-09",
+      "hold_days": 14,
+      "entry_price": 4050.5,
+      "exit_price": 3935.3,
+      "gross_pnl_pct": -2.84,
+      "net_pnl_pct": -3.14,
+      "portfolio_contrib_pct": -0.314
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-08-27",
+      "exit_date": "2026-09-08",
+      "hold_days": 8,
+      "entry_price": 545.13,
+      "exit_price": 518.03,
+      "gross_pnl_pct": -4.97,
+      "net_pnl_pct": -5.27,
+      "portfolio_contrib_pct": -0.132
+    },
+    {
+      "symbol": "TCS",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-01",
+      "exit_date": "2026-09-04",
+      "hold_days": 3,
+      "entry_price": 2342.55,
+      "exit_price": 2317.68,
+      "gross_pnl_pct": -1.06,
+      "net_pnl_pct": -1.36,
+      "portfolio_contrib_pct": -0.136
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-03",
+      "exit_date": "2026-09-04",
+      "hold_days": 1,
+      "entry_price": 1313.1,
+      "exit_price": 1304.1,
+      "gross_pnl_pct": -0.69,
+      "net_pnl_pct": -0.99,
+      "portfolio_contrib_pct": -0.099
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 75.0,
+      "entry_date": "2026-08-27",
+      "exit_date": "2026-09-04",
+      "hold_days": 6,
+      "entry_price": 545.13,
+      "exit_price": 520.18,
+      "gross_pnl_pct": -4.58,
+      "net_pnl_pct": -4.88,
+      "portfolio_contrib_pct": -0.366
+    },
+    {
+      "symbol": "SBIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-07-03",
+      "exit_date": "2026-09-03",
+      "hold_days": 44,
+      "entry_price": 1055.0,
+      "exit_price": 1028.9,
+      "gross_pnl_pct": -2.47,
+      "net_pnl_pct": -2.77,
+      "portfolio_contrib_pct": -0.069
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-09-02",
+      "exit_date": "2026-09-03",
+      "hold_days": 1,
+      "entry_price": 1112.22,
+      "exit_price": 1118.38,
+      "gross_pnl_pct": 0.55,
+      "net_pnl_pct": 0.25,
+      "portfolio_contrib_pct": 0.025
+    },
+    {
+      "symbol": "BSE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-09-02",
+      "hold_days": 189,
+      "entry_price": 2888.39,
+      "exit_price": 3222.6,
+      "gross_pnl_pct": 11.57,
+      "net_pnl_pct": 11.27,
+      "portfolio_contrib_pct": 0.564
+    },
+    {
+      "symbol": "BSE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-09-02",
+      "hold_days": 190,
+      "entry_price": 2833.14,
+      "exit_price": 3222.6,
+      "gross_pnl_pct": 13.75,
+      "net_pnl_pct": 13.45,
+      "portfolio_contrib_pct": 0.672
+    },
+    {
+      "symbol": "M&M",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-08-19",
+      "exit_date": "2026-09-01",
+      "hold_days": 9,
+      "entry_price": 3396.2,
+      "exit_price": 3367.0,
+      "gross_pnl_pct": -0.86,
+      "net_pnl_pct": -1.16,
+      "portfolio_contrib_pct": -0.116
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-08-12",
+      "exit_date": "2026-08-27",
+      "hold_days": 11,
+      "entry_price": 1323.9,
+      "exit_price": 1305.0,
+      "gross_pnl_pct": -1.43,
+      "net_pnl_pct": -1.73,
+      "portfolio_contrib_pct": -0.173
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-08-17",
+      "exit_date": "2026-08-20",
+      "hold_days": 3,
+      "entry_price": 1984.2,
+      "exit_price": 1944.0,
+      "gross_pnl_pct": -2.03,
+      "net_pnl_pct": -2.33,
+      "portfolio_contrib_pct": -0.233
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-07-28",
+      "exit_date": "2026-08-19",
+      "hold_days": 16,
+      "entry_price": 1072.43,
+      "exit_price": 1100.39,
+      "gross_pnl_pct": 2.61,
+      "net_pnl_pct": 2.31,
+      "portfolio_contrib_pct": 0.231
+    },
+    {
+      "symbol": "TCS",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-07-29",
+      "exit_date": "2026-08-17",
+      "hold_days": 13,
+      "entry_price": 2427.1,
+      "exit_price": 2338.57,
+      "gross_pnl_pct": -3.65,
+      "net_pnl_pct": -3.95,
+      "portfolio_contrib_pct": -0.395
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2026-07-31",
+      "exit_date": "2026-08-12",
+      "hold_days": 8,
+      "entry_price": 1969.0,
+      "exit_price": 1908.6,
+      "gross_pnl_pct": -3.07,
+      "net_pnl_pct": -3.37,
+      "portfolio_contrib_pct": -0.168
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2026-07-23",
+      "exit_date": "2026-08-12",
+      "hold_days": 14,
+      "entry_price": 1923.79,
+      "exit_price": 1908.6,
+      "gross_pnl_pct": -0.79,
+      "net_pnl_pct": -1.09,
+      "portfolio_contrib_pct": -0.054
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2026-07-23",
+      "exit_date": "2026-07-30",
+      "hold_days": 5,
+      "entry_price": 1923.79,
+      "exit_price": 1954.0,
+      "gross_pnl_pct": 1.57,
+      "net_pnl_pct": 1.27,
+      "portfolio_contrib_pct": 0.064
+    },
+    {
+      "symbol": "NATIONALUM",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-03-20",
+      "exit_date": "2026-07-29",
+      "hold_days": 86,
+      "entry_price": 361.31,
+      "exit_price": 329.61,
+      "gross_pnl_pct": -8.77,
+      "net_pnl_pct": -9.07,
+      "portfolio_contrib_pct": -0.907
+    },
+    {
+      "symbol": "COALINDIA",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-03-30",
+      "exit_date": "2026-07-29",
+      "hold_days": 81,
+      "entry_price": 422.8,
+      "exit_price": 392.4,
+      "gross_pnl_pct": -7.19,
+      "net_pnl_pct": -7.49,
+      "portfolio_contrib_pct": -0.187
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-01-07",
+      "exit_date": "2026-07-28",
+      "hold_days": 135,
+      "entry_price": 571.71,
+      "exit_price": 481.17,
+      "gross_pnl_pct": -15.84,
+      "net_pnl_pct": -16.14,
+      "portfolio_contrib_pct": -1.614
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-07-22",
+      "exit_date": "2026-07-23",
+      "hold_days": 1,
+      "entry_price": 1040.17,
+      "exit_price": 1023.46,
+      "gross_pnl_pct": -1.61,
+      "net_pnl_pct": -1.91,
+      "portfolio_contrib_pct": -0.191
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-07-21",
+      "exit_date": "2026-07-22",
+      "hold_days": 1,
+      "entry_price": 1321.0,
+      "exit_price": 1302.0,
+      "gross_pnl_pct": -1.44,
+      "net_pnl_pct": -1.74,
+      "portfolio_contrib_pct": -0.174
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-06-24",
+      "exit_date": "2026-07-21",
+      "hold_days": 18,
+      "entry_price": 773.0,
+      "exit_price": 769.15,
+      "gross_pnl_pct": -0.5,
+      "net_pnl_pct": -0.8,
+      "portfolio_contrib_pct": -0.08
+    },
+    {
+      "symbol": "SBIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-06-12",
+      "exit_date": "2026-07-06",
+      "hold_days": 15,
+      "entry_price": 1018.0,
+      "exit_price": 1041.9,
+      "gross_pnl_pct": 2.35,
+      "net_pnl_pct": 2.05,
+      "portfolio_contrib_pct": 0.051
+    },
+    {
+      "symbol": "TATASTEEL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-03-05",
+      "exit_date": "2026-07-02",
+      "hold_days": 78,
+      "entry_price": 194.49,
+      "exit_price": 186.0,
+      "gross_pnl_pct": -4.36,
+      "net_pnl_pct": -4.66,
+      "portfolio_contrib_pct": -0.117
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-06-11",
+      "exit_date": "2026-06-24",
+      "hold_days": 9,
+      "entry_price": 1275.74,
+      "exit_price": 1329.39,
+      "gross_pnl_pct": 4.21,
+      "net_pnl_pct": 3.91,
+      "portfolio_contrib_pct": 0.098
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_CHAN_LONG",
+      "tranche_weight_pct": 75.0,
+      "entry_date": "2026-06-11",
+      "exit_date": "2026-06-23",
+      "hold_days": 8,
+      "entry_price": 1275.74,
+      "exit_price": 1346.65,
+      "gross_pnl_pct": 5.56,
+      "net_pnl_pct": 5.26,
+      "portfolio_contrib_pct": 0.394
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-05-26",
+      "exit_date": "2026-06-12",
+      "hold_days": 12,
+      "entry_price": 4029.6,
+      "exit_price": 3930.0,
+      "gross_pnl_pct": -2.47,
+      "net_pnl_pct": -2.77,
+      "portfolio_contrib_pct": -0.069
+    },
+    {
+      "symbol": "ONGC",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-03-13",
+      "exit_date": "2026-06-11",
+      "hold_days": 58,
+      "entry_price": 260.22,
+      "exit_price": 243.3,
+      "gross_pnl_pct": -6.51,
+      "net_pnl_pct": -6.81,
+      "portfolio_contrib_pct": -0.681
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-05-26",
+      "exit_date": "2026-06-09",
+      "hold_days": 9,
+      "entry_price": 4029.6,
+      "exit_price": 3924.9,
+      "gross_pnl_pct": -2.6,
+      "net_pnl_pct": -2.9,
+      "portfolio_contrib_pct": -0.072
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-05-25",
+      "exit_date": "2026-06-09",
+      "hold_days": 10,
+      "entry_price": 3970.0,
+      "exit_price": 3924.9,
+      "gross_pnl_pct": -1.14,
+      "net_pnl_pct": -1.44,
+      "portfolio_contrib_pct": -0.036
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-05-14",
+      "exit_date": "2026-06-09",
+      "hold_days": 17,
+      "entry_price": 3903.87,
+      "exit_price": 3924.9,
+      "gross_pnl_pct": 0.54,
+      "net_pnl_pct": 0.24,
+      "portfolio_contrib_pct": 0.006
+    },
+    {
+      "symbol": "SBIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-05-14",
+      "hold_days": 112,
+      "entry_price": 969.23,
+      "exit_price": 956.26,
+      "gross_pnl_pct": -1.34,
+      "net_pnl_pct": -1.64,
+      "portfolio_contrib_pct": -0.082
+    },
+    {
+      "symbol": "SBIN",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-05-14",
+      "hold_days": 113,
+      "entry_price": 969.13,
+      "exit_price": 956.26,
+      "gross_pnl_pct": -1.33,
+      "net_pnl_pct": -1.63,
+      "portfolio_contrib_pct": -0.081
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-03-24",
+      "exit_date": "2026-03-30",
+      "hold_days": 3,
+      "entry_price": 1413.46,
+      "exit_price": 1328.86,
+      "gross_pnl_pct": -5.99,
+      "net_pnl_pct": -6.29,
+      "portfolio_contrib_pct": -0.629
+    },
+    {
+      "symbol": "BEL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-02-23",
+      "exit_date": "2026-03-24",
+      "hold_days": 20,
+      "entry_price": 440.33,
+      "exit_price": 411.94,
+      "gross_pnl_pct": -6.45,
+      "net_pnl_pct": -6.75,
+      "portfolio_contrib_pct": -0.169
+    },
+    {
+      "symbol": "HINDZINC",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-01-21",
+      "exit_date": "2026-03-20",
+      "hold_days": 40,
+      "entry_price": 669.76,
+      "exit_price": 502.76,
+      "gross_pnl_pct": -24.93,
+      "net_pnl_pct": -25.23,
+      "portfolio_contrib_pct": -2.523
+    },
+    {
+      "symbol": "AXISBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-03-16",
+      "hold_days": 74,
+      "entry_price": 1296.0,
+      "exit_price": 1198.28,
+      "gross_pnl_pct": -7.54,
+      "net_pnl_pct": -7.84,
+      "portfolio_contrib_pct": -0.392
+    },
+    {
+      "symbol": "AXISBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-03-16",
+      "hold_days": 75,
+      "entry_price": 1270.92,
+      "exit_price": 1198.28,
+      "gross_pnl_pct": -5.72,
+      "net_pnl_pct": -6.02,
+      "portfolio_contrib_pct": -0.301
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-03-13",
+      "hold_days": 73,
+      "entry_price": 4031.62,
+      "exit_price": 3660.25,
+      "gross_pnl_pct": -9.21,
+      "net_pnl_pct": -9.51,
+      "portfolio_contrib_pct": -0.476
+    },
+    {
+      "symbol": "LT",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-03-13",
+      "hold_days": 74,
+      "entry_price": 3960.32,
+      "exit_price": 3660.25,
+      "gross_pnl_pct": -7.58,
+      "net_pnl_pct": -7.88,
+      "portfolio_contrib_pct": -0.394
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-03-02",
+      "exit_date": "2026-03-05",
+      "hold_days": 2,
+      "entry_price": 965.07,
+      "exit_price": 952.15,
+      "gross_pnl_pct": -1.34,
+      "net_pnl_pct": -1.64,
+      "portfolio_contrib_pct": -0.041
+    },
+    {
+      "symbol": "M&M",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-02-25",
+      "exit_date": "2026-03-02",
+      "hold_days": 3,
+      "entry_price": 3399.3,
+      "exit_price": 3265.61,
+      "gross_pnl_pct": -3.93,
+      "net_pnl_pct": -4.23,
+      "portfolio_contrib_pct": -0.106
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-02-25",
+      "hold_days": 62,
+      "entry_price": 2105.5,
+      "exit_price": 1930.7,
+      "gross_pnl_pct": -8.3,
+      "net_pnl_pct": -8.6,
+      "portfolio_contrib_pct": -0.215
+    },
+    {
+      "symbol": "M&M",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-02-23",
+      "hold_days": 60,
+      "entry_price": 3663.03,
+      "exit_price": 3389.41,
+      "gross_pnl_pct": -7.47,
+      "net_pnl_pct": -7.77,
+      "portfolio_contrib_pct": -0.194
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-02-12",
+      "exit_date": "2026-02-20",
+      "hold_days": 6,
+      "entry_price": 1394.34,
+      "exit_price": 1376.89,
+      "gross_pnl_pct": -1.25,
+      "net_pnl_pct": -1.55,
+      "portfolio_contrib_pct": -0.155
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BEAR_BOUNCE",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-02-06",
+      "exit_date": "2026-02-12",
+      "hold_days": 4,
+      "entry_price": 929.62,
+      "exit_price": 911.92,
+      "gross_pnl_pct": -1.9,
+      "net_pnl_pct": -2.2,
+      "portfolio_contrib_pct": -0.22
+    },
+    {
+      "symbol": "INFY",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-01-20",
+      "exit_date": "2026-02-06",
+      "hold_days": 12,
+      "entry_price": 1600.89,
+      "exit_price": 1456.5,
+      "gross_pnl_pct": -9.02,
+      "net_pnl_pct": -9.32,
+      "portfolio_contrib_pct": -0.233
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-29",
+      "hold_days": 43,
+      "entry_price": 2105.5,
+      "exit_price": 1939.59,
+      "gross_pnl_pct": -7.88,
+      "net_pnl_pct": -8.18,
+      "portfolio_contrib_pct": -0.204
+    },
+    {
+      "symbol": "BHARTIARTL",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-01-29",
+      "hold_days": 44,
+      "entry_price": 2077.85,
+      "exit_price": 1939.59,
+      "gross_pnl_pct": -6.65,
+      "net_pnl_pct": -6.95,
+      "portfolio_contrib_pct": -0.348
+    },
+    {
+      "symbol": "M&M",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-28",
+      "hold_days": 42,
+      "entry_price": 3663.03,
+      "exit_price": 3343.88,
+      "gross_pnl_pct": -8.71,
+      "net_pnl_pct": -9.01,
+      "portfolio_contrib_pct": -0.225
+    },
+    {
+      "symbol": "M&M",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-01-28",
+      "hold_days": 43,
+      "entry_price": 3642.75,
+      "exit_price": 3343.88,
+      "gross_pnl_pct": -8.2,
+      "net_pnl_pct": -8.5,
+      "portfolio_contrib_pct": -0.425
+    },
+    {
+      "symbol": "TCS",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2026-01-20",
+      "exit_date": "2026-01-21",
+      "hold_days": 1,
+      "entry_price": 3076.13,
+      "exit_price": 3025.77,
+      "gross_pnl_pct": -1.64,
+      "net_pnl_pct": -1.94,
+      "portfolio_contrib_pct": -0.048
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-20",
+      "hold_days": 37,
+      "entry_price": 1567.75,
+      "exit_price": 1404.21,
+      "gross_pnl_pct": -10.43,
+      "net_pnl_pct": -10.73,
+      "portfolio_contrib_pct": -0.537
+    },
+    {
+      "symbol": "RELIANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-01-20",
+      "hold_days": 38,
+      "entry_price": 1535.2,
+      "exit_price": 1404.21,
+      "gross_pnl_pct": -8.53,
+      "net_pnl_pct": -8.83,
+      "portfolio_contrib_pct": -0.442
+    },
+    {
+      "symbol": "ICICIBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1A",
+      "tranche_weight_pct": 100.0,
+      "entry_date": "2026-01-13",
+      "exit_date": "2026-01-20",
+      "hold_days": 5,
+      "entry_price": 1408.13,
+      "exit_price": 1363.21,
+      "gross_pnl_pct": -3.19,
+      "net_pnl_pct": -3.49,
+      "portfolio_contrib_pct": -0.349
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-13",
+      "hold_days": 32,
+      "entry_price": 1009.4,
+      "exit_price": 944.2,
+      "gross_pnl_pct": -6.46,
+      "net_pnl_pct": -6.76,
+      "portfolio_contrib_pct": -0.169
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-08",
+      "hold_days": 29,
+      "entry_price": 1009.4,
+      "exit_price": 962.58,
+      "gross_pnl_pct": -4.64,
+      "net_pnl_pct": -4.94,
+      "portfolio_contrib_pct": -0.123
+    },
+    {
+      "symbol": "BAJFINANCE",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2026-01-08",
+      "hold_days": 30,
+      "entry_price": 980.17,
+      "exit_price": 962.58,
+      "gross_pnl_pct": -1.79,
+      "net_pnl_pct": -2.09,
+      "portfolio_contrib_pct": -0.105
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2026-01-07",
+      "hold_days": 28,
+      "entry_price": 985.8,
+      "exit_price": 940.45,
+      "gross_pnl_pct": -4.6,
+      "net_pnl_pct": -4.9,
+      "portfolio_contrib_pct": -0.123
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 25.0,
+      "entry_date": "2025-11-27",
+      "exit_date": "2025-12-18",
+      "hold_days": 15,
+      "entry_price": 985.8,
+      "exit_price": 957.46,
+      "gross_pnl_pct": -2.87,
+      "net_pnl_pct": -3.17,
+      "portfolio_contrib_pct": -0.079
+    },
+    {
+      "symbol": "HDFCBANK",
+      "side": "LONG",
+      "regime_stage": "BULL_S1B",
+      "tranche_weight_pct": 50.0,
+      "entry_date": "2025-11-26",
+      "exit_date": "2025-12-18",
+      "hold_days": 16,
+      "entry_price": 965.33,
+      "exit_price": 957.46,
+      "gross_pnl_pct": -0.82,
+      "net_pnl_pct": -1.12,
+      "portfolio_contrib_pct": -0.056
+    }
+  ]
+}

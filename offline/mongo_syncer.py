@@ -28,6 +28,8 @@ import pymongo
 from pymongo import UpdateOne
 from dotenv import load_dotenv
 
+from core.schedule_utils import get_ist_today, get_next_working_date
+
 logger = logging.getLogger("VectorTrade.MongoSyncer")
 if not logger.handlers:
     ch = logging.StreamHandler()
@@ -127,13 +129,18 @@ class MongoSyncer:
             action=action
         )
 
-        risk_per_share = calc["sl_rupee_per_share"]
+        explicit_rps = trade.get("risk_per_share")
+        if explicit_rps is not None and float(explicit_rps) > 0:
+            risk_per_share = round(float(explicit_rps), 2)
+        else:
+            risk_per_share = calc["sl_rupee_per_share"]
         raw_trade_qty = trade.get("quantity")
         if raw_trade_qty is not None and int(raw_trade_qty) > 1:
             quantity = int(raw_trade_qty)
         else:
             quantity = calc["quantity"] if calc["quantity"] > 0 else 1
 
+        is_short = ("SELL" in action.upper() or "SHORT" in action.upper())
         total_capital = round(entry_price * quantity, 2)
         loss_at_sl = round(risk_per_share * quantity, 2)
         if target_price <= 0:
@@ -141,11 +148,17 @@ class MongoSyncer:
         profit_at_target = round(abs(target_price - entry_price) * quantity, 2)
 
         loss_pct = round(float(trade.get("loss_pct", (risk_per_share / entry_price * 100) if entry_price > 0 else 0.0)), 2)
-        profit_pct = round(float(trade.get("profit_pct", ((target_price - entry_price) / entry_price * 100) if entry_price > 0 else 0.0)), 2)
-        risk_reward = str(trade.get("risk_reward", "1 : 2.00"))
-        risk_reward_num = round(float(trade.get("risk_reward_num", 2.0)), 2)
+        raw_profit_pct = (
+            ((entry_price - target_price) / entry_price * 100.0)
+            if is_short and entry_price > 0
+            else (((target_price - entry_price) / entry_price * 100.0) if entry_price > 0 else 0.0)
+        )
+        profit_pct = round(float(trade.get("profit_pct", raw_profit_pct)), 2)
+        rr_num = round(abs(target_price - entry_price) / max(0.01, risk_per_share), 2) if risk_per_share > 0 else 2.0
+        risk_reward = str(trade.get("risk_reward", f"1 : {rr_num:.2f}"))
+        risk_reward_num = round(float(trade.get("risk_reward_num", rr_num)), 2)
 
-        predicted_r = round(float(trade.get("predicted_r", 0.0)), 2)
+        predicted_r = round(float(trade.get("predicted_r", rr_num)), 2)
         ml_confidence = round(float(trade.get("ml_confidence", min(max(predicted_r / 2.0, 0.0), 1.0))), 2)
 
         # Multi-Strategy Confluence & Per-Stock Temporary Model Attributes
@@ -162,8 +175,15 @@ class MongoSyncer:
         kolkata_tz = pytz.timezone("Asia/Kolkata")
         synced_at = datetime.now(kolkata_tz).isoformat()
 
+        pair_id = str(trade.get("pair_id", "")).strip().upper()
+        exec_date = str(trade.get("execution_date", date)).strip() or date
+        sig_date = str(trade.get("signal_date", "")).strip()
+
         strat_slug = strategy.replace(" ", "_").replace("-", "_").upper()
-        doc_id = f"SIG_{strat_slug}_{symbol}_{date}"
+        if pair_id:
+            doc_id = f"SIG_{strat_slug}_{pair_id}_{symbol}_{exec_date}"
+        else:
+            doc_id = f"SIG_{strat_slug}_{symbol}_{exec_date}"
 
         return {
             "_id": doc_id,
@@ -205,13 +225,19 @@ class MongoSyncer:
             "status": status,
             "outcome_detail": outcome_detail,
             "rationale": rationale,
+            "pair_id": pair_id or None,
+            "leg_num": trade.get("leg_num"),
+            "pair_zscore": trade.get("zscore"),
+            "pair_beta": trade.get("beta"),
             "rsi": float(trade.get("rsi", 0.0)),
             "atr": float(trade.get("atr", 0.0)),
             "ma50": float(trade.get("ma50", 0.0)),
             "dist_low_bb": float(trade.get("dist_low_bb", 0.0)),
             "dist_low_ma50": float(trade.get("dist_low_ma50", 0.0)),
             "is_latest": bool(trade.get("is_latest", True)),
-            "valid_for_date": date,
+            "signal_date": sig_date,
+            "execution_date": exec_date,
+            "valid_for_date": exec_date,
             "synced_at": synced_at
         }
 
@@ -250,12 +276,13 @@ class MongoSyncer:
             signals_col.create_index([("symbol", pymongo.ASCENDING)])
             signals_col.create_index([("strategy", pymongo.ASCENDING)])
 
-            active_session = session_date or datetime.now().strftime("%Y-%m-%d")
-            # Expire stale ARMED signals from previous expired sessions atomically
+            active_session = session_date or get_next_working_date().strftime("%Y-%m-%d")
+            today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+            # Expire stale ARMED signals older than today IST atomically
             expired_count = 0
             try:
                 exp_res = signals_col.update_many(
-                    {"status": "ARMED", "valid_for_date": {"$lt": active_session}},
+                    {"status": "ARMED", "valid_for_date": {"$lt": today_ist_str}},
                     {"$set": {"status": "EXPIRED", "expired_at": datetime.now(pytz.utc).isoformat()}}
                 )
                 expired_count = int(exp_res.modified_count)
@@ -309,6 +336,171 @@ class MongoSyncer:
             err_msg = f"Error during MongoDB sync: {e}"
             logger.error(err_msg)
             return {"status": "ERROR", "synced_count": 0, "message": err_msg}
+
+    def sync_home_analysis_to_mongo(
+        self,
+        global_payload: Optional[Dict[str, Any]] = None,
+        pair_payload: Optional[Dict[str, Any]] = None,
+        execution_date: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Normalizes Global ML BUY setups + Pair Trading (S1) 2-leg setups, sets
+        `execution_date` (`valid_for_date`) = next working day (skipping Saturday/Sunday -> Monday),
+        saves `data_store/daily_analysis.json`, and syncs to MongoDB Atlas (`signals_watchlist`
+        and `daily_analysis_signals`) for the Online application.
+        """
+        from offline import json_manager
+
+        exec_date = str(execution_date or get_next_working_date().strftime("%Y-%m-%d")).strip()
+        g_data = global_payload or {}
+        p_data = pair_payload or {}
+        up_signals = g_data.get("up_signals") or []
+        pair_signals = p_data.get("pair_signals") or []
+
+        signal_dates = [
+            str(d)
+            for d in (g_data.get("signal_date"), p_data.get("signal_date"))
+            if d and str(d) != "--"
+        ]
+        latest_signal_date = max(signal_dates) if signal_dates else get_ist_today().strftime("%Y-%m-%d")
+
+        combined_trades: List[Dict[str, Any]] = []
+
+        for s in up_signals:
+            entry_px = round(float(s.get("pred_entry_price", 0.0)), 2)
+            sl_px = round(float(s.get("pred_sl_price", 0.0)), 2)
+            target_px = round(float(s.get("pred_target_price", 0.0)), 2)
+            rps = round(float(s.get("risk_per_share", max(0.01, entry_px - sl_px))), 2)
+            combined_trades.append({
+                "symbol": str(s.get("symbol", "")).upper(),
+                "name": str(s.get("symbol", "")).upper(),
+                "sector": str(s.get("sector", "General")),
+                "strategy": "Global Strategy",
+                "setup_subclass": "XGB-Top80 V4 (BUY)",
+                "setup_num": 1,
+                "action": "BUY",
+                "entry_price": entry_px,
+                "sl_price": sl_px,
+                "target_price": target_px,
+                "risk_per_share": rps,
+                "loss_pct": float(s.get("pred_sl_pct", 0.0)),
+                "profit_pct": float(s.get("pred_gain_pct", 0.0)),
+                "predicted_r": float(s.get("rr_ratio", 2.0)),
+                "ml_confidence": float(s.get("prob_up", 0.5)),
+                "signal_date": str(s.get("date") or latest_signal_date),
+                "execution_date": exec_date,
+                "date": exec_date,
+                "outcome": "ARMED",
+                "is_latest": True,
+                "rationale": f"Global ML BUY setup ({s.get('consensus_pct', 0)}% consensus) scheduled for {exec_date}.",
+            })
+
+        for pair in pair_signals:
+            pid = str(pair.get("pair_id", "")).upper()
+            p_sig_date = str(pair.get("signal_date") or latest_signal_date)
+            z_val = float(pair.get("zscore", 0.0))
+            beta_val = float(pair.get("beta", 1.0))
+            hl_val = float(pair.get("half_life_days", 12.0))
+            for leg_num, leg_key in ((1, "leg1"), (2, "leg2")):
+                leg = pair.get(leg_key) or {}
+                sym = str(leg.get("symbol", "")).upper()
+                if not sym:
+                    continue
+                side = str(leg.get("side", leg.get("action", "BUY"))).upper()
+                entry_px = round(float(leg.get("entry_price", 0.0)), 2)
+                sl_px = round(float(leg.get("sl_price", 0.0)), 2)
+                target_px = round(float(leg.get("target_price", 0.0)), 2)
+                rps = round(float(leg.get("risk_per_share", max(0.01, abs(entry_px - sl_px)))), 2)
+                combined_trades.append({
+                    "symbol": sym,
+                    "name": f"{sym} ({pid})",
+                    "sector": str(pair.get("sector", "Pairs")),
+                    "strategy": "Pair Trading",
+                    "setup_subclass": f"Pair S1 {pair.get('direction', '')} (Z={z_val:+.2f})",
+                    "setup_num": 1,
+                    "action": side,
+                    "pair_id": pid,
+                    "leg_num": leg_num,
+                    "zscore": z_val,
+                    "beta": beta_val,
+                    "entry_price": entry_px,
+                    "sl_price": sl_px,
+                    "target_price": target_px,
+                    "risk_per_share": rps,
+                    "predicted_r": round(abs(target_px - entry_px) / max(0.01, rps), 2),
+                    "signal_date": p_sig_date,
+                    "execution_date": exec_date,
+                    "date": exec_date,
+                    "outcome": "ARMED",
+                    "is_latest": True,
+                    "rationale": f"Pair S1 ({pid}, Z={z_val:+.2f}, β={beta_val:.2f}, HL={hl_val:.1f}d) {side} leg for {exec_date}.",
+                })
+
+        # Persist locally so offline/online fallbacks remain consistent
+        kolkata_tz = pytz.timezone("Asia/Kolkata")
+        now_ist = datetime.now(kolkata_tz).isoformat()
+        daily_analysis_file = PROJECT_ROOT / "data_store" / "daily_analysis.json"
+        json_manager.write_json_file(daily_analysis_file, {
+            "status": "COMPLETED",
+            "signal_date": latest_signal_date,
+            "market_session_date": exec_date,
+            "execution_date": exec_date,
+            "generated_at": now_ist,
+            "global_count": len(up_signals),
+            "pair_count": len(pair_signals),
+            "total_legs": len(combined_trades),
+            "pair_signals": pair_signals,
+            "finalized_trades": combined_trades,
+        })
+
+        signals_sync_res = (
+            self.sync_trades(combined_trades, session_date=exec_date)
+            if combined_trades
+            else {"status": "SUCCESS", "synced_count": 0, "message": "0 directional/pair trades active."}
+        )
+
+        # Store structured Home snapshot in daily_analysis_signals so Online always sees execution_date + tables
+        db = self.get_db()
+        snapshot_saved = False
+        if db is not None:
+            try:
+                snap_col = db["daily_analysis_signals"]
+                snap_payload = {
+                    "signal_date": latest_signal_date,
+                    "execution_date": exec_date,
+                    "valid_for_date": exec_date,
+                    "synced_at": now_ist,
+                    "global_count": len(up_signals),
+                    "pair_count": len(pair_signals),
+                    "total_legs": len(combined_trades),
+                    "global_signals": up_signals,
+                    "pair_signals": pair_signals,
+                    "status": "READY",
+                }
+                snap_col.update_one({"_id": f"HOME_{exec_date}"}, {"$set": snap_payload}, upsert=True)
+                snap_col.update_one({"_id": "LATEST_HOME_SIGNALS"}, {"$set": snap_payload}, upsert=True)
+                snapshot_saved = True
+            except Exception as snap_err:
+                logger.warning(f"Could not write daily_analysis_signals snapshot to MongoDB: {snap_err}")
+
+        sync_status = signals_sync_res.get("status", "OFFLINE_FALLBACK")
+        if db is None:
+            sync_status = "OFFLINE_FALLBACK"
+
+        return {
+            "status": sync_status,
+            "execution_date": exec_date,
+            "signal_date": latest_signal_date,
+            "global_count": len(up_signals),
+            "pair_count": len(pair_signals),
+            "synced_count": int(signals_sync_res.get("synced_count", 0) or 0),
+            "snapshot_saved": snapshot_saved,
+            "message": (
+                f"Synced {len(up_signals)} Global BUY + {len(pair_signals)} Pair S1 setups to MongoDB for execution date {exec_date}."
+                if snapshot_saved
+                else f"Saved local Home snapshot for {exec_date}; MongoDB sync returned {sync_status}: {signals_sync_res.get('message', '')}"
+            ),
+        }
 
     def sync_from_json_file(self, json_path: Optional[Path] = None) -> Dict[str, Any]:
         """Reads trades from daily_analysis.json and syncs them to MongoDB."""

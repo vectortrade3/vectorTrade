@@ -27,7 +27,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from offline import json_manager
 
-RAW_DATA_DIR = BASE_DIR / "5_year_data" / "raw"
+RAW_DATA_DIR = BASE_DIR / "stocks_past_data" / "raw"
 RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -79,15 +79,16 @@ def get_latest_market_trading_date(ref_datetime: Optional[datetime] = None) -> d
             return current_date
 
 
-def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
+def run_stock_download_pipeline(
+    force: bool = False,
+    backfill_years: Optional[int] = None,
+    min_history_years: float = 0.0,
+) -> Dict[str, Any]:
     """
-    Executes the stock download & incremental append pipeline.
-    Checks json_manager first:
-    - If last_downloaded_date == today's date (or already run today with no new trading day),
-      skips downloading.
-    - If last_append_date == today's date, skips appending.
-    - Otherwise runs Checking -> Downloading -> Appending -> Completed.
-    - Updates stocks_download.json at the exact moment appending is completed.
+    Executes the stock download & incremental append pipeline into `stocks_past_data/raw/`.
+    - Normal daily mode (`backfill_years=None`): appends incremental bars from last_downloaded_date + 1.
+    - Full backfill mode (e.g. `backfill_years=10, min_history_years=9.5`): fetches >=10 years of OHLCV
+      and skips any symbol without sufficient historical depth cleanly.
     """
     start_time = time.time()
     today = date.today()
@@ -110,12 +111,26 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
     latest_market_date_str = str(latest_market_date)
 
     # -------------------------------------------------------------------------
-    # DAILY SKIP CHECK:
-    # 1. If last_downloaded_date == today's date AND last_append_date == today's date:
-    #    Both download and incremental append are already complete for today.
+    # DAILY SKIP CHECK (Checks both stocks_download.json AND task_logs.json):
+    # If today's download + CSV append already completed cleanly in JSON/logs,
+    # skip network fetching and proceed straight to ML/Pair analysis.
     # -------------------------------------------------------------------------
-    if not force and last_date_str == today_str and last_append_date == today_str:
-        msg = f"Market data already downloaded and appended today ({today_str}). Dataset is up-to-date."
+    task_logs = json_manager.read_json_file(json_manager.TASK_LOGS_FILE, default_val=[])
+    if not isinstance(task_logs, list):
+        task_logs = []
+    completed_in_json = (
+        download_info.get("status") == "COMPLETED"
+        and last_append_date == today_str
+        and (last_date_str == today_str or last_run_date == today_str)
+    )
+    completed_in_logs = any(
+        str(t.get("task_name", "")).upper() == "STOCKS_DOWNLOAD"
+        and str(t.get("status", "")).upper() == "COMPLETED"
+        and str(t.get("timestamp", "")).startswith(today_str)
+        for t in task_logs[-25:]
+    )
+    if not force and (completed_in_json or (last_append_date == today_str and completed_in_logs)):
+        msg = f"Skipped downloading: market data already downloaded and logged today ({today_str})."
         duration = round(time.time() - start_time, 2)
         
         # Exact moment completion: write JSON first, then broadcast
@@ -156,10 +171,13 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
             "skipped": True
         }
 
-    from_date = last_date + timedelta(days=1)
+    if backfill_years is not None and backfill_years > 0:
+        from_date = today - timedelta(days=int(backfill_years * 365.25) + 75)
+    else:
+        from_date = last_date + timedelta(days=1)
 
     # If from_date is in the future
-    if from_date > today and not force:
+    if from_date > today and not force and not backfill_years:
         msg = f"Dataset is already up-to-date ({today_str}). Verified across all {total_symbols} stocks."
         duration = round(time.time() - start_time, 2)
         json_manager.update_stocks_download_info(
@@ -287,6 +305,9 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
     # -------------------------------------------------------------------------
     latest_seen_date = last_date_str
     total_rows_appended = 0
+    stocks_written = 0
+    skipped_stocks: List[Dict[str, Any]] = []
+    has_existing_repo = any(RAW_DATA_DIR.glob("*_data.csv"))
     cols_needed = [
         'Stock Symbol', 'Open', 'High', 'Low', 'Close', 'Adj Close', 'Volume',
         'Sector', 'Sector Index',
@@ -307,13 +328,36 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
             percentage=pct,
             from_date=str(from_date),
             to_date=str(today),
-            message=f"Appending new records to {clean_sym}_data.csv ({idx}/{total_symbols})...",
+            message=f"Writing records to {clean_sym}_data.csv ({idx}/{total_symbols})...",
             elapsed_seconds=time.time() - start_time,
             last_downloaded_date=latest_seen_date
         )
 
         df = downloaded_dfs.get(clean_sym)
         csv_path = RAW_DATA_DIR / f"{clean_sym}_data.csv"
+
+        if df is None or df.empty:
+            if backfill_years is not None:
+                skipped_stocks.append({"symbol": clean_sym, "reason": "No data returned from Yahoo Finance"})
+            continue
+
+        # In incremental daily mode on an already populated 10Y repo, do not create stub CSVs for excluded stocks
+        if backfill_years is None and has_existing_repo and not csv_path.exists():
+            skipped_stocks.append({"symbol": clean_sym, "reason": "Not in 10-year baseline universe"})
+            continue
+
+        # Enforce minimum history requirement during full backfill (e.g. >= 10 years)
+        if min_history_years and min_history_years > 0:
+            earliest_dt = df.index.min().date()
+            span_years = (today - earliest_dt).days / 365.25
+            if span_years < float(min_history_years):
+                skipped_stocks.append({
+                    "symbol": clean_sym,
+                    "reason": f"Only {span_years:.1f}y available (since {earliest_dt}); < {min_history_years:.1f}y",
+                })
+                if csv_path.exists():
+                    csv_path.unlink(missing_ok=True)
+                continue
 
         if df is not None and not df.empty:
             try:
@@ -355,26 +399,33 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
                     if max_dt_str > latest_seen_date:
                         latest_seen_date = max_dt_str
 
-                existing_dates = set()
-                if csv_path.exists():
-                    try:
-                        prev = pd.read_csv(csv_path, usecols=['Date'])
-                        existing_dates = set(prev['Date'].dropna().astype(str).tolist())
-                    except Exception:
-                        existing_dates = set()
-
-                df_to_append = df_final[~df_final.index.strftime("%Y-%m-%d").isin(existing_dates)]
-
-                if not df_to_append.empty:
+                if backfill_years is not None:
+                    df_to_append = df_final
                     total_rows_appended += len(df_to_append)
                     csv_path.parent.mkdir(parents=True, exist_ok=True)
+                    df_to_append.to_csv(csv_path, mode='w', header=True, index_label='Date')
+                    stocks_written += 1
+                else:
+                    existing_dates = set()
                     if csv_path.exists():
-                        df_to_append.to_csv(csv_path, mode='a', header=False, index_label='Date')
-                    else:
-                        df_to_append.to_csv(csv_path, mode='w', header=True, index_label='Date')
+                        try:
+                            prev = pd.read_csv(csv_path, usecols=['Date'])
+                            existing_dates = set(prev['Date'].dropna().astype(str).tolist())
+                        except Exception:
+                            existing_dates = set()
+
+                    df_to_append = df_final[~df_final.index.strftime("%Y-%m-%d").isin(existing_dates)]
+                    if not df_to_append.empty:
+                        total_rows_appended += len(df_to_append)
+                        csv_path.parent.mkdir(parents=True, exist_ok=True)
+                        if csv_path.exists():
+                            df_to_append.to_csv(csv_path, mode='a', header=False, index_label='Date')
+                        else:
+                            df_to_append.to_csv(csv_path, mode='w', header=True, index_label='Date')
+                    stocks_written += 1
 
             except Exception as e:
-                print(f"[ERROR] Failed appending CSV for {clean_sym}: {e}")
+                print(f"[ERROR] Failed writing CSV for {clean_sym}: {e}")
 
         time.sleep(0.01)
 
@@ -383,21 +434,27 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
     # -------------------------------------------------------------------------
     duration = time.time() - start_time
     effective_last_date = today_str
+    active_csv_count = len(list(RAW_DATA_DIR.glob("*_data.csv")))
 
     if total_rows_appended > 0:
-        completion_message = f"Successfully appended {total_rows_appended} new market bars across {total_symbols} stocks up to {effective_last_date}."
+        completion_message = (
+            f"Successfully stored {total_rows_appended:,} bars across {active_csv_count} stocks in stocks_past_data/raw/ up to {effective_last_date}"
+            + (f" ({len(skipped_stocks)} skipped <10y/unavailable)." if skipped_stocks else ".")
+        )
     else:
-        completion_message = f"Market data verified and synchronized up to {effective_last_date} across all {total_symbols} constituents."
+        completion_message = f"Market data verified and synchronized up to {effective_last_date} across {active_csv_count} constituents."
 
     # 1. Update stocks_download.json FIRST
     json_manager.update_stocks_download_info(
         last_date=effective_last_date,
         status="COMPLETED",
-        stocks_updated=total_symbols,
+        stocks_updated=active_csv_count,
         message=completion_message,
         duration_seconds=duration,
         last_append_date=today_str,
-        last_download_run_date=today_str
+        last_download_run_date=today_str,
+        raw_data_dir="stocks_past_data/raw/",
+        skipped_stocks=skipped_stocks,
     )
 
     # 2. Update live download progress (broadcasts to WebSocket with latest date synchronously)
@@ -432,7 +489,9 @@ def run_stock_download_pipeline(force: bool = False) -> Dict[str, Any]:
     return {
         "status": "SUCCESS",
         "last_downloaded_date": effective_last_date,
-        "stocks_updated": total_symbols,
+        "stocks_updated": active_csv_count,
+        "skipped_count": len(skipped_stocks),
+        "skipped_stocks": skipped_stocks,
         "rows_appended": total_rows_appended,
         "duration_seconds": duration,
         "message": completion_message

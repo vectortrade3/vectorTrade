@@ -1,0 +1,9 @@
+{
+  "strategy_id": "pair_trading",
+  "strategy_name": "Pair Trading",
+  "name": "Pair Trading",
+  "version": "1.0.0",
+  "type": "pairs_s1",
+  "enabled": true,
+  "description": "Cointegrated Stat-Arb v1 (S1): Entry |Z| >= 2.0, Target Z = 0.0, Stop Barrier |Z| = 3.5."
+}

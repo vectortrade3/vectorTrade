@@ -4,6 +4,7 @@ READ-ONLY integration: Pulls user account details, margin allocations,
 portfolio holdings with live LTP, active positions, and trade logs.
 """
 
+import os
 import time
 import logging
 import threading
@@ -1334,6 +1335,19 @@ class MegaBullService:
         else:
             act = "BUY"
 
+        # Global Maintenance Pause Guard: blocks all non-emergency orders cleanly
+        if str(strategy or "").strip().upper() != "EMERGENCY_LIQUIDATION":
+            paused, pause_reason = self.is_trading_paused_for_maintenance()
+            if paused:
+                logger.warning(f"Order blocked for {sym} ({act}): {pause_reason}")
+                return {
+                    "status": "ERROR",
+                    "code": "MAINTENANCE_HALTED",
+                    "error": pause_reason,
+                    "symbol": sym,
+                    "action": act
+                }
+
         px = round(float(price), 2)
         try:
             qty = abs(int(quantity))
@@ -1671,6 +1685,28 @@ class MegaBullService:
                 liq,
             )
         return False, "", liq
+
+    def is_trading_paused_for_maintenance(self) -> Tuple[bool, str]:
+        """
+        Checks whether live trading / order placement is globally paused for
+        offline strategy fixes (via `.env` ONLINE_TRADING_HALTED=true or
+        MongoDB `system_state._id == 'maintenance_trading_halt'`).
+        Isolated mock-DB unit tests remain unaffected unless explicitly flagged.
+        """
+        default_reason = "Trading & order execution are paused until offline 50MA + Global strategy rules are fixed."
+        try:
+            from online.db import db_manager
+            if not getattr(db_manager, "_mock_mode", False):
+                if str(os.environ.get("ONLINE_TRADING_HALTED", "")).strip().lower() in ("1", "true", "yes", "on"):
+                    return True, default_reason
+            col = db_manager.system_state
+            if col is not None:
+                doc = col.find_one({"_id": "maintenance_trading_halt"})
+                if isinstance(doc, dict) and doc.get("halted"):
+                    return True, str(doc.get("reason") or default_reason)
+        except Exception:
+            pass
+        return False, ""
 
     def get_scheduled_liquidation_orders(self) -> List[Dict[str, Any]]:
         """

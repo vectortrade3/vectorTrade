@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MA Regime SOP — {{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0D14;
+            color: #F1F5F9;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+        .font-mono { font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; }
+        .vt-card {
+            background-color: #121722;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        .vt-control {
+            background-color: #19202E;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            border-radius: 8px;
+        }
+        .subtab-btn.active {
+            background-color: #19202E;
+            color: #F1F5F9;
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-blue-600/30 selection:text-blue-200">
+
+    <!-- Primary Top Navigation Header -->
+    <header class="sticky top-0 z-40 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4 flex-nowrap">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9] whitespace-nowrap">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08] whitespace-nowrap">CLOUD</span>
+                </a>
+
+                <nav class="hidden md:flex items-center space-x-1 flex-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        Home
+                    </a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
+                        <span>Orders</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (stats.armed_orders_count or 0) }}</span>
+                    </a>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        Execution Plan
+                    </a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        MegaBull
+                    </a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 flex items-center space-x-1.5 whitespace-nowrap">
+                        <span>Strategies</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">{{ strategies_count or 0 }}</span>
+                    </a>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#1F1711] text-[#F59E0B] border border-[#F59E0B]/30 whitespace-nowrap">
+                        MA Regime SOP (Archived · Failed)
+                    </span>
+                </nav>
+            </div>
+
+            <div class="flex items-center space-x-2.5 shrink-0">
+                <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#38BDF8]">
+                    5-SMA State Machine · 1.0x Spot
+                </span>
+                <div class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#94A3B8] flex items-center space-x-1.5 whitespace-nowrap">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-[#38BDF8]"></i>
+                    <span>{{ user or 'root' }}</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Strategy Sub-Navbar (4 Tabs) -->
+    <div class="border-b border-white/[0.08] bg-[#0D111A]">
+        <div class="max-w-[1400px] mx-auto px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="MA Regime SOP Sub Navigation">
+                <button type="button" data-tab="overview" onclick="switchSopTab('overview')"
+                    class="subtab-btn {{ 'active' if active_tab == 'overview' else '' }} px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] border border-white/[0.08] hover:text-white transition-colors">
+                    Overview &amp; Live Setups
+                </button>
+                <button type="button" data-tab="1y" onclick="switchSopTab('1y')"
+                    class="subtab-btn {{ 'active' if active_tab == '1y' else '' }} px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] border border-white/[0.08] hover:text-white transition-colors">
+                    Result 1 Year
+                </button>
+                <button type="button" data-tab="3y" onclick="switchSopTab('3y')"
+                    class="subtab-btn {{ 'active' if active_tab == '3y' else '' }} px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] border border-white/[0.08] hover:text-white transition-colors">
+                    Result 3 Years
+                </button>
+                <button type="button" data-tab="5y" onclick="switchSopTab('5y')"
+                    class="subtab-btn {{ 'active' if active_tab == '5y' else '' }} px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#94A3B8] border border-white/[0.08] hover:text-white transition-colors">
+                    Result 5 Years
+                </button>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-mono text-[#94A3B8]">
+                <span>Strategy Folder: <span class="text-[#F1F5F9]">strategies/ma_regime_sop/</span></span>
+                <button id="btnRunSopBacktest" type="button" onclick="rerunSopBacktests()"
+                    class="px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-sans font-semibold text-xs transition-colors">
+                    Re-Run Backtests
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-6 py-8 space-y-6">
+
+        <!-- TAB 1: OVERVIEW & LIVE SETUPS -->
+        {% set hs_map = summary.get('horizons', {}) if summary else {} %}
+        {% set rdist = live_setups.get('regime_distribution', {}) if live_setups else {} %}
+        <section id="tab-overview" class="tab-pane {{ 'active' if active_tab == 'overview' else '' }} space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">MA Regime SOP &mdash; Overview &amp; Live Setups</h1>
+                    <p class="text-xs text-[#94A3B8] mt-1 font-mono">
+                        QQQ SOP 5-SMA State Machine (20 / 50 / 100 / 200 / 300) adapted to NSE 200 at 1.0x Spot &middot; Next-Bar Open &middot; 0.30% Indian CNC Cost
+                    </p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#10B981]">
+                    Session: {{ live_setups.get('latest_date', '--') }} &middot; {{ live_setups.get('evaluated_stocks', 0) }} Warmed-Up Stocks
+                </span>
+            </div>
+
+            <!-- 5-SMA State Machine Rules -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Bull Stage 1A (BULL_S1A)</div>
+                    <div class="text-lg font-bold font-mono text-[#10B981]">50% &rarr; 100% Scale</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">Close &gt; SMA200 &amp; SMA200 &gt; max(100, 300)</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Bull Stage 1B (BULL_S1B)</div>
+                    <div class="text-lg font-bold font-mono text-[#38BDF8]">25% &rarr; 50% &rarr; 100%</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">Confirms above max(SMA100, SMA300) · Trims on break</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Bear Longs (Phase 1 / 2)</div>
+                    <div class="text-lg font-bold font-mono text-[#F59E0B]">BOUNCE &amp; CHAN</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">P1: Close &gt; SMA20 · P2 Chan: Close &gt; max(20,50)</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">NSE Market Adaptation</div>
+                    <div class="text-lg font-bold font-mono text-[#F1F5F9]">Cash 1.0x vs F&amp;O Short</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">10% Equity/Stock (max 10) · 0.30% Cost · 300d Warmup</div>
+                </div>
+            </div>
+
+            <!-- NIFTY 200 Current Regime Distribution -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Current NIFTY 200 Regime Distribution ({{ live_setups.get('latest_date', '--') }})</h2>
+                    <span class="text-xs font-mono text-[#94A3B8]">{{ live_setups.get('new_transitions_count', 0) }} Fresh Scale Transitions Today</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-mono">
+                    {% for rkey, rcol, rdesc in [('BULL_S1A', 'text-[#10B981]', 'Full Bull Alignment'), ('BULL_S1B', 'text-[#38BDF8]', 'Recovery Bull Staging'), ('BEAR_BOUNCE', 'text-[#F59E0B]', 'Bear P1 Bounce'), ('BEAR_CHAN_LONG', 'text-violet-400', 'Bear P2 Breakout'), ('CASH', 'text-[#94A3B8]', 'Flat / Cash Defense')] %}
+                    <div class="p-3 rounded-lg bg-[#0D111A] border border-white/[0.06]">
+                        <div class="text-[10px] text-[#94A3B8]">{{ rkey }}</div>
+                        <div class="text-xl font-bold {{ rcol }} mt-0.5">{{ rdist.get(rkey, 0) }}</div>
+                        <div class="text-[10px] text-[#64748B]">{{ rdesc }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Multi-Horizon Cash vs F&O Comparison Table -->
+            <div class="vt-card overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Multi-Horizon Backtest Summary (NSE Cash Long-Only vs F&amp;O Short-Enabled)</h2>
+                    <span class="text-xs font-mono text-[#94A3B8]">Click any row to open horizon results</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="text-[11px] uppercase text-[#94A3B8] border-b border-white/[0.08] bg-[#0D111A]">
+                            <tr>
+                                <th class="px-4 py-2.5">Horizon</th>
+                                <th class="px-4 py-2.5">Window (300d+ Warmup)</th>
+                                <th class="px-4 py-2.5">Trades</th>
+                                <th class="px-4 py-2.5">Cash WR / PF</th>
+                                <th class="px-4 py-2.5">Cash Max DD</th>
+                                <th class="px-4 py-2.5">Cash Gross / Net %</th>
+                                <th class="px-4 py-2.5">F&amp;O Short-Enabled Net % (PF)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for hk in ['1y', '3y', '5y'] %}
+                            {% set hs = hs_map.get(hk, {}) %}
+                            {% set fn = hs.get('fno_comparison', {}) %}
+                            <tr class="hover:bg-white/[0.03] cursor-pointer" onclick="switchSopTab('{{ hk }}')">
+                                <td class="px-4 py-3 font-bold text-[#F1F5F9]">{{ hs.get('horizon_label', hk|upper) }}</td>
+                                <td class="px-4 py-3 text-[#94A3B8]">{{ hs.get('start_date', '--') }} &rarr; {{ hs.get('end_date', '--') }} ({{ hs.get('min_warmup_bars_before_window', 0) }}d &#10003;)</td>
+                                <td class="px-4 py-3">{{ hs.get('total_trades', 0) }}</td>
+                                <td class="px-4 py-3">{{ '%.1f'|format(hs.get('win_rate_pct', 0)) }}% / <span class="text-[#38BDF8]">{{ '%.2f'|format(hs.get('profit_factor', 0)) }}</span></td>
+                                <td class="px-4 py-3 text-[#EF4444]">-{{ '%.2f'|format(hs.get('max_drawdown_pct', 0)) }}%</td>
+                                <td class="px-4 py-3 font-bold {{ 'text-[#10B981]' if hs.get('net_return_pct', 0) >= 0 else 'text-[#EF4444]' }}">
+                                    <span class="text-[#94A3B8] font-normal">{{ '%+.2f'|format(hs.get('gross_return_pct', 0)) }}% /</span> {{ '%+.2f'|format(hs.get('net_return_pct', 0)) }}%
+                                </td>
+                                <td class="px-4 py-3 {{ 'text-[#10B981]' if fn.get('net_return_pct', 0) >= 0 else 'text-[#EF4444]' }}">
+                                    {{ '%+.2f'|format(fn.get('net_return_pct', 0)) }}% <span class="text-[#94A3B8]">(PF {{ '%.2f'|format(fn.get('profit_factor', 0)) }})</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Active NSE 200 Setups -->
+            <div class="vt-card overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-[#F1F5F9]">Active NSE 200 Regime Setups ({{ live_setups.get('active_setups_count', 0) }} Active)</h2>
+                    <input type="text" id="sopLiveSearch" placeholder="Filter Symbol..." oninput="filterSopLiveSetups()"
+                           class="vt-control px-3 py-1 text-xs text-white font-mono">
+                </div>
+                <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="text-[11px] uppercase text-[#94A3B8] border-b border-white/[0.08] sticky top-0 bg-[#121722]">
+                            <tr>
+                                <th class="px-4 py-2.5">Symbol</th>
+                                <th class="px-4 py-2.5">Current Stage</th>
+                                <th class="px-4 py-2.5">Target Weight %</th>
+                                <th class="px-4 py-2.5">Entry Price</th>
+                                <th class="px-4 py-2.5">SMA 200</th>
+                                <th class="px-4 py-2.5">SMA 300</th>
+                                <th class="px-4 py-2.5">F&amp;O Flag</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/[0.05]">
+                            {% for stp in live_setups.get('active_setups', []) %}
+                            <tr class="sop-live-row hover:bg-white/[0.03]" data-symbol="{{ stp.symbol }}">
+                                <td class="px-4 py-2 font-bold text-[#F1F5F9]">{{ stp.symbol }}{% if stp.is_new_scale %} <span class="ml-1 px-1.5 py-0.2 rounded bg-[#06231A] text-[#10B981] text-[10px]">NEW</span>{% endif %}</td>
+                                <td class="px-4 py-2"><span class="px-2 py-0.5 rounded bg-[#0E1B38] text-[#38BDF8] text-[10px]">{{ stp.current_stage }}</span></td>
+                                <td class="px-4 py-2 font-bold text-[#10B981]">{{ '%.0f'|format(stp.target_weight_pct) }}%</td>
+                                <td class="px-4 py-2">₹{{ '%.2f'|format(stp.entry_price) }}</td>
+                                <td class="px-4 py-2 text-[#94A3B8]">₹{{ '%.2f'|format(stp.dma200) }}</td>
+                                <td class="px-4 py-2 text-[#94A3B8]">₹{{ '%.2f'|format(stp.dma300) }}</td>
+                                <td class="px-4 py-2">{{ 'F&O' if stp.is_fno else 'CASH' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABS 2, 3, 4: RESULT 1 YEAR / 3 YEARS / 5 YEARS -->
+        {% macro render_sop_result_tab(h_key, label, bt) %}
+        {% set s = (bt.summary if bt and bt.summary else {}) %}
+        {% set sb = s.get('stage_breakdown', {}) %}
+        {% set fn = s.get('fno_comparison', {}) %}
+        <section id="tab-{{ h_key }}" class="tab-pane {{ 'active' if active_tab == h_key else '' }} space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">MA Regime SOP &mdash; {{ label }}</h1>
+                    <p class="text-xs text-[#94A3B8] mt-1 font-mono">
+                        Window: {{ s.get('start_date', '--') }} &rarr; {{ s.get('end_date', '--') }} ({{ s.get('trading_days', 0) }}d &middot; Min Warmup: {{ s.get('min_warmup_bars_before_window', 0) }}d &ge; 300d &#10003; &middot; 1.0x Spot &middot; 0.30% CNC Cost)
+                    </p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#38BDF8]">
+                    F&amp;O Short Comparison: {{ '%+.2f'|format(fn.get('net_return_pct', 0)) }}% (WR {{ '%.1f'|format(fn.get('win_rate_pct', 0)) }}%, PF {{ '%.2f'|format(fn.get('profit_factor', 0)) }})
+                </span>
+            </div>
+
+            <!-- 5 KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Net Return (Cash 0.30%)</div>
+                    <div class="text-2xl font-bold font-mono {{ 'text-[#10B981]' if s.get('net_return_pct', 0) >= 0 else 'text-[#EF4444]' }}">
+                        {{ '%+.2f'|format(s.get('net_return_pct', 0)) }}%
+                    </div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">Gross: {{ '%+.2f'|format(s.get('gross_return_pct', 0)) }}% &middot; CAGR {{ '%+.2f'|format(s.get('cagr_pct', 0)) }}%</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Win Rate (Net)</div>
+                    <div class="text-2xl font-bold font-mono text-[#F1F5F9]">{{ '%.2f'|format(s.get('win_rate_pct', 0)) }}%</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">{{ s.get('net_wins', 0) }}W / {{ s.get('net_losses', 0) }}L</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Profit Factor (Net)</div>
+                    <div class="text-2xl font-bold font-mono text-[#38BDF8]">{{ '%.2f'|format(s.get('profit_factor', 0)) }}</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">Gross PF: {{ '%.2f'|format(s.get('gross_profit_factor', 0)) }} &middot; Sharpe {{ '%.2f'|format(s.get('sharpe_ratio', 0)) }}</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Max Drawdown</div>
+                    <div class="text-2xl font-bold font-mono text-[#EF4444]">-{{ '%.2f'|format(s.get('max_drawdown_pct', 0)) }}%</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">F&amp;O Short DD: -{{ '%.2f'|format(fn.get('max_drawdown_pct', 0)) }}%</div>
+                </div>
+                <div class="vt-card p-4 space-y-1">
+                    <div class="text-xs text-[#94A3B8]">Total Tranches &amp; Hold</div>
+                    <div class="text-2xl font-bold font-mono text-[#F1F5F9]">{{ s.get('total_trades', 0) }}</div>
+                    <div class="text-[11px] font-mono text-[#94A3B8]">Avg Hold: {{ '%.1f'|format(s.get('avg_hold_days', 0)) }}d &middot; Avg Net {{ '%+.2f'|format(s.get('avg_net_trade_pct', 0)) }}%</div>
+                </div>
+            </div>
+
+            <!-- Equity Curve + Regime Stage Breakdown -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="vt-card p-5 lg:col-span-2 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Equity Curve (Cash Long-Only vs F&amp;O Short-Enabled vs Drawdown)</h3>
+                        <span class="text-[11px] font-mono text-[#94A3B8]">1.0x Unleveraged NSE Spot</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="sopChart-{{ h_key }}"></canvas>
+                    </div>
+                </div>
+
+                <div class="vt-card p-5 space-y-4">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Regime Stage Breakdown</h3>
+                    <div class="space-y-3.5 text-xs font-mono">
+                        {% for sk, bar_cls, txt_cls in [('BULL_S1A', 'bg-[#10B981]', 'text-[#10B981]'), ('BULL_S1B', 'bg-[#38BDF8]', 'text-[#38BDF8]'), ('BEAR_BOUNCE', 'bg-[#F59E0B]', 'text-[#F59E0B]'), ('BEAR_CHAN_LONG', 'bg-violet-500', 'text-violet-400')] %}
+                        {% set si = sb.get(sk, {}) %}
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="{{ txt_cls }}">{{ sk }}</span>
+                                <span class="text-white">{{ si.get('count', 0) }} ({{ si.get('pct', 0) }}%) &middot; Avg {{ '%+.2f'|format(si.get('avg_net_pnl_pct', 0)) }}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-[#0A0D14] rounded-full overflow-hidden">
+                                <div class="{{ bar_cls }} h-2" style="width: {{ si.get('pct', 0) }}%;"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="pt-3 border-t border-white/[0.07] text-[11px] font-mono text-[#94A3B8] space-y-1">
+                        <div>300-Bar Warmup Validated: <span class="text-[#10B981]">{{ 'YES' if s.get('warmup_verified') else 'NO' }}</span> ({{ s.get('min_warmup_bars_before_window', 0) }}d)</div>
+                        <div>F&amp;O Short-Mode Trades: <span class="text-white">{{ fn.get('total_trades', 0) }}</span> ({{ fn.get('short_trades_count', 0) }} shorts)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Searchable Trade Log Table -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">Executed Trade Log ({{ label }})</h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="sopSearch-{{ h_key }}" placeholder="Search Symbol..." oninput="filterSopTrades('{{ h_key }}')"
+                               class="vt-control px-3 py-1.5 text-xs text-white font-mono">
+                        <select id="sopStage-{{ h_key }}" onchange="filterSopTrades('{{ h_key }}')"
+                                class="vt-control px-2.5 py-1.5 text-xs text-[#F1F5F9] font-mono">
+                            <option value="ALL">All Regime Stages</option>
+                            <option value="BULL_S1A">BULL_S1A</option>
+                            <option value="BULL_S1B">BULL_S1B</option>
+                            <option value="BEAR_BOUNCE">BEAR_BOUNCE</option>
+                            <option value="BEAR_CHAN_LONG">BEAR_CHAN_LONG</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="text-[11px] uppercase text-[#94A3B8] border-b border-white/[0.08] sticky top-0 bg-[#121722]">
+                            <tr>
+                                <th class="py-2 pr-3">Symbol</th>
+                                <th class="py-2 pr-3">Entry Date</th>
+                                <th class="py-2 pr-3">Exit Date</th>
+                                <th class="py-2 pr-3">Regime Stage</th>
+                                <th class="py-2 pr-3">Weight %</th>
+                                <th class="py-2 pr-3">Hold</th>
+                                <th class="py-2 pr-3">Entry Price</th>
+                                <th class="py-2 pr-3">Exit Price</th>
+                                <th class="py-2">Net P&amp;L %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in (bt.trades if bt and bt.trades else []) %}
+                            <tr class="sop-row-{{ h_key }} hover:bg-white/[0.03]" data-symbol="{{ t.symbol }}" data-stage="{{ t.regime_stage }}">
+                                <td class="py-1.5 pr-3 font-bold text-white">{{ t.symbol }}</td>
+                                <td class="py-1.5 pr-3 text-[#94A3B8]">{{ t.entry_date }}</td>
+                                <td class="py-1.5 pr-3 text-[#94A3B8]">{{ t.exit_date }}</td>
+                                <td class="py-1.5 pr-3"><span class="px-2 py-0.5 rounded bg-[#0E1B38] text-[#38BDF8] text-[10px]">{{ t.regime_stage }}</span></td>
+                                <td class="py-1.5 pr-3">{{ '%.0f'|format(t.tranche_weight_pct) }}%</td>
+                                <td class="py-1.5 pr-3">{{ t.hold_days }}d</td>
+                                <td class="py-1.5 pr-3">₹{{ '%.2f'|format(t.entry_price) }}</td>
+                                <td class="py-1.5 pr-3">₹{{ '%.2f'|format(t.exit_price) }}</td>
+                                <td class="py-1.5 font-bold {{ 'text-[#10B981]' if t.net_pnl_pct >= 0 else 'text-[#EF4444]' }}">{{ '%+.2f'|format(t.net_pnl_pct) }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {% endmacro %}
+
+        {{ render_sop_result_tab('1y', 'Result 1 Year', bt_1y) }}
+        {{ render_sop_result_tab('3y', 'Result 3 Years', bt_3y) }}
+        {{ render_sop_result_tab('5y', 'Result 5 Years', bt_5y) }}
+    </main>
+
+    <script>
+        const SOP_CURVES = {
+            "1y": {{ (bt_1y.get('equity_curve', []) if bt_1y else []) | tojson }},
+            "3y": {{ (bt_3y.get('equity_curve', []) if bt_3y else []) | tojson }},
+            "5y": {{ (bt_5y.get('equity_curve', []) if bt_5y else []) | tojson }}
+        };
+        const sopCharts = {};
+
+        function renderSopChart(hKey) {
+            const canvas = document.getElementById(`sopChart-${hKey}`);
+            const curve = SOP_CURVES[hKey] || [];
+            if (!canvas || !window.Chart || !curve.length) return;
+            if (sopCharts[hKey]) sopCharts[hKey].destroy();
+            sopCharts[hKey] = new Chart(canvas.getContext("2d"), {
+                type: "line",
+                data: {
+                    labels: curve.map(p => p.time),
+                    datasets: [
+                        { label: "Cash Long-Only Net % (0.30% Cost)", data: curve.map(p => p.equity_pct), borderColor: "#10B981", backgroundColor: "rgba(16,185,129,0.12)", borderWidth: 2, pointRadius: 0, fill: true },
+                        { label: "F&O Short-Enabled Net %", data: curve.map(p => p.fno_equity_pct), borderColor: "#38BDF8", borderWidth: 1.5, borderDash: [4,4], pointRadius: 0, fill: false },
+                        { label: "Drawdown %", data: curve.map(p => p.drawdown_pct), borderColor: "#EF4444", borderWidth: 1, pointRadius: 0, fill: false }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: { legend: { labels: { color: "#94A3B8", font: { size: 10 } } } },
+                    scales: {
+                        x: { ticks: { color: "#64748B", maxTicksLimit: 8, font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.04)" } },
+                        y: { ticks: { color: "#94A3B8", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.06)" } }
+                    }
+                }
+            });
+        }
+
+        function switchSopTab(tabName) {
+            document.querySelectorAll(".subtab-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+            });
+            document.querySelectorAll(".tab-pane").forEach(pane => {
+                pane.classList.toggle("active", pane.id === `tab-${tabName}`);
+            });
+            const u = new URL(window.location.href);
+            u.searchParams.set("tab", tabName);
+            window.history.replaceState({}, "", u.toString());
+            if (["1y", "3y", "5y"].includes(tabName)) {
+                setTimeout(() => renderSopChart(tabName), 30);
+            }
+        }
+
+        function filterSopLiveSetups() {
+            const q = (document.getElementById("sopLiveSearch")?.value || "").trim().toUpperCase();
+            document.querySelectorAll(".sop-live-row").forEach(tr => {
+                const sym = (tr.getAttribute("data-symbol") || "").toUpperCase();
+                tr.style.display = (!q || sym.includes(q)) ? "" : "none";
+            });
+        }
+
+        function filterSopTrades(hKey) {
+            const q = (document.getElementById(`sopSearch-${hKey}`)?.value || "").trim().toUpperCase();
+            const stg = document.getElementById(`sopStage-${hKey}`)?.value || "ALL";
+            document.querySelectorAll(`.sop-row-${hKey}`).forEach(tr => {
+                const sym = (tr.getAttribute("data-symbol") || "").toUpperCase();
+                const trStg = tr.getAttribute("data-stage") || "";
+                tr.style.display = ((!q || sym.includes(q)) && (stg === "ALL" || trStg === stg)) ? "" : "none";
+            });
+        }
+
+        async function rerunSopBacktests() {
+            const btn = document.getElementById("btnRunSopBacktest");
+            if (btn) { btn.disabled = true; btn.textContent = "Running 1Y / 3Y / 5Y..."; }
+            try {
+                const resp = await fetch("/api/ma-regime-sop/run-backtest", { method: "POST" });
+                if (resp.ok) window.location.reload();
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "Re-Run Backtests"; }
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide) lucide.createIcons();
+            const initTab = {{ active_tab | tojson }};
+            if (["1y", "3y", "5y"].includes(initTab)) {
+                renderSopChart(initTab);
+            }
+        });
+    </script>
+</body>
+</html>

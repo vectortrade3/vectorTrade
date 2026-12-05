@@ -24,6 +24,7 @@ logger.setLevel(logging.INFO)
 from online.services.megabull_service import megabull_service
 from online.services.orders_service import orders_service
 from online.db import db_manager
+from core.schedule_utils import get_ist_today, is_execution_date_due
 
 
 class OrderLifecycleStage:
@@ -343,12 +344,17 @@ class LiveSyncWorker:
         }
 
         # ------------------------------------------------------------------
-        # EMERGENCY LIQUIDATION PROTOCOL (Execution when Armed & Market Open)
+        # EMERGENCY LIQUIDATION & MAINTENANCE HALT GUARD
         # ------------------------------------------------------------------
         is_liq_armed = False
         is_liq_halted = False
         liq_halt_reason = ""
+        is_maint_paused = False
+        maint_reason = ""
         try:
+            pause_res = megabull_service.is_trading_paused_for_maintenance()
+            if isinstance(pause_res, tuple) and len(pause_res) >= 2:
+                is_maint_paused, maint_reason = bool(pause_res[0]), str(pause_res[1] or "")
             liq_status = megabull_service.get_liquidation_status()
             is_liq_armed = bool(liq_status.get("armed", False))
             if is_liq_armed and market_open:
@@ -369,6 +375,19 @@ class LiveSyncWorker:
             is_liq_armed = bool(megabull_service.get_liquidation_status().get("armed", False))
         except Exception as e:
             logger.error(f"Error handling scheduled emergency liquidation: {e}")
+
+        if is_maint_paused:
+            logger.debug(f"[LiveSync] Maintenance trading pause active: {maint_reason}")
+            return {
+                "status": "PAUSED_MAINTENANCE",
+                "message": maint_reason,
+                "amo_fired": 0,
+                "pending_to_running": 0,
+                "brackets_placed": 0,
+                "completed": 0,
+                "orders_by_stage": orders_by_stage,
+                "timestamp": timestamp_str
+            }
 
         # ------------------------------------------------------------------
         # STAGE 1: WILL_BE_PUT_AMO (Staged Off-Market Orders)
@@ -422,8 +441,25 @@ class LiveSyncWorker:
 
                     orders_by_stage[OrderLifecycleStage.WILL_BE_PUT_AMO] += 1
 
-                    # If market is OPEN, execute staged AMO order atomically
+                    # If market is OPEN, execute staged AMO order atomically ONLY on scheduled execution_date
                     if market_open:
+                        exec_date = str(so.get("execution_date") or so.get("valid_for_date") or "").strip()[:10]
+                        today_ist_dt = get_ist_today()
+                        today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
+                        if exec_date and not is_execution_date_due(exec_date, ref_date=today_ist_dt):
+                            if exec_date < today_ist_str:
+                                col_staged.update_one(
+                                    {"_id": s_id},
+                                    {"$set": {
+                                        "status": "EXPIRED",
+                                        "stage_reason": f"Expired: scheduled execution_date {exec_date} passed (today {today_ist_str}).",
+                                        "checked_at": timestamp_str,
+                                    }}
+                                )
+                            else:
+                                logger.debug(f"Holding staged order {s_sym} until execution_date={exec_date} (today={today_ist_str}).")
+                            continue
+
                         # Guard 1: If already holding this symbol, promote to RUNNING instead of duplicate buy
                         if s_sym in active_symbols_map:
                             col_staged.update_one(

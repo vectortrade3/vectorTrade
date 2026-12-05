@@ -32,6 +32,7 @@ from online.db import db_manager
 logger = logging.getLogger("VectorTrade.StockChart")
 KOLKATA_TZ = pytz.timezone("Asia/Kolkata")
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+RAW_LOCAL_DIR = PROJECT_ROOT / "stocks_past_data" / "raw"
 RAW_5Y_DIR = PROJECT_ROOT / "5_year_data" / "raw"
 GEN_5Y_DIR = PROJECT_ROOT / "5_year_data" / "generated"
 
@@ -152,6 +153,7 @@ class StockChartService:
     def _load_local_csv_bars(self, sym: str, max_bars: int = 280) -> List[Dict[str, Any]]:
         """Reads trailing daily candles from laptop-local 5_year_data if present (never on Oracle)."""
         candidate_paths = [
+            RAW_LOCAL_DIR / f"{sym}_data.csv",
             RAW_5Y_DIR / f"{sym}_data.csv",
             GEN_5Y_DIR / f"{sym}_data.csv",
         ]

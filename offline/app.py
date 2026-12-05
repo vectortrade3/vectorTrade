@@ -39,6 +39,12 @@ enforce_laptop_only(exit_on_fail=False)
 
 from offline import json_manager
 from offline import ma50_service
+from offline import ma50_strategy_service
+from offline import global_strategy_service
+from offline import pair_live_service
+from offline import strategy_registry
+from offline.mongo_syncer import MongoSyncer
+from core.schedule_utils import get_next_working_date
 from offline.downloader import run_stock_download_pipeline
 from offline.feature_generator import run_feature_generation_pipeline
 from offline.data_cleaner import run_data_cleaning_pipeline
@@ -131,6 +137,54 @@ _infer_lock = threading.Lock()
 
 _analysis_thread: Optional[threading.Thread] = None
 _analysis_lock = threading.Lock()
+
+_global_manip_thread: Optional[threading.Thread] = None
+_global_manip_lock = threading.Lock()
+
+_global_train_thread: Optional[threading.Thread] = None
+_global_train_lock = threading.Lock()
+
+_global2_manip_thread: Optional[threading.Thread] = None
+_global2_manip_lock = threading.Lock()
+
+_global2_train_thread: Optional[threading.Thread] = None
+_global2_train_lock = threading.Lock()
+
+_ma50_manip_thread: Optional[threading.Thread] = None
+_ma50_manip_lock = threading.Lock()
+
+_ma50_train_thread: Optional[threading.Thread] = None
+_ma50_train_lock = threading.Lock()
+
+_ma50_bt30_thread: Optional[threading.Thread] = None
+_ma50_bt30_lock = threading.Lock()
+
+_home_pipeline_thread: Optional[threading.Thread] = None
+_home_pipeline_lock = threading.Lock()
+HOME_PIPELINE_PROGRESS_FILE = BASE_DIR / "data_store" / "home_pipeline_progress.json"
+
+
+def _get_home_pipeline_progress_raw() -> Dict[str, Any]:
+    return json_manager.read_json_file(
+        HOME_PIPELINE_PROGRESS_FILE,
+        default_val={
+            "status": "IDLE",
+            "phase": "Idle",
+            "step": "IDLE",
+            "percentage": 0.0,
+            "current_stock": "",
+            "message": "Ready to download today's market data and run Global ML setups.",
+            "updated_at": "",
+        },
+    ) or {}
+
+
+def _write_home_pipeline_progress(payload: Dict[str, Any]) -> None:
+    data = {
+        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        **payload,
+    }
+    json_manager.write_json_file(HOME_PIPELINE_PROGRESS_FILE, data)
 
 
 def reconcile_stale_progress():
@@ -242,73 +296,1212 @@ def reconcile_stale_progress():
                 finalized_count=len(info.get("finalized_trades", []))
             )
 
+    # 7. Global Strategy & Global Strategy 2 Isolated Manipulation & Training
+    for _gv, _m_th, _t_th in (
+        ("global", _global_manip_thread, _global_train_thread),
+        ("global2", _global2_manip_thread, _global2_train_thread),
+    ):
+        _vpaths = global_strategy_service.get_variant_paths(_gv)
+        if _m_th is None or not _m_th.is_alive():
+            g_m_prog = global_strategy_service.get_global_manipulation_progress(_gv)
+            if g_m_prog.get("status") in ("RUNNING", "SAVING"):
+                g_state = global_strategy_service.get_global_state(_gv)
+                last_m = g_state.get("last_manipulation_date") or "Not Run"
+                if g_state.get("manipulation_status") == "COMPLETED":
+                    json_manager.write_json_file(
+                        _vpaths["manip_progress_file"],
+                        {
+                            "status": "COMPLETED",
+                            "phase": "Done",
+                            "percentage": 100.0,
+                            "message": f"{_vpaths['short_name']} dataset ready (last run {last_m}).",
+                        },
+                    )
+                else:
+                    json_manager.write_json_file(
+                        _vpaths["manip_progress_file"],
+                        {
+                            "status": "IDLE",
+                            "phase": "Idle",
+                            "percentage": 0.0,
+                            "message": "Previous manipulation task stopped before completion.",
+                        },
+                    )
+
+        if _t_th is None or not _t_th.is_alive():
+            g_t_prog = global_strategy_service.get_global_training_progress(_gv)
+            if g_t_prog.get("status") in ("TRAINING", "EVALUATING", "SAVING"):
+                g_state = global_strategy_service.get_global_state(_gv)
+                last_t = g_state.get("last_trained_date") or "Not Run"
+                if g_state.get("training_status") == "COMPLETED":
+                    json_manager.write_json_file(
+                        _vpaths["train_progress_file"],
+                        {
+                            "status": "COMPLETED",
+                            "phase": "Done",
+                            "percentage": 100.0,
+                            "message": f"{_vpaths['short_name']} models trained (last run {last_t}).",
+                            "last_trained_date": last_t,
+                        },
+                    )
+                else:
+                    json_manager.write_json_file(
+                        _vpaths["train_progress_file"],
+                        {
+                            "status": "IDLE",
+                            "phase": "Idle",
+                            "percentage": 0.0,
+                            "message": "Previous training task stopped before completion.",
+                        },
+                    )
+
+    # 8. 50MA Strategy Isolated Manipulation & Training
+    if _ma50_manip_thread is None or not _ma50_manip_thread.is_alive():
+        m_prog = ma50_strategy_service.get_ma50_manipulation_progress()
+        if m_prog.get("status") in ("RUNNING", "SAVING"):
+            m_state = ma50_strategy_service.get_ma50_state()
+            last_m = m_state.get("last_manipulation_date") or "Not Run"
+            if m_state.get("manipulation_status") == "COMPLETED":
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_MANIP_PROGRESS_FILE,
+                    {"status": "COMPLETED", "phase": "Done", "percentage": 100.0, "message": f"50MA setup data ready (last run {last_m})."},
+                )
+            else:
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_MANIP_PROGRESS_FILE,
+                    {"status": "IDLE", "phase": "Idle", "percentage": 0.0, "message": "Previous 50MA manipulation stopped before completion."},
+                )
+
+    if _ma50_train_thread is None or not _ma50_train_thread.is_alive():
+        mt_prog = ma50_strategy_service.get_ma50_training_progress()
+        if mt_prog.get("status") in ("TRAINING", "EVALUATING", "SAVING"):
+            m_state = ma50_strategy_service.get_ma50_state()
+            last_t = m_state.get("last_trained_date") or "Not Run"
+            if m_state.get("training_status") == "COMPLETED":
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_TRAIN_PROGRESS_FILE,
+                    {"status": "COMPLETED", "phase": "Done", "percentage": 100.0, "message": f"50MA separated models trained (last run {last_t}).", "last_trained_date": last_t},
+                )
+            else:
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_TRAIN_PROGRESS_FILE,
+                    {"status": "IDLE", "phase": "Idle", "percentage": 0.0, "message": "Previous 50MA training stopped before completion."},
+                )
+
+    if _ma50_bt30_thread is None or not _ma50_bt30_thread.is_alive():
+        bt_prog = ma50_strategy_service.get_ma50_backtest_30d_progress()
+        if bt_prog.get("status") in ("RUNNING", "SAVING"):
+            bt_res = ma50_strategy_service.get_ma50_backtest_30d_results()
+            if bt_res.get("last_run_date"):
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_BACKTEST_30D_PROGRESS_FILE,
+                    {"status": "COMPLETED", "phase": "Done", "percentage": 100.0, "message": f"50MA 30D Pure Backtest completed (last run {bt_res.get('last_run_date')})."},
+                )
+            else:
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_BACKTEST_30D_PROGRESS_FILE,
+                    {"status": "IDLE", "phase": "Idle", "percentage": 0.0, "message": "Previous 50MA 30D backtest stopped before completion."},
+                )
+
+    # 9. Home Unified Download + Feature + ML Pipeline
+    if _home_pipeline_thread is None or not _home_pipeline_thread.is_alive():
+        h_prog = _get_home_pipeline_progress_raw()
+        if h_prog.get("status") in ("RUNNING", "DOWNLOADING", "COMPUTING", "SAVING", "SCORING", "PAIR_ANALYSIS", "SAVING_PAIR", "MONGO_SYNC"):
+            _write_home_pipeline_progress({
+                "status": "IDLE",
+                "phase": "Idle",
+                "step": "IDLE",
+                "percentage": 0.0,
+                "current_stock": "",
+                "message": "Previous Home pipeline run stopped before completion. Click Download, Save & Analyse Market to run again.",
+            })
+
 
 # ==============================================================================
 # FLASK ROUTES
 # ==============================================================================
 
-@app.route("/")
+def _render_workspace(active_page: str, default_tab: Optional[str] = None, active_pair_strategy: str = "pairs"):
+    """Renders the adaptive Offline Strategy Workspace (`home`, `global`, `global2`, `ma50`, `pairs`, `orders`, or dynamic strategy)."""
+    reconcile_stale_progress()
+    download_info = json_manager.get_stocks_download_info()
+    download_progress = json_manager.get_download_progress()
+    stocks_count = len(json_manager.get_stocks_list())
+    global_variant = "global2" if active_page == "global2" else "global"
+    global_state = global_strategy_service.get_global_state(global_variant)
+    global_results = global_strategy_service.get_global_results(global_variant)
+    global_manip_progress = global_strategy_service.get_global_manipulation_progress(global_variant)
+    global_train_progress = global_strategy_service.get_global_training_progress(global_variant)
+    global_baseline_results = (
+        global_strategy_service.get_global_results("global")
+        if global_variant == "global2"
+        else global_strategy_service.get_global_results("global2")
+    )
+    global_variant_paths = global_strategy_service.get_variant_paths(global_variant)
+    ma50_state = ma50_strategy_service.get_ma50_state()
+    ma50_results = ma50_strategy_service.get_ma50_results()
+    ma50_manip_progress = ma50_strategy_service.get_ma50_manipulation_progress()
+    ma50_train_progress = ma50_strategy_service.get_ma50_training_progress()
+    ma50_bt30_results = ma50_strategy_service.get_ma50_backtest_30d_results()
+    ma50_bt30_progress = ma50_strategy_service.get_ma50_backtest_30d_progress()
+    workspace_strategies = strategy_registry.list_workspace_strategies()
+    live_predictions = (
+        global_strategy_service.get_global_live_predictions(global_variant)
+        if hasattr(global_strategy_service, "get_global_live_predictions")
+        else {}
+    )
+
+    requested_tab = str(request.args.get("tab", "")).strip().lower()
+    valid_tabs = {
+        "download", "manipulation", "training", "results", "result_only_backtest",
+        "overview", "1y", "3y", "5y",
+        "pairs_list", "pair_1y", "pair_3y", "pair_5y",
+        "failed_pairs_overview",
+        "s2_1y", "s2_3y", "s2_5y",
+        "s3_1y", "s3_3y", "s3_5y",
+        "s4_1y", "s4_3y", "s4_5y",
+    }
+    weekly_summary: Dict[str, Any] = {}
+    weekly_live: Dict[str, Any] = {}
+    weekly_1y: Dict[str, Any] = {}
+    weekly_3y: Dict[str, Any] = {}
+    weekly_5y: Dict[str, Any] = {}
+    ema_summary: Dict[str, Any] = {}
+    ema_live: Dict[str, Any] = {}
+    ema_1y: Dict[str, Any] = {}
+    ema_3y: Dict[str, Any] = {}
+    ema_5y: Dict[str, Any] = {}
+    sop_summary: Dict[str, Any] = {}
+    sop_live: Dict[str, Any] = {}
+    sop_1y: Dict[str, Any] = {}
+    sop_3y: Dict[str, Any] = {}
+    sop_5y: Dict[str, Any] = {}
+    validated_pairs_bundle: Dict[str, Any] = {}
+    pair_s1_1y: Dict[str, Any] = {}
+    pair_s1_3y: Dict[str, Any] = {}
+    pair_s1_5y: Dict[str, Any] = {}
+    pair_v4_1y: Dict[str, Any] = {}
+    pair_v4_3y: Dict[str, Any] = {}
+    pair_v4_5y: Dict[str, Any] = {}
+    pair_suite_bundle: Dict[str, Any] = {}
+    pair_suite_meta: Dict[str, Any] = {}
+    if active_page == "weekly_snapback":
+        from core.strategies.weekly_snapback import (
+            get_weekly_snapback_summary,
+            get_weekly_snapback_live_setups,
+            get_weekly_snapback_backtest,
+        )
+        weekly_summary = get_weekly_snapback_summary()
+        weekly_live = get_weekly_snapback_live_setups()
+        weekly_1y = get_weekly_snapback_backtest("1y")
+        weekly_3y = get_weekly_snapback_backtest("3y")
+        weekly_5y = get_weekly_snapback_backtest("5y")
+    elif active_page == "ema200_macd":
+        from core.strategies.ema200_macd import (
+            get_ema200_macd_summary,
+            get_ema200_macd_live_setups,
+            get_ema200_macd_backtest,
+        )
+        ema_summary = get_ema200_macd_summary()
+        ema_live = get_ema200_macd_live_setups()
+        ema_1y = get_ema200_macd_backtest("1y")
+        ema_3y = get_ema200_macd_backtest("3y")
+        ema_5y = get_ema200_macd_backtest("5y")
+    elif active_page == "ma_regime_sop":
+        from core.strategies.ma_regime_sop import (
+            get_ma_regime_sop_summary,
+            get_ma_regime_sop_live_setups,
+            get_ma_regime_sop_backtest,
+        )
+        sop_summary = get_ma_regime_sop_summary()
+        sop_live = get_ma_regime_sop_live_setups()
+        sop_1y = get_ma_regime_sop_backtest("1y")
+        sop_3y = get_ma_regime_sop_backtest("3y")
+        sop_5y = get_ma_regime_sop_backtest("5y")
+    elif active_page == "pairs":
+        from offline.pair_scanner import load_validated_pairs_with_meta
+        from core.strategies.pair_backtest_suite import get_pair_strategy_backtest
+        validated_pairs_bundle = load_validated_pairs_with_meta()
+        pair_s1_1y = get_pair_strategy_backtest("s1", "1y")
+        pair_s1_3y = get_pair_strategy_backtest("s1", "3y")
+        pair_s1_5y = get_pair_strategy_backtest("s1", "5y")
+    elif active_page == "failed_pairs":
+        from core.strategies.pair_backtest_suite import get_pair_suite_bundle, STRATEGY_METADATA
+        pair_suite_bundle = get_pair_suite_bundle()
+        pair_suite_meta = STRATEGY_METADATA
+        s4_horizons = (pair_suite_bundle.get("s4") or {}).get("horizons", {})
+        pair_v4_1y = s4_horizons.get("1y", {})
+        pair_v4_3y = s4_horizons.get("3y", {})
+        pair_v4_5y = s4_horizons.get("5y", {})
+
+    if active_page == "failed_pairs" and active_pair_strategy in ("s2", "s3", "s4"):
+        if requested_tab in ("1y", "3y", "5y"):
+            active_tab = f"{active_pair_strategy}_{requested_tab}"
+        elif requested_tab in valid_tabs:
+            active_tab = requested_tab
+        else:
+            active_tab = f"{active_pair_strategy}_1y"
+    elif requested_tab in valid_tabs:
+        active_tab = requested_tab
+    elif default_tab in valid_tabs:
+        active_tab = default_tab
+    elif active_page == "weekly_snapback":
+        active_tab = "1y"
+    elif active_page == "ema200_macd":
+        active_tab = "overview"
+    elif active_page == "ma_regime_sop":
+        active_tab = "overview"
+    elif active_page == "pairs":
+        active_tab = "pairs_list"
+    elif active_page == "failed_pairs":
+        active_tab = "failed_pairs_overview"
+    elif active_page in ("global", "global2") and global_results.get("last_trained_date"):
+        active_tab = "results"
+    elif active_page == "ma50" and ma50_results.get("last_trained_date"):
+        active_tab = "results"
+    else:
+        active_tab = "download"
+
+    if active_page == "failed_pairs":
+        if active_tab.startswith(("s2_", "s3_", "s4_")):
+            active_pair_strategy = active_tab.split("_", 1)[0]
+        else:
+            active_pair_strategy = "overview"
+
+    return render_template(
+        "strategy_workspace.html",
+        app_name="VectorTrade Offline",
+        active_page=active_page,
+        active_tab=active_tab,
+        active_pair_strategy=active_pair_strategy,
+        download_info=download_info,
+        download_progress=download_progress,
+        stocks_count=stocks_count,
+        global_variant=global_variant,
+        global_variant_paths=global_variant_paths,
+        global_compare_results=global_baseline_results,
+        global_state=global_state,
+        global_results=global_results,
+        global_manip_progress=global_manip_progress,
+        global_train_progress=global_train_progress,
+        ma50_state=ma50_state,
+        ma50_results=ma50_results,
+        ma50_manip_progress=ma50_manip_progress,
+        ma50_train_progress=ma50_train_progress,
+        ma50_bt30_results=ma50_bt30_results,
+        ma50_bt30_progress=ma50_bt30_progress,
+        weekly_summary=weekly_summary,
+        weekly_live=weekly_live,
+        weekly_1y=weekly_1y,
+        weekly_3y=weekly_3y,
+        weekly_5y=weekly_5y,
+        ema_summary=ema_summary,
+        ema_live=ema_live,
+        ema_1y=ema_1y,
+        ema_3y=ema_3y,
+        ema_5y=ema_5y,
+        sop_summary=sop_summary,
+        sop_live=sop_live,
+        sop_1y=sop_1y,
+        sop_3y=sop_3y,
+        sop_5y=sop_5y,
+        validated_pairs_bundle=validated_pairs_bundle,
+        pair_s1_1y=pair_s1_1y,
+        pair_s1_3y=pair_s1_3y,
+        pair_s1_5y=pair_s1_5y,
+        pair_v4_1y=pair_v4_1y,
+        pair_v4_3y=pair_v4_3y,
+        pair_v4_5y=pair_v4_5y,
+        pair_suite_bundle=pair_suite_bundle,
+        pair_suite_meta=pair_suite_meta,
+        workspace_strategies=workspace_strategies,
+        failed_strategies=[s for s in workspace_strategies if s.get("archived_failed")],
+        live_predictions=live_predictions,
+        pair_live_predictions=pair_live_service.get_pair_s1_live_signals(),
+        next_execution_date=get_next_working_date().strftime("%Y-%m-%d"),
+        home_pipeline_progress=_compute_live_home_pipeline_progress(),
+    )
+
+
+@app.route("/", methods=["GET"])
 def index():
-    """Renders the main control panel."""
-    reconcile_stale_progress()
-    download_info = json_manager.get_stocks_download_info()
-    feature_gen_info = json_manager.get_feature_gen_info()
-    data_cleaning_info = json_manager.get_data_cleaning_info()
-    models_info = json_manager.get_models_info()
-    inference_info = json_manager.get_inference_info()
-    daily_analysis_info = json_manager.get_daily_analysis_info()
-    market_schedule = get_market_schedule_info()
-    performance_log = json_manager.get_model_performance_log()
-    strategies = StrategyManager.list_strategies(include_disabled=True)
-    stocks_count = len(json_manager.get_stocks_list())
-    return render_template(
-        "index.html",
-        active_tab="dashboard",
-        download_info=download_info,
-        feature_gen_info=feature_gen_info,
-        data_cleaning_info=data_cleaning_info,
-        models_info=models_info,
-        inference_info=inference_info,
-        daily_analysis_info=daily_analysis_info,
-        market_schedule=market_schedule,
-        performance_log=performance_log,
-        strategies=strategies,
-        stocks_count=stocks_count,
-        strategies_count=len(strategies),
-        active_strategies_count=len([s for s in strategies if s.get("enabled", True)])
-    )
+    """Primary Page 0: Offline Home — Strategy Cards & Global/Online ON-OFF Switches."""
+    return _render_workspace("home")
 
 
+@app.route("/failed-strategies", methods=["GET"])
+def failed_strategies_page():
+    """Archive hub for inactive/failed strategies kept locally without deleting models/data."""
+    return _render_workspace("failed_strategies")
+
+
+@app.route("/global", methods=["GET"])
 @app.route("/analysis", methods=["GET"])
-def analysis_page():
-    """Renders the Daily Market Analysis and Finalized Trades view."""
-    reconcile_stale_progress()
-    download_info = json_manager.get_stocks_download_info()
-    feature_gen_info = json_manager.get_feature_gen_info()
-    data_cleaning_info = json_manager.get_data_cleaning_info()
-    models_info = json_manager.get_models_info()
-    inference_info = json_manager.get_inference_info()
-    daily_analysis_info = json_manager.get_daily_analysis_info()
-    market_schedule = get_market_schedule_info()
-    performance_log = json_manager.get_model_performance_log()
-    strategies = StrategyManager.list_strategies(include_disabled=True)
-    stocks_count = len(json_manager.get_stocks_list())
-    return render_template(
-        "index.html",
-        active_tab="analysis",
-        download_info=download_info,
-        feature_gen_info=feature_gen_info,
-        data_cleaning_info=data_cleaning_info,
-        models_info=models_info,
-        inference_info=inference_info,
-        daily_analysis_info=daily_analysis_info,
-        market_schedule=market_schedule,
-        performance_log=performance_log,
-        strategies=strategies,
-        stocks_count=stocks_count,
-        strategies_count=len(strategies),
-        active_strategies_count=len([s for s in strategies if s.get("enabled", True)])
+def global_workspace_page():
+    """Primary Page 1: Global Strategy Workspace (5-Year)."""
+    return _render_workspace("global")
+
+
+@app.route("/global2", methods=["GET"])
+@app.route("/failed-strategies/global2", methods=["GET"])
+def global2_workspace_page():
+    """Archived Strategy: Global Strategy 2 Workspace (10-Year + Side-by-Side Comparison)."""
+    return _render_workspace("global2")
+
+
+@app.route("/ma50", methods=["GET"])
+@app.route("/failed-strategies/ma50", methods=["GET"])
+def ma50_workspace_page():
+    """Archived Strategy: 50MA Strategy Workspace."""
+    return _render_workspace("ma50")
+
+
+@app.route("/ma50/result_only_backtest", methods=["GET"])
+@app.route("/failed-strategies/ma50/result_only_backtest", methods=["GET"])
+@app.route("/result_only_backtest", methods=["GET"])
+def ma50_result_only_backtest_page():
+    """Dedicated 5th Tab: 50MA Pure 30-Day Rule Backtest (No ML)."""
+    return _render_workspace("ma50", default_tab="result_only_backtest")
+
+
+@app.route("/weekly-snapback", methods=["GET"])
+@app.route("/failed-strategies/weekly-snapback", methods=["GET"])
+@app.route("/1pw", methods=["GET"])
+@app.route("/one-percent-week", methods=["GET"])
+def weekly_snapback_workspace_page():
+    """Archived Strategy: TASC 2026.03 One Percent A Week (1%/W) Multi-Horizon Backtest."""
+    return _render_workspace("weekly_snapback")
+
+
+@app.route("/api/weekly-snapback/summary", methods=["GET"])
+def get_weekly_snapback_summary_offline_api():
+    from core.strategies.weekly_snapback import get_weekly_snapback_summary
+    return jsonify({"status": "SUCCESS", "data": get_weekly_snapback_summary()})
+
+
+@app.route("/api/weekly-snapback/backtest/<horizon>", methods=["GET"])
+def get_weekly_snapback_backtest_offline_api(horizon: str):
+    from core.strategies.weekly_snapback import get_weekly_snapback_backtest, HORIZON_TRADING_DAYS
+    h = str(horizon or "").strip().lower()
+    if h not in HORIZON_TRADING_DAYS:
+        return jsonify({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}), 400
+    return jsonify({"status": "SUCCESS", "horizon": h, "data": get_weekly_snapback_backtest(h)})
+
+
+@app.route("/api/weekly-snapback/run-backtest", methods=["POST"])
+def run_weekly_snapback_offline_api():
+    from core.strategies.weekly_snapback import run_all_weekly_snapback_backtests
+    res = run_all_weekly_snapback_backtests()
+    return jsonify(res)
+
+
+@app.route("/ema200-macd", methods=["GET"])
+@app.route("/failed-strategies/ema200-macd", methods=["GET"])
+@app.route("/strategy/ema200-macd", methods=["GET"])
+def ema200_macd_workspace_page():
+    """Archived Strategy: Trend Filter + MACD Cross (EMA200 MACD) Multi-Horizon Backtest."""
+    return _render_workspace("ema200_macd")
+
+
+@app.route("/api/ema200-macd/summary", methods=["GET"])
+def get_ema200_macd_summary_offline_api():
+    from core.strategies.ema200_macd import get_ema200_macd_summary
+    return jsonify({"status": "SUCCESS", "data": get_ema200_macd_summary()})
+
+
+@app.route("/api/ema200-macd/live-setups", methods=["GET"])
+def get_ema200_macd_live_offline_api():
+    from core.strategies.ema200_macd import get_ema200_macd_live_setups
+    return jsonify({"status": "SUCCESS", "data": get_ema200_macd_live_setups()})
+
+
+@app.route("/api/ema200-macd/backtest/<horizon>", methods=["GET"])
+def get_ema200_macd_backtest_offline_api(horizon: str):
+    from core.strategies.ema200_macd import get_ema200_macd_backtest, HORIZON_TRADING_DAYS
+    h = str(horizon or "").strip().lower()
+    if h not in HORIZON_TRADING_DAYS:
+        return jsonify({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}), 400
+    return jsonify({"status": "SUCCESS", "horizon": h, "data": get_ema200_macd_backtest(h)})
+
+
+@app.route("/api/ema200-macd/run-backtest", methods=["POST"])
+def run_ema200_macd_offline_api():
+    from core.strategies.ema200_macd import run_all_ema200_macd_backtests
+    return jsonify(run_all_ema200_macd_backtests())
+
+
+@app.route("/ma-regime-sop", methods=["GET"])
+@app.route("/failed-strategies/ma-regime-sop", methods=["GET"])
+@app.route("/strategy/ma-regime-sop", methods=["GET"])
+def ma_regime_sop_workspace_page():
+    """Archived Strategy: 5-SMA Regime State Machine (MA Regime SOP) Multi-Horizon Backtest."""
+    return _render_workspace("ma_regime_sop")
+
+
+@app.route("/api/ma-regime-sop/summary", methods=["GET"])
+def get_ma_regime_sop_summary_offline_api():
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_summary
+    return jsonify({"status": "SUCCESS", "data": get_ma_regime_sop_summary()})
+
+
+@app.route("/api/ma-regime-sop/live-setups", methods=["GET"])
+def get_ma_regime_sop_live_offline_api():
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_live_setups
+    return jsonify({"status": "SUCCESS", "data": get_ma_regime_sop_live_setups()})
+
+
+@app.route("/api/ma-regime-sop/backtest/<horizon>", methods=["GET"])
+def get_ma_regime_sop_backtest_offline_api(horizon: str):
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_backtest, HORIZON_TRADING_DAYS
+    h = str(horizon or "").strip().lower()
+    if h not in HORIZON_TRADING_DAYS:
+        return jsonify({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}), 400
+    return jsonify({"status": "SUCCESS", "horizon": h, "data": get_ma_regime_sop_backtest(h)})
+
+
+@app.route("/api/ma-regime-sop/run-backtest", methods=["POST"])
+def run_ma_regime_sop_offline_api():
+    from core.strategies.ma_regime_sop import run_all_ma_regime_sop_backtests
+    return jsonify(run_all_ma_regime_sop_backtests())
+
+
+@app.route("/pairs", methods=["GET"])
+@app.route("/strategies", methods=["GET"])
+@app.route("/strategy/pairs", methods=["GET"])
+def pairs_workspace_page():
+    """Primary Page: Pair Trading Workspace (Pairs + Result 1Y/3Y/5Y)."""
+    return _render_workspace("pairs")
+
+
+@app.route("/failed-strategies/pairs", methods=["GET"])
+def failed_pairs_workspace_page():
+    """Archived Strategy Hub: Pair Trading S2, S3, S4."""
+    return _render_workspace("failed_pairs")
+
+
+@app.route("/failed-strategies/pairs/<strategy_key>", methods=["GET"])
+@app.route("/pairs/<strategy_key>", methods=["GET"])
+def pairs_strategy_workspace_page(strategy_key: str):
+    """Routes S2/S3/S4 into Archived Pair Trading (`failed_pairs`) and S1 cleanly to normal Pair Trading."""
+    sk = str(strategy_key or "").strip().lower()
+    if sk == "s1":
+        return _render_workspace("pairs", default_tab="pair_1y")
+    if sk in ("s2", "s3", "s4"):
+        return _render_workspace("failed_pairs", active_pair_strategy=sk)
+    return jsonify({"status": "ERROR", "message": f"Unknown pair strategy '{strategy_key}'"}), 404
+
+
+@app.route("/api/pairs/validated", methods=["GET"])
+def get_validated_pairs_offline_api():
+    """Returns statistically validated cointegrated pairs & scan metadata."""
+    from offline.pair_scanner import load_validated_pairs_with_meta
+    return jsonify({"status": "SUCCESS", **load_validated_pairs_with_meta()})
+
+
+@app.route("/api/pairs/validated/<pair_id>/chart", methods=["GET"])
+def get_validated_pair_chart_offline_api(pair_id: str):
+    """Returns aligned formation-window dual-stock trajectory, spread, and 20D Z-score for modal charting."""
+    from offline.pair_scanner import get_validated_pair_chart_data
+    payload = get_validated_pair_chart_data(pair_id)
+    if not payload:
+        return jsonify({"status": "ERROR", "message": f"Validated pair '{pair_id}' not found."}), 404
+    return jsonify(payload)
+
+
+@app.route("/api/pairs/scan", methods=["POST"])
+def trigger_validated_pairs_scan_offline_api():
+    """Re-runs strict same-sector F&O cointegration scan across the isolated 2.5Y discovery window."""
+    from offline.pair_scanner import scan_and_validate_pairs
+    res = scan_and_validate_pairs(fno_only=True)
+    return jsonify({"status": "SUCCESS", "selected_count": len(res["pairs"]), "meta": res["meta"]})
+
+
+@app.route("/api/pairs/v4/summary", methods=["GET"])
+def get_pair_v4_summary_offline_api():
+    from core.strategies.pair_stat_arb_v4 import _read_json, SUMMARY_PATH, run_all_v4_pair_backtests
+    data = _read_json(SUMMARY_PATH, default=None) or run_all_v4_pair_backtests()
+    return jsonify({"status": "SUCCESS", "data": data})
+
+
+@app.route("/api/pairs/v4/backtest/<horizon>", methods=["GET"])
+def get_pair_v4_backtest_offline_api(horizon: str):
+    from core.strategies.pair_stat_arb_v4 import get_v4_pair_backtest, HORIZON_TRADING_DAYS
+    h = str(horizon or "").strip().lower()
+    if h not in HORIZON_TRADING_DAYS:
+        return jsonify({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}), 400
+    return jsonify({"status": "SUCCESS", "horizon": h, "data": get_v4_pair_backtest(h)})
+
+
+@app.route("/api/pairs/v4/run-backtest", methods=["POST"])
+def run_pair_v4_backtest_offline_api():
+    from core.strategies.pair_stat_arb_v4 import run_all_v4_pair_backtests
+    return jsonify(run_all_v4_pair_backtests())
+
+
+@app.route("/api/pairs/suite/summary", methods=["GET"])
+def get_pair_suite_summary_offline_api():
+    from core.strategies.pair_backtest_suite import _read_json, SUITE_SUMMARY_PATH, run_all_suite_backtests
+    data = _read_json(SUITE_SUMMARY_PATH, default=None) or run_all_suite_backtests()
+    return jsonify({"status": "SUCCESS", "data": data})
+
+
+@app.route("/api/pairs/<strategy_key>/backtest/<horizon>", methods=["GET"])
+def get_pair_suite_backtest_offline_api(strategy_key: str, horizon: str):
+    from core.strategies.pair_backtest_suite import (
+        STRATEGY_METADATA,
+        HORIZON_TRADING_DAYS,
+        get_pair_strategy_backtest,
     )
+    sk = str(strategy_key or "").strip().lower()
+    h = str(horizon or "").strip().lower()
+    if sk not in STRATEGY_METADATA:
+        return jsonify({"status": "ERROR", "message": f"Invalid strategy '{strategy_key}'"}), 404
+    if h not in HORIZON_TRADING_DAYS:
+        return jsonify({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}), 400
+    return jsonify({"status": "SUCCESS", "strategy": sk, "horizon": h, "data": get_pair_strategy_backtest(sk, h)})
+
+
+@app.route("/api/pairs/suite/run-backtest", methods=["POST"])
+def run_pair_suite_backtest_offline_api():
+    from core.strategies.pair_backtest_suite import run_all_suite_backtests
+    return jsonify(run_all_suite_backtests())
+
+
+@app.route("/strategy/<strategy_id>", methods=["GET"])
+def dynamic_strategy_workspace_page(strategy_id: str):
+    """Scalable adaptive route for any newly registered strategy."""
+    spec = strategy_registry.get_strategy_spec(strategy_id)
+    page_id = spec["strategy_id"] if spec else strategy_id.lower()
+    return _render_workspace(page_id)
+
+
+@app.route("/orders", methods=["GET"])
+def orders_page():
+    """Primary Page 4: Orders Workspace (Coming Soon)."""
+    return _render_workspace("orders")
+
+
+@app.route("/api/workspace/strategies", methods=["GET"])
+def get_workspace_strategies_api():
+    """Returns all registered workspace strategies and ON/OFF switch states."""
+    return jsonify({
+        "status": "SUCCESS",
+        "strategies": strategy_registry.list_workspace_strategies(),
+    })
+
+
+@app.route("/api/strategies/<strategy_id>/toggle", methods=["POST"])
+def toggle_workspace_strategy_api(strategy_id: str):
+    """Switches a strategy ON/OFF across Offline Home, Daily Analyzer, and Online execution guards."""
+    body = request.get_json(silent=True) or {}
+    enabled = body.get("enabled")
+    if enabled is None:
+        enabled = not strategy_registry.is_strategy_active(strategy_id)
+    res = strategy_registry.set_strategy_active(strategy_id, bool(enabled))
+    code = 200 if res.get("status") == "SUCCESS" else 404
+    return jsonify({
+        **res,
+        "strategies": strategy_registry.list_workspace_strategies(),
+    }), code
+
+
+@app.route("/api/live-inference/run", methods=["POST"])
+def run_live_ml_inference_api():
+    """Executes ONLY trained .pkl ML models on latest raw OHLCV files for ON strategies (zero static JSON)."""
+    res = strategy_registry.run_live_ml_inference_for_enabled_strategies()
+    live_preds = (
+        global_strategy_service.get_global_live_predictions()
+        if hasattr(global_strategy_service, "get_global_live_predictions")
+        else {}
+    )
+    return jsonify({**res, "global_live": live_preds})
+
+
+def _compute_live_home_pipeline_progress() -> Dict[str, Any]:
+    """Combines HOME_PIPELINE_PROGRESS_FILE with live downloader progress during Stage 1."""
+    prog = _get_home_pipeline_progress_raw()
+    if prog.get("status") == "RUNNING" and prog.get("step") == "DOWNLOADING":
+        dl = json_manager.get_download_progress() or {}
+        dl_status = str(dl.get("status", "")).upper()
+        dl_pct = float(dl.get("percentage") or 0.0)
+        dl_sym = dl.get("current_stock") or ""
+        dl_msg = dl.get("message") or ""
+        if dl_status == "CHECKING":
+            prog["percentage"] = 5.0
+            prog["phase"] = "Step 1/5 · Checking NSE Market Dates & Logs"
+            if dl_msg:
+                prog["message"] = dl_msg
+        elif dl_status == "DOWNLOADING":
+            prog["percentage"] = round(5.0 + min(100.0, max(0.0, dl_pct)) * 0.16, 1)
+            prog["phase"] = "Step 1/5 · Downloading Today's NSE Data"
+            prog["current_stock"] = dl_sym
+            if dl_msg:
+                prog["message"] = dl_msg
+        elif dl_status == "APPENDING":
+            prog["percentage"] = round(21.0 + min(100.0, max(0.0, dl_pct)) * 0.14, 1)
+            prog["phase"] = "Step 1/5 · Appending Rows to Raw CSVs"
+            prog["current_stock"] = dl_sym
+            if dl_msg:
+                prog["message"] = dl_msg
+        elif dl_status == "COMPLETED":
+            prog["percentage"] = 35.0
+            prog["phase"] = "Step 1/5 · Raw CSVs Synchronized"
+            if dl_msg:
+                prog["message"] = dl_msg
+    return prog
+
+
+@app.route("/api/home/pipeline/start", methods=["POST"])
+def start_home_market_pipeline():
+    """
+    Runs the complete unified Home workflow in a background thread with real progress updates:
+      1. Check JSON + task logs; download today's NSE bars & append to raw CSVs (skip download if already done today)
+      2. When Global switch ON: compute features, save `live_features_dataset.csv`, score today's bar via .pkl -> BUY list
+      3. When Pair Trading switch ON: scan all validated pairs with exact S1 rules -> save `live_pair_features.csv` + 2-leg BUY/SELL list
+      4. Compute next working day `execution_date` (Monday if tomorrow is Sat/Sun) and sync everything to MongoDB
+      5. Update Home Tables 1 & 2 cleanly
+    """
+    global _home_pipeline_thread
+    body = request.get_json(silent=True) or {}
+    force_download = bool(body.get("force", False))
+
+    with _home_pipeline_lock:
+        if _home_pipeline_thread and _home_pipeline_thread.is_alive():
+            return jsonify({
+                "status": "BUSY",
+                "message": "Home market download & analysis pipeline is already running.",
+            }), 409
+        if _download_thread and _download_thread.is_alive():
+            return jsonify({
+                "status": "BUSY",
+                "message": "A stock download job is already in progress. Please wait.",
+            }), 409
+
+        exec_date_str = get_next_working_date().strftime("%Y-%m-%d")
+        _write_home_pipeline_progress({
+            "status": "RUNNING",
+            "phase": "Step 1/5 · Checking & Downloading Market Data",
+            "step": "DOWNLOADING",
+            "percentage": 3.0,
+            "current_stock": "",
+            "execution_date": exec_date_str,
+            "message": "Checking JSON & task logs; syncing NSE 200 raw CSV files if needed...",
+        })
+
+        def _worker():
+            try:
+                dl_res = run_stock_download_pipeline(force=force_download)
+                rows_appended = int(dl_res.get("rows_appended", 0) or 0)
+                dl_skipped = bool(dl_res.get("skipped", False))
+                dl_msg = dl_res.get("message") or "Raw CSV files synchronized."
+                exec_date = get_next_working_date().strftime("%Y-%m-%d")
+
+                global_on = strategy_registry.is_strategy_active("global")
+                pairs_on = strategy_registry.is_strategy_active("pairs")
+
+                ml_res: Dict[str, Any] = {
+                    "status": "SKIPPED",
+                    "source": "DISABLED",
+                    "signal_date": dl_res.get("last_downloaded_date", "--"),
+                    "evaluated_stocks": 0,
+                    "up_signals_count": 0,
+                    "up_signals": [],
+                }
+                if global_on:
+                    _write_home_pipeline_progress({
+                        "status": "RUNNING",
+                        "phase": "Step 2/5 · Global ML Analysis",
+                        "step": "COMPUTING",
+                        "percentage": 38.0,
+                        "current_stock": "",
+                        "rows_appended": rows_appended,
+                        "execution_date": exec_date,
+                        "message": f"{dl_msg} Running Global ML feature calculation...",
+                    })
+
+                    def _ml_progress_cb(stage: str, idx: int, total: int, sym: str):
+                        if stage == "COMPUTING_FEATURES":
+                            frac = idx / max(1, total)
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 2/5 · Global ML Analysis",
+                                "step": "COMPUTING",
+                                "percentage": round(38.0 + frac * 14.0, 1),
+                                "current_stock": sym,
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": f"Calculating ML columns for {sym} ({idx}/{total})...",
+                            })
+                        elif stage == "SAVING_FEATURES":
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 2/5 · Saving ML Data",
+                                "step": "SAVING",
+                                "percentage": 54.0,
+                                "current_stock": "ALL",
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": "Saving Global ML feature dataset (`live_features_dataset.csv`)...",
+                            })
+                        elif stage == "SCORING_ML":
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 2/5 · Scoring Today via .pkl",
+                                "step": "SCORING",
+                                "percentage": 59.0,
+                                "current_stock": "ALL",
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": "Scoring ONLY today's latest bar across all NSE stocks via Global .pkl models...",
+                            })
+
+                    ml_res = global_strategy_service.run_global_live_inference(
+                        variant="global",
+                        progress_cb=_ml_progress_cb,
+                    )
+                    if ml_res.get("status") != "SUCCESS":
+                        err_msg = ml_res.get("message") or "Global ML inference failed."
+                        _write_home_pipeline_progress({
+                            "status": "ERROR",
+                            "phase": "Error",
+                            "step": "ERROR",
+                            "percentage": 0.0,
+                            "current_stock": "",
+                            "error": err_msg,
+                            "message": err_msg,
+                        })
+                        return
+
+                pair_res: Dict[str, Any] = {
+                    "status": "SKIPPED",
+                    "source": "DISABLED",
+                    "signal_date": ml_res.get("signal_date", "--"),
+                    "execution_date": exec_date,
+                    "evaluated_pairs": 0,
+                    "pair_signals_count": 0,
+                    "pair_signals": [],
+                }
+                if pairs_on:
+                    _write_home_pipeline_progress({
+                        "status": "RUNNING",
+                        "phase": "Step 3/5 · Analysing Pair Trading (S1)",
+                        "step": "PAIR_ANALYSIS",
+                        "percentage": 64.0,
+                        "current_stock": "",
+                        "rows_appended": rows_appended,
+                        "execution_date": exec_date,
+                        "message": "Evaluating all validated cointegrated pairs with Pair Trading S1 rules...",
+                    })
+
+                    def _pair_progress_cb(stage: str, idx: int, total: int, pid: str):
+                        if stage == "COMPUTING_PAIR":
+                            frac = idx / max(1, total)
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 3/5 · Analysing Pair Trading (S1)",
+                                "step": "PAIR_ANALYSIS",
+                                "percentage": round(64.0 + frac * 18.0, 1),
+                                "current_stock": pid,
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": f"Scanning pair {pid} ({idx}/{total}) with rolling S1 math...",
+                            })
+                        elif stage == "SAVING_PAIR":
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 3/5 · Saving Pair Data",
+                                "step": "SAVING_PAIR",
+                                "percentage": 84.0,
+                                "current_stock": "ALL",
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": "Saving Pair Trading S1 spread dataset and qualified legs...",
+                            })
+
+                    pair_res = pair_live_service.run_pair_s1_live_scan(progress_cb=_pair_progress_cb)
+                    if pair_res.get("status") == "ERROR":
+                        logger.warning(f"Pair scan warning: {pair_res.get('message')}")
+                        pair_res.setdefault("pair_signals", [])
+                        pair_res.setdefault("pair_signals_count", 0)
+
+                _write_home_pipeline_progress({
+                    "status": "RUNNING",
+                    "phase": "Step 4/5 · Syncing Signals to MongoDB",
+                    "step": "MONGO_SYNC",
+                    "percentage": 90.0,
+                    "current_stock": exec_date,
+                    "rows_appended": rows_appended,
+                    "execution_date": exec_date,
+                    "message": f"Pushing Global BUY + Pair S1 setups to MongoDB for execution date {exec_date}...",
+                })
+
+                mongo_res = MongoSyncer().sync_home_analysis_to_mongo(
+                    global_payload=ml_res,
+                    pair_payload=pair_res,
+                    execution_date=exec_date,
+                )
+
+                up_count = int(ml_res.get("up_signals_count", 0) or 0)
+                eval_count = int(ml_res.get("evaluated_stocks", 0) or 0)
+                pair_count = int(pair_res.get("pair_signals_count", 0) or 0)
+                eval_pairs = int(pair_res.get("evaluated_pairs", 0) or 0)
+                sig_date = (
+                    ml_res.get("signal_date")
+                    if ml_res.get("signal_date") not in (None, "--")
+                    else pair_res.get("signal_date", "--")
+                )
+                skip_note = "Skipped network download (already synced today); " if dl_skipped else f"{rows_appended} bars appended; "
+                mongo_note = (
+                    f"MongoDB synced ({mongo_res.get('synced_count', 0)} legs)"
+                    if mongo_res.get("status") == "SUCCESS"
+                    else f"MongoDB: {mongo_res.get('status', 'OFFLINE')}"
+                )
+
+                _write_home_pipeline_progress({
+                    "status": "COMPLETED",
+                    "phase": "Step 5/5 · Results Ready",
+                    "step": "COMPLETED",
+                    "percentage": 100.0,
+                    "current_stock": "ALL",
+                    "rows_appended": rows_appended,
+                    "download_skipped": dl_skipped,
+                    "global_enabled": global_on,
+                    "pairs_enabled": pairs_on,
+                    "signal_date": sig_date,
+                    "execution_date": exec_date,
+                    "evaluated_stocks": eval_count,
+                    "up_signals_count": up_count,
+                    "evaluated_pairs": eval_pairs,
+                    "pair_signals_count": pair_count,
+                    "mongo_sync_status": mongo_res.get("status"),
+                    "mongo_synced_count": mongo_res.get("synced_count", 0),
+                    "saved_features_path": ml_res.get("saved_features_path", ""),
+                    "saved_pair_features_path": pair_res.get("saved_features_path", ""),
+                    "message": (
+                        f"Done ({skip_note}signal date {sig_date}, order date {exec_date}): "
+                        f"{up_count} Global BUY setups & {pair_count} Pair S1 setups ready · {mongo_note}."
+                    ),
+                })
+            except Exception as e:
+                logger.error(f"Home pipeline failed: {e}", exc_info=True)
+                _write_home_pipeline_progress({
+                    "status": "ERROR",
+                    "phase": "Error",
+                    "step": "ERROR",
+                    "percentage": 0.0,
+                    "current_stock": "",
+                    "error": str(e),
+                    "message": f"Home pipeline failed: {str(e)}",
+                })
+
+        _home_pipeline_thread = threading.Thread(
+            target=_worker, daemon=True, name="VectorTrade-HomePipelineWorker"
+        )
+        _home_pipeline_thread.start()
+        return jsonify({
+            "status": "STARTED",
+            "execution_date": exec_date_str,
+            "message": "Starting market sync, Global ML analysis, Pair Trading S1 analysis, and MongoDB push...",
+        })
+
+
+@app.route("/api/home/pipeline/progress", methods=["GET"])
+def get_home_market_pipeline_progress():
+    """Returns real-time progress for the Home Download + Global ML + Pair S1 + MongoDB pipeline."""
+    reconcile_stale_progress()
+    prog = _compute_live_home_pipeline_progress()
+    live_preds: Dict[str, Any] = {}
+    pair_preds: Dict[str, Any] = {}
+    if prog.get("status") == "COMPLETED":
+        if strategy_registry.is_strategy_active("global") and hasattr(global_strategy_service, "get_global_live_predictions"):
+            live_preds = global_strategy_service.get_global_live_predictions("global")
+        else:
+            live_preds = {
+                "source": "DISABLED",
+                "signal_date": prog.get("signal_date", "--"),
+                "evaluated_stocks": 0,
+                "up_signals_count": 0,
+                "generated_at": prog.get("updated_at", "--"),
+                "up_signals": [],
+            }
+        if strategy_registry.is_strategy_active("pairs"):
+            pair_preds = pair_live_service.get_pair_s1_live_signals()
+        else:
+            pair_preds = {
+                "source": "DISABLED",
+                "signal_date": prog.get("signal_date", "--"),
+                "execution_date": prog.get("execution_date", "--"),
+                "evaluated_pairs": 0,
+                "pair_signals_count": 0,
+                "generated_at": prog.get("updated_at", "--"),
+                "pair_signals": [],
+            }
+    return jsonify({**prog, "global_live": live_preds, "pair_live": pair_preds})
+
+
+def _start_global_variant_manipulation(variant: str):
+    global _global_manip_thread, _global2_manip_thread
+    paths = global_strategy_service.get_variant_paths(variant)
+    v = paths["variant"]
+    lock = _global2_manip_lock if v == "global2" else _global_manip_lock
+    cur_thread = _global2_manip_thread if v == "global2" else _global_manip_thread
+    body = request.get_json(silent=True) or {}
+    force = bool(body.get("force", True))
+    with lock:
+        if cur_thread and cur_thread.is_alive():
+            return jsonify({"status": "BUSY", "message": f"{paths['short_name']} data manipulation is already running."}), 409
+
+        def _worker():
+            try:
+                global_strategy_service.run_global_data_manipulation(force=force, variant=v)
+            except Exception as e:
+                logger.error(f"{paths['short_name']} manipulation failed: {e}", exc_info=True)
+                json_manager.write_json_file(
+                    paths["manip_progress_file"],
+                    {"status": "ERROR", "percentage": 0.0, "message": str(e), "error": str(e)},
+                )
+
+        th = threading.Thread(
+            target=_worker, daemon=True, name=f"VectorTrade-{v.title()}ManipWorker"
+        )
+        if v == "global2":
+            _global2_manip_thread = th
+        else:
+            _global_manip_thread = th
+        th.start()
+        return jsonify({"status": "STARTED", "message": f"{paths['short_name']} data manipulation started."})
+
+
+def _start_global_variant_training(variant: str):
+    global _global_train_thread, _global2_train_thread
+    paths = global_strategy_service.get_variant_paths(variant)
+    v = paths["variant"]
+    lock = _global2_train_lock if v == "global2" else _global_train_lock
+    cur_thread = _global2_train_thread if v == "global2" else _global_train_thread
+    body = request.get_json(silent=True) or {}
+    force = bool(body.get("force", True))
+    with lock:
+        if cur_thread and cur_thread.is_alive():
+            return jsonify({"status": "BUSY", "message": f"{paths['short_name']} model training is already running."}), 409
+
+        def _worker():
+            try:
+                global_strategy_service.run_global_model_training(force=force, variant=v)
+            except Exception as e:
+                logger.error(f"{paths['short_name']} training failed: {e}", exc_info=True)
+                json_manager.write_json_file(
+                    paths["train_progress_file"],
+                    {"status": "ERROR", "percentage": 0.0, "message": str(e), "error": str(e)},
+                )
+
+        th = threading.Thread(
+            target=_worker, daemon=True, name=f"VectorTrade-{v.title()}TrainWorker"
+        )
+        if v == "global2":
+            _global2_train_thread = th
+        else:
+            _global_train_thread = th
+        th.start()
+        return jsonify({"status": "STARTED", "message": f"{paths['short_name']} model training started."})
+
+
+@app.route("/api/<any(global, global2):variant>/live-predictions", methods=["GET"])
+def get_global_live_predictions_api(variant: str):
+    """Returns latest ML-model-generated live predictions for Global / Global 2 Strategy."""
+    preds = (
+        global_strategy_service.get_global_live_predictions(variant)
+        if hasattr(global_strategy_service, "get_global_live_predictions")
+        else {}
+    )
+    return jsonify({"status": "SUCCESS", "variant": variant, "data": preds})
+
+
+@app.route("/api/<any(global, global2):variant>/state", methods=["GET"])
+def get_global_state_api(variant: str):
+    """Returns isolated Global / Global 2 Strategy state and pipeline timestamps."""
+    reconcile_stale_progress()
+    return jsonify({
+        "status": "SUCCESS",
+        "variant": variant,
+        "state": global_strategy_service.get_global_state(variant),
+        "download_info": json_manager.get_stocks_download_info(),
+        "stocks_count": len(json_manager.get_stocks_list()),
+    })
+
+
+@app.route("/api/<any(global, global2):variant>/results", methods=["GET"])
+def get_global_results_api(variant: str):
+    """Returns 1-year holdout test metrics, price/gain errors, and audit rows for Global / Global 2."""
+    reconcile_stale_progress()
+    other_variant = "global" if variant == "global2" else "global2"
+    return jsonify({
+        "status": "SUCCESS",
+        "variant": variant,
+        "state": global_strategy_service.get_global_state(variant),
+        "results": global_strategy_service.get_global_results(variant),
+        "compare_results": global_strategy_service.get_global_results(other_variant),
+    })
+
+
+@app.route("/api/<any(global, global2):variant>/manipulation/start", methods=["POST"])
+def start_global_manipulation_api(variant: str):
+    """Triggers isolated Global / Global 2 Data Manipulation (features + 1Y chronological split)."""
+    return _start_global_variant_manipulation(variant)
+
+
+@app.route("/api/<any(global, global2):variant>/manipulation/progress", methods=["GET"])
+def get_global_manipulation_progress_api(variant: str):
+    """Returns live progress for Global / Global 2 Data Manipulation."""
+    reconcile_stale_progress()
+    return jsonify(global_strategy_service.get_global_manipulation_progress(variant))
+
+
+@app.route("/api/<any(global, global2):variant>/training/start", methods=["POST"])
+def start_global_training_api(variant: str):
+    """Triggers isolated Global / Global 2 XGBoost training on Train CSV & 1-Year Holdout evaluation."""
+    return _start_global_variant_training(variant)
+
+
+@app.route("/api/<any(global, global2):variant>/training/progress", methods=["GET"])
+def get_global_training_progress_api(variant: str):
+    """Returns live progress for Global / Global 2 Model Training."""
+    reconcile_stale_progress()
+    return jsonify(global_strategy_service.get_global_training_progress(variant))
+
+
+@app.route("/api/ma50/state", methods=["GET"])
+def get_ma50_state_api():
+    """Returns isolated 50MA Strategy state, separated setup counts, and pipeline timestamps."""
+    reconcile_stale_progress()
+    return jsonify({
+        "status": "SUCCESS",
+        "state": ma50_strategy_service.get_ma50_state(),
+        "download_info": json_manager.get_stocks_download_info(),
+        "stocks_count": len(json_manager.get_stocks_list()),
+    })
+
+
+@app.route("/api/ma50/results", methods=["GET"])
+def get_ma50_results_api():
+    """Returns 50MA separated 1-year holdout confusion matrix, setup breakdown, and portfolio gain results."""
+    reconcile_stale_progress()
+    return jsonify({
+        "status": "SUCCESS",
+        "state": ma50_strategy_service.get_ma50_state(),
+        "results": ma50_strategy_service.get_ma50_results(),
+    })
+
+
+@app.route("/api/ma50/manipulation/start", methods=["POST"])
+def start_ma50_manipulation_api():
+    """Triggers isolated 50MA Setup Extraction, Day-1 Trigger/SL resolution, 14D Outcome generation & 1Y split."""
+    global _ma50_manip_thread
+    body = request.get_json(silent=True) or {}
+    force = bool(body.get("force", True))
+    with _ma50_manip_lock:
+        if _ma50_manip_thread and _ma50_manip_thread.is_alive():
+            return jsonify({"status": "BUSY", "message": "50MA data manipulation is already running."}), 409
+
+        def _worker():
+            try:
+                ma50_strategy_service.run_ma50_data_manipulation(force=force)
+            except Exception as e:
+                logger.error(f"50MA manipulation failed: {e}", exc_info=True)
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_MANIP_PROGRESS_FILE,
+                    {"status": "ERROR", "percentage": 0.0, "message": str(e), "error": str(e)},
+                )
+
+        _ma50_manip_thread = threading.Thread(
+            target=_worker, daemon=True, name="VectorTrade-MA50ManipWorker"
+        )
+        _ma50_manip_thread.start()
+        return jsonify({"status": "STARTED", "message": "50MA data manipulation started."})
+
+
+@app.route("/api/ma50/manipulation/progress", methods=["GET"])
+def get_ma50_manipulation_progress_api():
+    """Returns live progress for 50MA Data Manipulation."""
+    reconcile_stale_progress()
+    return jsonify(ma50_strategy_service.get_ma50_manipulation_progress())
+
+
+@app.route("/api/ma50/training/start", methods=["POST"])
+def start_ma50_training_api():
+    """Triggers separated 50MA Setup 1/2/3 ML training & unseen 1-year holdout evaluation."""
+    global _ma50_train_thread
+    body = request.get_json(silent=True) or {}
+    force = bool(body.get("force", True))
+    with _ma50_train_lock:
+        if _ma50_train_thread and _ma50_train_thread.is_alive():
+            return jsonify({"status": "BUSY", "message": "50MA model training is already running."}), 409
+
+        def _worker():
+            try:
+                ma50_strategy_service.run_ma50_model_training(force=force)
+            except Exception as e:
+                logger.error(f"50MA training failed: {e}", exc_info=True)
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_TRAIN_PROGRESS_FILE,
+                    {"status": "ERROR", "percentage": 0.0, "message": str(e), "error": str(e)},
+                )
+
+        _ma50_train_thread = threading.Thread(
+            target=_worker, daemon=True, name="VectorTrade-MA50TrainWorker"
+        )
+        _ma50_train_thread.start()
+        return jsonify({"status": "STARTED", "message": "50MA separated model training started."})
+
+
+@app.route("/api/ma50/training/progress", methods=["GET"])
+def get_ma50_training_progress_api():
+    """Returns live progress for 50MA Model Training."""
+    reconcile_stale_progress()
+    return jsonify(ma50_strategy_service.get_ma50_training_progress())
+
+
+@app.route("/api/ma50/backtest-30d/results", methods=["GET"])
+def get_ma50_backtest_30d_results_api():
+    """Returns 50MA 30-day pure rule backtest (no ML) across last 1 year of setups."""
+    reconcile_stale_progress()
+    return jsonify({
+        "status": "SUCCESS",
+        "results": ma50_strategy_service.get_ma50_backtest_30d_results(),
+    })
+
+
+@app.route("/api/ma50/backtest-30d/start", methods=["POST"])
+def start_ma50_backtest_30d_api():
+    """Triggers 50MA pure 30-day rule-based backtest across all stocks in last 1Y (no ML)."""
+    global _ma50_bt30_thread
+    body = request.get_json(silent=True) or {}
+    force = bool(body.get("force", True))
+    with _ma50_bt30_lock:
+        if _ma50_bt30_thread and _ma50_bt30_thread.is_alive():
+            return jsonify({"status": "BUSY", "message": "50MA 30D pure backtest is already running."}), 409
+
+        def _worker():
+            try:
+                ma50_strategy_service.run_ma50_pure_backtest_30d(force=force, horizon_days=30)
+            except Exception as e:
+                logger.error(f"50MA 30D pure backtest failed: {e}", exc_info=True)
+                json_manager.write_json_file(
+                    ma50_strategy_service.MA50_BACKTEST_30D_PROGRESS_FILE,
+                    {"status": "ERROR", "percentage": 0.0, "message": str(e), "error": str(e)},
+                )
+
+        _ma50_bt30_thread = threading.Thread(
+            target=_worker, daemon=True, name="VectorTrade-MA50Bt30Worker"
+        )
+        _ma50_bt30_thread.start()
+        return jsonify({"status": "STARTED", "message": "50MA 30D pure backtest started."})
+
+
+@app.route("/api/ma50/backtest-30d/progress", methods=["GET"])
+def get_ma50_backtest_30d_progress_api():
+    """Returns live progress for 50MA 30-day pure rule backtest."""
+    reconcile_stale_progress()
+    return jsonify(ma50_strategy_service.get_ma50_backtest_30d_progress())
 
 
 @app.route("/api/status", methods=["GET"])
@@ -1242,120 +2435,7 @@ def trigger_scheduler_tick_api():
     }), 200
 
 
-# ==============================================================================
-# OFFLINE ORDERS BOARD & 17-COLUMN TRADE BOOK (SYNCED WITH MONGODB ATLAS)
-# ==============================================================================
-
-@app.route("/orders", methods=["GET"])
-def orders_page():
-    """Renders the comprehensive Trade Book & Orders Board in the offline app, fetching live data from MongoDB Atlas."""
-    from online.services.orders_service import orders_service
-    from online.db import db_manager
-
-    trade_journal = orders_service.get_trade_journal()
-    orders = orders_service.get_orders(limit=100)
-    summary_stats = orders_service.get_order_summary_stats()
-    db_health = db_manager.ping()
-    from online.services.risk_calculator import risk_calculator
-    trading_settings = risk_calculator.get_trading_settings()
-
-    all_strats = StrategyManager.list_strategies(include_disabled=True)
-    return render_template(
-        "orders.html",
-        app_name="VectorTrade (Offline)",
-        trade_journal=trade_journal,
-        orders=orders,
-        stats=summary_stats,
-        nav_orders_count=summary_stats.get("nav_orders_count", summary_stats.get("armed_orders_count", 0)),
-        strategies_count=len(all_strats),
-        active_strategies_count=len([s for s in all_strats if s.get("enabled", True)]),
-        db_health=db_health,
-        trading_settings=trading_settings,
-        is_offline=True
-    )
-
-
-@app.route("/strategies", methods=["GET"])
-@app.route("/pairs", methods=["GET"])
-@app.route("/strategy/pairs", methods=["GET"])
-def pairs_strategy_page():
-    """Renders the Strategies management page with live strategies and Pair Trading views."""
-    pairs_file = BASE_DIR / "data_store" / "curated_pairs.json"
-    pairs = []
-    total_pairs = 0
-    sectors_represented = []
-
-    if pairs_file.exists():
-        try:
-            with open(pairs_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                pairs = data.get("pairs", [])
-                total_pairs = data.get("total_pairs", len(pairs))
-                sectors_represented = sorted(data.get("sectors_represented", []))
-        except Exception as e:
-            logger.error(f"Error loading curated_pairs.json: {e}")
-
-    # Load live summary stats (fallback cleanly to 0 if offline / DB disconnected)
-    template_name = "strategies.html"
-    live_stats: Dict[str, Any] = {}
-    try:
-        from online.services.orders_service import orders_service
-        live_stats = orders_service.get_order_summary_stats()
-    except Exception:
-        live_stats = {}
-
-    breakdown = dict(live_stats.get("strategies_breakdown") or {})
-    nav_orders_count = live_stats.get("nav_orders_count", live_stats.get("armed_orders_count", 0))
-    stats_data = {
-        **live_stats,
-        "armed_orders_count": live_stats.get("armed_orders_count", 0),
-        "nav_orders_count": nav_orders_count,
-        "strategies_breakdown": breakdown
-    }
-
-    all_strats = StrategyManager.list_strategies(include_disabled=True)
-    stocks_count = len(json_manager.get_stocks_list())
-    strategies_count = len(all_strats)
-    active_strategies_count = len([s for s in all_strats if s.get("enabled", True)])
-    default_strategy_view = "pairs" if request.path.startswith(("/pairs", "/strategy/pairs")) else "ma50"
-
-    # Load Phase 3 Model Metrics & Phase 2 Analytics if available
-    pair_model_metrics = {}
-    pair_analytics_report = {}
-    metrics_path = BASE_DIR / "models" / "pair_trading_model_metrics.json"
-    analytics_path = BASE_DIR / "data_store" / "pair_strategy" / "phase2_analytics_report.json"
-
-    if metrics_path.exists():
-        try:
-            with open(metrics_path, "r", encoding="utf-8") as f:
-                pair_model_metrics = json.load(f)
-        except Exception:
-            pass
-
-    if analytics_path.exists():
-        try:
-            with open(analytics_path, "r", encoding="utf-8") as f:
-                pair_analytics_report = json.load(f)
-        except Exception:
-            pass
-
-    return render_template(
-        template_name,
-        app_name="VectorTrade (Offline)",
-        is_offline=True,
-        stats=stats_data,
-        nav_orders_count=nav_orders_count,
-        strategies_count=strategies_count,
-        active_strategies_count=active_strategies_count,
-        stocks_count=stocks_count,
-        pairs=pairs,
-        total_pairs=total_pairs,
-        sectors_represented=sectors_represented,
-        sectors_count=len(sectors_represented),
-        pair_model_metrics=pair_model_metrics,
-        pair_analytics_report=pair_analytics_report,
-        default_strategy_view=default_strategy_view
-    )
+# Legacy /orders and /strategies UI routes removed above (unified under _render_workspace).
 
 
 @app.route("/api/stocks/<symbol>/chart", methods=["GET"])
@@ -1903,6 +2983,12 @@ def run_offline_headless(output_format: str = "text") -> Dict[str, Any]:
 
 def run_app(host: str = "127.0.0.1", port: int = 30307):
     """Starts the application and logs boot event."""
+    if str(os.environ.get("OFFLINE_APP_ENABLED", "true")).strip().lower() in ("0", "false", "no", "off"):
+        msg = "VectorTrade Offline App is switched off (OFFLINE_APP_ENABLED=false) during strategy maintenance."
+        logger.warning(msg)
+        print(f"\n[OFFLINE DISABLED] {msg}\n")
+        return
+
     env_port = os.environ.get("PORT")
     if env_port:
         try:

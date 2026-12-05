@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETED",
+  "percentage": 100.0,
+  "message": "50MA Separated Models trained into models/strategies/ma50/: 1Y Gain +7.82% (vs Unfiltered -14.71%) | Detected 33/267 winners (12.4%) | MaxDD -7.51%.",
+  "phase": "Done",
+  "error": "",
+  "updated_at": "2026-12-01 22:17:05",
+  "elapsed_seconds": 16.0,
+  "last_trained_date": "2026-12-01"
+}

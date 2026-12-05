@@ -228,132 +228,122 @@
         <!-- VIEW 1: PAIR TRADING STRATEGY (ONLY ON /pairs ROUTE)            -->
         <!-- =============================================================== -->
         <section id="view-pairs" class="{{ 'space-y-6' if _default_view == 'pairs' else 'hidden space-y-6' }}">
+            {% set vpb = validated_pairs_bundle if validated_pairs_bundle is defined else {} %}
+            {% set vwin = vpb.get('window', {}) %}
+            {% set vpairs = vpb.get('pairs', []) %}
+            {% set _ap_tab = active_pair_strategy if (active_pair_strategy is defined and active_pair_strategy in ['pairs_list', 'pair_1y', 'pair_3y', 'pair_5y']) else 'pairs_list' %}
 
-            <!-- Secondary Navigation Bar for Pair Trading -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl hairline-border bg-[#121722] ">
-                <div class="flex items-center space-x-2">
+            <!-- Secondary Navigation Bar for Pair Trading (Pairs + Result 1Y / 3Y / 5Y) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl hairline-border bg-[#121722]">
+                <div class="flex flex-wrap items-center gap-2">
                     <div class="px-3 py-1 rounded-xl text-xs font-mono font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 flex items-center space-x-1.5">
                         <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
-                        <span>Pair Trading Strategy Navigation</span>
+                        <span>Pair Trading Navigation</span>
                     </div>
 
-                    <!-- Secondary Nav Buttons -->
-                    <div class="flex items-center space-x-1 bg-[#07090E] p-1 rounded-xl hairline-border">
-                        <!-- BUTTON: Pairs (Selected) -->
-                        <button type="button" id="subnav-pairs" onclick="switchPairSubTab('pairs_list')" 
-                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm flex items-center space-x-1.5 apple-spring">
+                    <div class="flex flex-wrap items-center gap-1 bg-[#07090E] p-1 rounded-xl hairline-border">
+                        <button type="button" id="subnav-pairs_list" onclick="switchPairSubTab('pairs_list')"
+                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs {{ 'font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm' if _ap_tab == 'pairs_list' else 'font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04]' }} flex items-center space-x-1.5 apple-spring">
                             <i data-lucide="list" class="w-3.5 h-3.5 text-blue-300"></i>
                             <span>Pairs</span>
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-blue-500/30 text-blue-200 ml-1">{{ total_pairs }}</span>
+                            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-blue-500/30 text-blue-200 ml-1">{{ vpairs|length }}</span>
                         </button>
 
-                        <!-- BUTTON: Strategy Rules -->
-                        <button type="button" id="subnav-rules" onclick="switchPairSubTab('pairs_rules')" 
-                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring">
-                            <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
-                            <span>Strategy Rules &amp; Config</span>
+                        {% for h_key, h_lbl, tcol in [('1y', 'Result 1 Year', 'text-emerald-400'), ('3y', 'Result 3 Years', 'text-sky-400'), ('5y', 'Result 5 Years', 'text-amber-400')] %}
+                        <button type="button" id="subnav-pair_{{ h_key }}" onclick="switchPairSubTab('pair_{{ h_key }}')"
+                                class="subnav-btn px-3.5 py-1.5 rounded-lg text-xs {{ 'font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm' if _ap_tab == ('pair_' + h_key) else 'font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04]' }} flex items-center space-x-1.5 apple-spring">
+                            <i data-lucide="activity" class="w-3.5 h-3.5 {{ tcol }}"></i>
+                            <span>{{ h_lbl }}</span>
                         </button>
-
-                        <!-- BUTTON: Model Diagnostics & Backtest (Phase 3 & 4) -->
-                        <button type="button" id="subnav-model" onclick="switchPairSubTab('pairs_model')" 
-                                class="subnav-btn px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring">
-                            <i data-lucide="activity" class="w-3.5 h-3.5 text-blue-400"></i>
-                            <span>Model Diagnostics &amp; Backtest</span>
-                        </button>
+                        {% endfor %}
                     </div>
                 </div>
 
                 <div class="text-xs text-neutral-400 font-mono flex items-center space-x-2">
-                    <span class="h-2 w-2 rounded-full bg-emerald-400 "></span>
-                    <span>Intra-Sector Trading Pairs Ready</span>
+                    <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                    <span>Window: {{ vwin.get('formation_start', '--') }} &rarr; {{ vwin.get('formation_end', '--') }} (252d Holdout Locked)</span>
                 </div>
             </div>
 
-            <!-- Subtab 1: Pairs List (The Grid of Pairs) -->
-            <div id="subtab-pairs-list" class="space-y-6">
-                <!-- Search & Sector Filter Controls -->
+            <!-- Subtab 1: Statistically Validated Pairs -->
+            <div id="subtab-pairs-list" class="{{ 'hidden ' if _ap_tab != 'pairs_list' else '' }}space-y-6">
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-[#121722]">
                     <div class="flex items-center space-x-2 flex-1">
                         <div class="relative flex-1 max-w-md">
                             <i data-lucide="search" class="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                            <input type="text" id="searchInput" placeholder="Search pairs e.g. SBIN, NTPC, HINDALCO..." 
+                            <input type="text" id="searchInput" placeholder="Search validated F&amp;O pairs..." 
                                    class="w-full bg-[#07090E] hairline-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-blue-500/50"
                                    oninput="filterPairs()">
                         </div>
                         <select id="sectorFilter" onchange="filterPairs()" 
                                 class="bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus:border-blue-500/50">
-                            <option value="ALL">All Sectors ({{ total_pairs }})</option>
-                            {% for sec in sectors_represented %}
+                            <option value="ALL">All Sectors ({{ vpairs|length }})</option>
+                            {% for sec in vpb.get('sectors', []) %}
                             <option value="{{ sec }}">{{ sec }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="text-xs text-neutral-400 font-mono flex items-center space-x-1">
                         <span>Showing:</span>
-                        <span id="pairsCountDisplay" class="font-bold text-white">{{ total_pairs }}</span>
-                        <span>pairs</span>
+                        <span id="pairsCountDisplay" class="font-bold text-white">{{ vpairs|length }}</span>
+                        <span>strict pairs ({{ vpb.get('total_tested', 0) }} tested)</span>
                     </div>
                 </div>
 
-                <!-- Pairs Cards Grid -->
                 <div id="pairsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {% for p in pairs %}
+                    {% for p in vpairs %}
                     <div class="pair-card group cursor-pointer p-4 rounded-xl hairline-border bg-white/[0.02] hover:bg-white/[0.05] hover:border-blue-500/40 apple-spring transition duration-200"
-                         data-id="{{ p.id }}"
+                         data-id="{{ p.pair_id }}"
                          data-sector="{{ p.sector }}"
-                         data-ticker-a="{{ p.ticker_a }}"
-                         data-ticker-b="{{ p.ticker_b }}"
-                         onclick="openPairModal('{{ p.id }}')">
+                         data-ticker-a="{{ p.stock_y }}"
+                         data-ticker-b="{{ p.stock_x }}"
+                         onclick="openValidatedPairModal('{{ p.pair_id }}')">
                         <div class="flex items-start justify-between">
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_a }}</span>
+                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.stock_y }}</span>
                                     <span class="text-xs text-neutral-500">&harr;</span>
-                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.ticker_b }}</span>
+                                    <span class="text-base font-bold text-white group-hover:text-blue-300 apple-spring">{{ p.stock_x }}</span>
                                 </div>
                                 <p class="text-[11px] text-neutral-400 mt-0.5">{{ p.sector }}</p>
                             </div>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold 
-                                {% if p.status == 'DIVERGED' %}bg-rose-500/10 text-rose-400 border border-rose-500/20
-                                {% elif p.status == 'IN_SYNC' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
-                                {% else %}bg-neutral-800 text-neutral-400 border border-neutral-700{% endif %}">
-                                {{ p.status }}
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                {{ 'NSE F&O' if p.is_fno else 'CASH' }}
                             </span>
                         </div>
 
-                        <!-- Metrics Grid -->
                         <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/[0.06] text-[11px] font-mono">
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">5Y Corr</span>
-                                <span class="text-emerald-400 font-bold">{{ p.correlation_5y }}</span>
+                                <span class="text-neutral-500 text-[10px] block">Corr (&rho;)</span>
+                                <span class="text-emerald-400 font-bold">{{ '%.4f'|format(p.correlation) }}</span>
                             </div>
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">1Y Corr</span>
-                                <span class="text-blue-400 font-bold">{{ p.correlation_1y }}</span>
+                                <span class="text-neutral-500 text-[10px] block">EG p-val</span>
+                                <span class="text-blue-400 font-bold">{{ '%.4f'|format(p.coint_pvalue) }}</span>
                             </div>
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">Hedge Ratio</span>
-                                <span class="text-neutral-300 font-bold">&beta; {{ p.hedge_ratio }}</span>
+                                <span class="text-neutral-500 text-[10px] block">Half-Life</span>
+                                <span class="text-neutral-200 font-bold">{{ '%.2f'|format(p.half_life_days) }}d</span>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 mt-2 text-[11px] font-mono">
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">{{ p.ticker_a }} LTP</span>
-                                <span class="text-neutral-300 font-bold">&#8377;{{ p.price_a|round(1) }}</span>
+                                <span class="text-neutral-500 text-[10px] block">Hedge &beta;</span>
+                                <span class="text-neutral-300 font-bold">{{ '%.4f'|format(p.hedge_ratio_beta) }}</span>
                             </div>
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">{{ p.ticker_b }} LTP</span>
-                                <span class="text-neutral-300 font-bold">&#8377;{{ p.price_b|round(1) }}</span>
+                                <span class="text-neutral-500 text-[10px] block">Hurst (H)</span>
+                                <span class="text-neutral-300 font-bold">{{ '%.4f'|format(p.hurst_exponent) }}</span>
                             </div>
                             <div>
-                                <span class="text-neutral-500 text-[10px] block">Spread Z</span>
-                                <span class="{% if p.current_zscore|abs >= 2.0 %}text-rose-400{% else %}text-neutral-300{% endif %} font-bold">{{ p.current_zscore }}&sigma;</span>
+                                <span class="text-neutral-500 text-[10px] block">20D Z</span>
+                                <span class="text-amber-400 font-bold">{{ '%.2f'|format(p.get('zscore_latest', 0)) }}&sigma;</span>
                             </div>
                         </div>
 
                         <div class="mt-3.5 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-neutral-400 group-hover:text-blue-400 apple-spring">
-                            <span>Inspect Normalized Price &amp; Spread Graph</span>
+                            <span>Open Overlapping Dual-Stock Chart &amp; Spread</span>
                             <i data-lucide="arrow-right" class="w-3.5 h-3.5 transform group-hover:translate-x-0.5 apple-spring"></i>
                         </div>
                     </div>
@@ -361,193 +351,195 @@
                 </div>
             </div>
 
-            <!-- Subtab 2: Strategy Rules & Config -->
-            <div id="subtab-pairs-rules" class="hidden space-y-4">
-                <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 class="text-lg font-bold text-white tracking-tight">Pair Trading Strategy Execution Config</h3>
-                            <p class="text-xs text-neutral-400">Institutional Cointegrated Stat-Arb v4 Configuration (from pair_strategy_v4_config.json)</p>
-                        </div>
-                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-blue-500/10 text-blue-300 border border-blue-500/15">v4.0.0</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                        <div class="p-4 rounded-xl bg-[#07090E] hairline-border space-y-2">
-                            <span class="text-neutral-500 uppercase font-bold text-[10px] block">Divergence Triggers</span>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Entry Hurdle:</span><span class="text-amber-400 font-bold">2.10 &sigma;</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Entry Max:</span><span class="text-neutral-300">3.00 &sigma;</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Exit Target:</span><span class="text-emerald-400 font-bold">0.40 &sigma;</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Z-Score Stop Loss Barrier:</span><span class="text-rose-400 font-bold">2.85 &sigma;</span></div>
-                            <div class="flex justify-between py-1"><span>Lookback Window:</span><span class="text-neutral-300">90 Days</span></div>
-                        </div>
-
-                        <div class="p-4 rounded-xl bg-[#07090E] hairline-border space-y-2">
-                            <span class="text-neutral-500 uppercase font-bold text-[10px] block">Risk &amp; Horizon Limits</span>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Half-Life Time Stop:</span><span class="text-blue-300 font-bold">2.5 &times; Half-Life</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Max Holding Days Cap:</span><span class="text-neutral-300">22 Trading Days</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>Target Spread Volatility:</span><span class="text-neutral-300">3.5%</span></div>
-                            <div class="flex justify-between py-1 border-b border-white/5"><span>VIX Macro Panic Freeze:</span><span class="text-rose-400 font-bold">VIX &ge; 25.0</span></div>
-                            <div class="flex justify-between py-1"><span>Target Win Rate:</span><span class="text-emerald-400 font-bold">58.0%</span></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Subtab 3: Model Diagnostics & Backtest (Phase 3 & 4) -->
-            <div id="subtab-pairs-model" class="hidden space-y-6">
-                <!-- Overview KPIs Banner -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
-                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Holdout Win Rate</span>
-                        <div class="flex items-baseline space-x-1.5 mt-1">
-                            <span class="text-2xl font-bold text-emerald-400">{{ pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.win_rate_pct or 55.2 }}%</span>
-                            <span class="text-[10px] text-emerald-500/80 font-mono">(Raw: 50.7%)</span>
-                        </div>
-                        <span class="text-[11px] text-neutral-400 mt-1 block">1Y Out-of-Sample Holdout</span>
-                    </div>
-
-                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
-                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Profit Factor</span>
-                        <div class="flex items-baseline space-x-1.5 mt-1">
-                            <span class="text-2xl font-bold text-blue-300">{{ pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.profit_factor or 1.67 }}</span>
-                            <span class="text-[10px] text-blue-400 font-mono">Gate &ge; 1.65 &#10003;</span>
-                        </div>
-                        <span class="text-[11px] text-neutral-400 mt-1 block">Institutional Benchmark Passed</span>
-                    </div>
-
-                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
-                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Precision (Win Class)</span>
-                        <div class="flex items-baseline space-x-1.5 mt-1">
-                            <span class="text-2xl font-bold text-blue-400">{{ (pair_model_metrics.holdout_test_comparison.with_ml_quality_filter.precision * 100)|round(1) if pair_model_metrics.holdout_test_comparison else 65.5 }}%</span>
-                            <span class="text-[10px] text-blue-500/80 font-mono">Gate &ge; 60% &#10003;</span>
-                        </div>
-                        <span class="text-[11px] text-neutral-400 mt-1 block">Reliable Setup Qualification</span>
-                    </div>
-
-                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
-                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Average Holding Time</span>
-                        <div class="flex items-baseline space-x-1.5 mt-1">
-                            <span class="text-2xl font-bold text-amber-400">{{ pair_analytics_report.test_1y_analytics.holding_time_stats.mean_days or 15.8 }}d</span>
-                            <span class="text-[10px] text-neutral-400 font-mono">(Stop: ~2.2d)</span>
-                        </div>
-                        <span class="text-[11px] text-neutral-400 mt-1 block">Dynamic Half-Life Clamped</span>
-                    </div>
-                </div>
-
-                <!-- Backtest Comparison & Exit Mechanics Breakdown -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <!-- Raw vs ML Filter Comparison -->
-                    <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                                <i data-lucide="scale" class="w-4 h-4 text-blue-400"></i>
-                                <span>1-Year Holdout Test Comparison</span>
-                            </h3>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/15 text-blue-300">{{ pair_analytics_report.get('holdout_window', 'Live Holdout Window') if pair_analytics_report else 'Holdout Window' }}</span>
-                        </div>
-
-                        <div class="space-y-3 text-xs font-mono">
-                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                                <span class="text-neutral-400">Raw Strategy Rules (No ML):</span>
-                                <div class="text-right">
-                                    <span class="text-neutral-300 font-bold block">50.7% Win Rate | 1.09 PF</span>
-                                    <span class="text-[11px] text-neutral-500">272 total trades | +0.25% avg</span>
-                                </div>
-                            </div>
-                            <div class="p-3 rounded-xl bg-blue-950/20 border border-blue-500/30 flex items-center justify-between">
-                                <span class="text-blue-300 font-semibold">With Calibrated ML Quality Filter:</span>
-                                <div class="text-right">
-                                    <span class="text-emerald-400 font-bold block">55.2% Win Rate | 1.67 PF</span>
-                                    <span class="text-[11px] text-blue-300">29 qualified trades | +1.64% avg</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Confusion Matrix & Gate Badges -->
-                        <div class="pt-2 border-t border-white/5 flex items-center justify-between text-xs">
-                            <div class="flex items-center space-x-2">
-                                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Profit Factor &ge; 1.65 &#10003;</span>
-                                <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">Precision &ge; 60% &#10003;</span>
-                            </div>
-                            <span class="text-neutral-500 font-mono text-[11px]">Threshold: 0.53</span>
-                        </div>
-                    </div>
-
-                    <!-- Exit Breakdown Card -->
-                    <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
-                                <span>Exit Mechanics &amp; Tail Risk Resolution</span>
-                            </h3>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 text-neutral-300">1,676 Total Trades</span>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
-                                <span class="text-emerald-400 font-bold block text-base">186</span>
-                                <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Target Exits</span>
-                                <span class="text-[10px] text-emerald-500/80 mt-1 block">|Z| &le; 0.40</span>
-                            </div>
-                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
-                                <span class="text-rose-400 font-bold block text-base">530</span>
-                                <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Barrier Stops</span>
-                                <span class="text-[10px] text-rose-500/80 mt-1 block">Avg: 2.2 days</span>
-                            </div>
-                            <div class="p-3 rounded-xl bg-[#07090E] hairline-border">
-                                <span class="text-blue-300 font-bold block text-base">960</span>
-                                <span class="text-[10px] text-neutral-400 uppercase mt-0.5 block">Time Stops</span>
-                                <span class="text-[10px] text-blue-400/80 mt-1 block">2.5x Half-Life</span>
-                            </div>
-                        </div>
-
-                        <p class="text-xs text-neutral-400 leading-relaxed">
-                            Stop-loss barriers liquidate diverging pairs in <strong class="text-white">~2.2 trading days</strong>, cutting catastrophic tail risk early while mean-reverting winners are held dynamically up to 22 trading days.
+            <!-- Strategy Tabs: Result 1 Year / Result 3 Years / Result 5 Years -->
+            {% macro render_online_pair_tab(h_key, label, bt, is_initial_active) %}
+            {% set s = (bt.get('summary', {}) if bt else {}) %}
+            {% set eb = s.get('exit_breakdown', {}) %}
+            {% set ia = s.get('indian_adaptations', {}) %}
+            {% set pkey = 'pair_' + h_key %}
+            <div id="subtab-{{ pkey }}" class="{{ '' if is_initial_active else 'hidden ' }}space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl hairline-border bg-[#121722]">
+                    <div>
+                        <h3 class="text-base font-bold text-white tracking-tight">Pair Trading &mdash; {{ label }}</h3>
+                        <p class="text-xs text-neutral-400 font-mono mt-0.5">
+                            Window: {{ s.get('start_date', '--') }} &rarr; {{ s.get('end_date', '--') }} ({{ s.get('trading_days', 0) }}d) &middot; Rolling 90D OLS [t-90, t-1] &rarr; t+1 Open &middot; Entry |Z|&ge;2.0, Target Z=0.0, SL Z=3.50 &middot; {{ s.get('cost_pct_applied', 0.45) }}% 4-Leg F&amp;O Cost
                         </p>
                     </div>
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                        <span class="px-2.5 py-1 rounded-lg border {{ 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' if s.get('net_return_pct', 0) >= 0 else 'bg-amber-500/10 text-amber-300 border-amber-500/30' }}">
+                            Net: {{ '%+.2f'|format(s.get('net_return_pct', 0)) }}%
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg border bg-sky-500/10 text-sky-300 border-sky-500/30">
+                            WR: {{ '%.1f'|format(s.get('win_rate_pct', 0)) }}% &middot; PF {{ '%.2f'|format(s.get('profit_factor', 0)) }}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg border bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
+                            MaxDD: -{{ '%.2f'|format(s.get('max_drawdown_pct', 0)) }}%
+                        </span>
+                    </div>
                 </div>
 
-                <!-- Feature Importance Table -->
-                <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 class="text-sm font-bold text-white flex items-center space-x-2">
-                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-400"></i>
-                                <span>Top Predictive Features (Calibrated XGBoost)</span>
-                            </h3>
-                            <p class="text-xs text-neutral-400">Ranked influence across dual-stock indicators, cointegration parameters, and momentum slopes.</p>
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Net Return (0.45%)</span>
+                        <span class="text-xl font-bold font-mono {{ 'text-emerald-400' if s.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(s.get('net_return_pct', 0)) }}%</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">Gross: {{ '%+.2f'|format(s.get('gross_return_pct', 0)) }}%</span>
+                    </div>
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Win Rate (Net)</span>
+                        <span class="text-xl font-bold font-mono text-white">{{ '%.2f'|format(s.get('win_rate_pct', 0)) }}%</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">{{ s.get('net_wins', 0) }}W / {{ s.get('net_losses', 0) }}L</span>
+                    </div>
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Profit Factor</span>
+                        <span class="text-xl font-bold font-mono text-sky-400">{{ '%.2f'|format(s.get('profit_factor', 0)) }}</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">Gross PF: {{ '%.2f'|format(s.get('gross_profit_factor', 0)) }}</span>
+                    </div>
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Max Drawdown</span>
+                        <span class="text-xl font-bold font-mono text-rose-400">-{{ '%.2f'|format(s.get('max_drawdown_pct', 0)) }}%</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">Gross: -{{ '%.2f'|format(s.get('gross_max_drawdown_pct', 0)) }}%</span>
+                    </div>
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">Total Pair Trades</span>
+                        <span class="text-xl font-bold font-mono text-white">{{ s.get('total_trades', 0) }}</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">Avg Hold: {{ '%.1f'|format(s.get('avg_hold_days', 0)) }}d</span>
+                    </div>
+                    <div class="p-4 rounded-xl hairline-border bg-[#121722]">
+                        <span class="text-neutral-500 text-[10px] font-mono uppercase block">VIX &amp; Earnings Shield</span>
+                        <span class="text-sm font-bold font-mono text-amber-300 mt-1 block">VIX Freeze: {{ ia.get('vix_frozen_days', 0) }}d</span>
+                        <span class="text-[11px] font-mono text-neutral-400 block mt-0.5">Earn Blocked: {{ ia.get('earnings_blackout_blocked', 0) }}</span>
+                    </div>
+                </div>
+
+                <!-- Chart + Exit Reason Breakdown -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="p-5 rounded-xl hairline-border bg-[#121722] lg:col-span-2 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Cumulative Equity &amp; Drawdown (%)</h4>
+                            <span class="text-[11px] font-mono text-neutral-400">Net (0.45% F&amp;O Cost) vs Gross vs Drawdown</span>
                         </div>
-                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-blue-500/10 text-blue-300 border border-blue-500/15">23 Active Features</span>
+                        <div class="h-64">
+                            <canvas id="eqChart-{{ pkey }}"></canvas>
+                        </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
-                        {% for item in pair_model_metrics.ranked_feature_importances[:8] %}
-                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                            <span class="text-neutral-300">{{ item.feature }}</span>
-                            <span class="text-blue-300 font-bold">{{ item.importance_pct }}%</span>
+                    <div class="p-5 rounded-xl hairline-border bg-[#121722] space-y-4">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Exit Reason Breakdown</h4>
+                        <div class="space-y-3 text-xs font-mono">
+                            {% for rkey, ritem in eb.items() %}
+                            {% set _bar_cls = 'bg-emerald-500' if ('TARGET' in rkey or 'RUNNER' in rkey) else ('bg-rose-500' if 'STOP_LOSS' in rkey else ('bg-amber-500' if 'TIME_STOP' in rkey or 'RATCHET' in rkey or 'BE_STOP' in rkey else 'bg-slate-500')) %}
+                            {% set _txt_cls = 'text-emerald-400' if ('TARGET' in rkey or 'RUNNER' in rkey) else ('text-rose-400' if 'STOP_LOSS' in rkey else ('text-amber-300' if 'TIME_STOP' in rkey or 'RATCHET' in rkey or 'BE_STOP' in rkey else 'text-slate-300')) %}
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="{{ _txt_cls }}">{{ rkey }}</span>
+                                    <span class="text-white">{{ ritem.get('count', 0) }} ({{ ritem.get('pct', 0) }}%)</span>
+                                </div>
+                                <div class="w-full h-2 bg-[#07090E] rounded-full overflow-hidden">
+                                    <div class="{{ _bar_cls }} h-2" style="width: {{ ritem.get('pct', 0) }}%;"></div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="text-neutral-500">No exits recorded.</div>
+                            {% endfor %}
                         </div>
-                        {% else %}
-                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                            <span class="text-neutral-300">z_score_entry</span>
-                            <span class="text-blue-300 font-bold">10.31%</span>
+                        <p class="text-[11px] text-neutral-400 pt-2 border-t border-white/[0.06]">{{ ia.get('earnings_note', '') }}</p>
+                    </div>
+                </div>
+
+                <!-- Pair-by-Pair Performance Leaderboard -->
+                <div class="p-5 rounded-xl hairline-border bg-[#121722] space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Pair-by-Pair Performance Leaderboard</h4>
+                        <span class="text-[11px] font-mono text-neutral-400">Click any pair to open overlapping chart popup</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs font-mono">
+                            <thead class="text-[10px] uppercase text-neutral-500 border-b border-white/[0.08]">
+                                <tr>
+                                    <th class="py-2 pr-3">Pair ID</th>
+                                    <th class="py-2 pr-3">Sector</th>
+                                    <th class="py-2 pr-3">Trades</th>
+                                    <th class="py-2 pr-3">Win Rate</th>
+                                    <th class="py-2 pr-3">Profit Factor</th>
+                                    <th class="py-2 pr-3">Avg Net %</th>
+                                    <th class="py-2 pr-3">Cum Net P&amp;L %</th>
+                                    <th class="py-2">Avg Hold</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/[0.05]">
+                                {% for row in (bt.get('leaderboard', []) if bt else []) %}
+                                <tr class="hover:bg-white/[0.03] cursor-pointer" onclick="openValidatedPairModal('{{ row.pair_id }}')">
+                                    <td class="py-2 pr-3 font-bold text-white">{{ row.pair_id }}</td>
+                                    <td class="py-2 pr-3 text-neutral-400">{{ row.sector }}</td>
+                                    <td class="py-2 pr-3">{{ row.trades }}</td>
+                                    <td class="py-2 pr-3">{{ '%.2f'|format(row.win_rate_pct) }}%</td>
+                                    <td class="py-2 pr-3 text-sky-400">{{ '%.2f'|format(row.profit_factor) }}</td>
+                                    <td class="py-2 pr-3 {{ 'text-emerald-400' if row.avg_net_pnl_pct >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(row.avg_net_pnl_pct) }}%</td>
+                                    <td class="py-2 pr-3 font-bold {{ 'text-emerald-400' if row.cum_net_pnl_pct >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(row.cum_net_pnl_pct) }}%</td>
+                                    <td class="py-2 text-neutral-300">{{ row.avg_hold_days }}d</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="8" class="py-4 text-center text-neutral-500">No pair trades executed in this window.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Searchable Trade Log Table -->
+                <div class="p-5 rounded-xl hairline-border bg-[#121722] space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Executed Pair Trade Log ({{ label }})</h4>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="pairSearch-{{ pkey }}" placeholder="Filter Pair ID..." oninput="filterOnlinePairTrades('{{ pkey }}')"
+                                   class="bg-[#07090E] hairline-border rounded-lg px-3 py-1 text-xs text-white font-mono">
+                            <select id="pairReason-{{ pkey }}" onchange="filterOnlinePairTrades('{{ pkey }}')"
+                                    class="bg-[#07090E] hairline-border rounded-lg px-2.5 py-1 text-xs text-neutral-300 font-mono">
+                                <option value="ALL">All Exits</option>
+                                {% for rkey in eb.keys() %}
+                                <option value="{{ rkey }}">{{ rkey }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
-                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                            <span class="text-neutral-300">half_life_days</span>
-                            <span class="text-blue-300 font-bold">5.38%</span>
-                        </div>
-                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                            <span class="text-neutral-300">a_rsi_14</span>
-                            <span class="text-blue-300 font-bold">4.43%</span>
-                        </div>
-                        <div class="p-3 rounded-xl bg-[#07090E] hairline-border flex items-center justify-between">
-                            <span class="text-neutral-300">hedge_ratio_beta</span>
-                            <span class="text-blue-300 font-bold">4.32%</span>
-                        </div>
-                        {% endfor %}
+                    </div>
+                    <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                        <table class="w-full text-left text-xs font-mono">
+                            <thead class="text-[10px] uppercase text-neutral-500 border-b border-white/[0.08] sticky top-0 bg-[#121722]">
+                                <tr>
+                                    <th class="py-2 pr-3">Pair ID</th>
+                                    <th class="py-2 pr-3">Entry Date</th>
+                                    <th class="py-2 pr-3">Exit Date</th>
+                                    <th class="py-2 pr-3">Entry Z</th>
+                                    <th class="py-2 pr-3">Exit Z</th>
+                                    <th class="py-2 pr-3">Beta</th>
+                                    <th class="py-2 pr-3">Exit Reason</th>
+                                    <th class="py-2">Net P&amp;L %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pairTbody-{{ pkey }}" class="divide-y divide-white/[0.05]">
+                                {% for t in (bt.get('trades', []) if bt else []) %}
+                                <tr class="online-pair-row-{{ pkey }} hover:bg-white/[0.03]" data-pair="{{ t.pair_id }}" data-reason="{{ t.exit_reason }}">
+                                    <td class="py-1.5 pr-3 font-bold text-white">{{ t.pair_id }}</td>
+                                    <td class="py-1.5 pr-3 text-neutral-300">{{ t.entry_date }}</td>
+                                    <td class="py-1.5 pr-3 text-neutral-300">{{ t.exit_date }}</td>
+                                    <td class="py-1.5 pr-3">{{ '%+.2f'|format(t.entry_z) }}&sigma;</td>
+                                    <td class="py-1.5 pr-3">{{ '%+.2f'|format(t.exit_z) }}&sigma;</td>
+                                    <td class="py-1.5 pr-3">{{ '%.3f'|format(t.beta) }}</td>
+                                    <td class="py-1.5 pr-3"><span class="px-2 py-0.5 rounded text-[10px] {{ 'bg-emerald-500/10 text-emerald-400' if 'TARGET' in t.exit_reason or 'RUNNER' in t.exit_reason else ('bg-rose-500/10 text-rose-400' if 'STOP_LOSS' in t.exit_reason else 'bg-amber-500/10 text-amber-300') }}">{{ t.exit_reason }}</span></td>
+                                    <td class="py-1.5 font-bold {{ 'text-emerald-400' if t.net_pnl_pct >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(t.net_pnl_pct) }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
+            {% endmacro %}
+
+            {{ render_online_pair_tab('1y', 'Result 1 Year', pair_s1_1y if pair_s1_1y is defined else {}, (_ap_tab == 'pair_1y')) }}
+            {{ render_online_pair_tab('3y', 'Result 3 Years', pair_s1_3y if pair_s1_3y is defined else {}, (_ap_tab == 'pair_3y')) }}
+            {{ render_online_pair_tab('5y', 'Result 5 Years', pair_s1_5y if pair_s1_5y is defined else {}, (_ap_tab == 'pair_5y')) }}
         </section>
 
         <!-- =============================================================== -->
@@ -718,6 +710,8 @@
     </div>
 
     <!-- Script Data & Logic -->
+    <script src="/static/js/lightweight-charts.standalone.production.js"></script>
+    <script src="/static/js/pair-chart-modal.js"></script>
     <script>
         const pairsData = {{ pairs | tojson }};
         const pairsMap = {};
@@ -748,36 +742,73 @@
             });
         }
 
-        // 2. Switch Pair Trading Secondary Sub-Tabs (Pairs List vs Rules vs Model Diagnostics)
+        const onlinePairCurves = {
+            "1y": {{ (pair_s1_1y.get('equity_curve', []) if pair_s1_1y is defined and pair_s1_1y else []) | tojson }},
+            "3y": {{ (pair_s1_3y.get('equity_curve', []) if pair_s1_3y is defined and pair_s1_3y else []) | tojson }},
+            "5y": {{ (pair_s1_5y.get('equity_curve', []) if pair_s1_5y is defined and pair_s1_5y else []) | tojson }}
+        };
+        const onlinePairChartInstances = {};
+        let currentOnlinePairTab = {{ (active_pair_strategy if (active_pair_strategy is defined and active_pair_strategy in ['pairs_list', 'pair_1y', 'pair_3y', 'pair_5y']) else 'pairs_list') | tojson }};
+
+        function renderOnlinePairChart(hKey) {
+            const pkey = `pair_${hKey}`;
+            const canvas = document.getElementById(`eqChart-${pkey}`);
+            const curve = onlinePairCurves[hKey] || [];
+            if (!canvas || !window.Chart || !curve.length) return;
+            if (onlinePairChartInstances[pkey]) onlinePairChartInstances[pkey].destroy();
+            onlinePairChartInstances[pkey] = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: curve.map(p => p.time),
+                    datasets: [
+                        { label: 'Net Return % (0.45% Cost)', data: curve.map(p => p.equity_pct), borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2, pointRadius: 0, fill: true },
+                        { label: 'Gross Return %', data: curve.map(p => p.gross_equity_pct), borderColor: '#38BDF8', borderWidth: 1.5, borderDash: [4,4], pointRadius: 0, fill: false },
+                        { label: 'Drawdown %', data: curve.map(p => p.drawdown_pct), borderColor: '#EF4444', borderWidth: 1, pointRadius: 0, fill: false }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#94A3B8', font: { size: 10 } } } },
+                    scales: {
+                        x: { ticks: { color: '#64748B', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+                    }
+                }
+            });
+        }
+
+        function filterOnlinePairTrades(pkey) {
+            const q = (document.getElementById(`pairSearch-${pkey}`)?.value || '').trim().toUpperCase();
+            const rsn = document.getElementById(`pairReason-${pkey}`)?.value || 'ALL';
+            document.querySelectorAll(`.online-pair-row-${pkey}`).forEach(tr => {
+                const pid = (tr.getAttribute('data-pair') || '').toUpperCase();
+                const trRsn = tr.getAttribute('data-reason') || '';
+                const show = (!q || pid.includes(q)) && (rsn === 'ALL' || trRsn === rsn);
+                tr.style.display = show ? '' : 'none';
+            });
+        }
+
         function switchPairSubTab(tab) {
-            const listTab = document.getElementById('subtab-pairs-list');
-            const rulesTab = document.getElementById('subtab-pairs-rules');
-            const modelTab = document.getElementById('subtab-pairs-model');
-            const btnPairs = document.getElementById('subnav-pairs');
-            const btnRules = document.getElementById('subnav-rules');
-            const btnModel = document.getElementById('subnav-model');
-
-            // Reset all subtabs
-            listTab.classList.add('hidden');
-            rulesTab.classList.add('hidden');
-            if (modelTab) modelTab.classList.add('hidden');
-
-            const inactiveCls = 'subnav-btn px-4 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring';
+            currentOnlinePairTab = ['pairs_list', 'pair_1y', 'pair_3y', 'pair_5y'].includes(tab) ? tab : 'pairs_list';
+            const inactiveCls = 'subnav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white hover:bg-white/[0.04] flex items-center space-x-1.5 apple-spring';
             const activeCls = 'subnav-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-white bg-blue-600/25 border border-blue-500/40 shadow-sm flex items-center space-x-1.5 apple-spring';
 
-            btnPairs.className = inactiveCls;
-            btnRules.className = inactiveCls;
-            if (btnModel) btnModel.className = inactiveCls;
+            ['pairs_list', 'pair_1y', 'pair_3y', 'pair_5y'].forEach(t => {
+                const btn = document.getElementById(`subnav-${t}`);
+                if (btn) btn.className = (t === currentOnlinePairTab) ? activeCls : inactiveCls;
+            });
 
-            if (tab === 'pairs_list') {
-                listTab.classList.remove('hidden');
-                btnPairs.className = activeCls;
-            } else if (tab === 'pairs_rules') {
-                rulesTab.classList.remove('hidden');
-                btnRules.className = activeCls;
-            } else if (tab === 'pairs_model') {
-                if (modelTab) modelTab.classList.remove('hidden');
-                if (btnModel) btnModel.className = activeCls;
+            const pairsPane = document.getElementById('subtab-pairs-list');
+            if (pairsPane) pairsPane.classList.toggle('hidden', currentOnlinePairTab !== 'pairs_list');
+
+            ['1y', '3y', '5y'].forEach(hk => {
+                const p = document.getElementById(`subtab-pair_${hk}`);
+                if (p) p.classList.toggle('hidden', currentOnlinePairTab !== `pair_${hk}`);
+            });
+
+            if (currentOnlinePairTab.startsWith('pair_')) {
+                setTimeout(() => renderOnlinePairChart(currentOnlinePairTab.replace('pair_', '')), 30);
             }
         }
 
@@ -939,6 +970,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
+            if (currentOnlinePairTab && currentOnlinePairTab.startsWith('pair_')) {
+                switchPairSubTab(currentOnlinePairTab);
+            }
         });
     </script>
 </body>

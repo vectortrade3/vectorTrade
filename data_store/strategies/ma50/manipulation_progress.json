@@ -1,0 +1,59 @@
+{
+  "status": "COMPLETED",
+  "percentage": 100.0,
+  "message": "50MA Data Manipulation completed in 37.7s: 6,977 triggered setups (Train=5,952, 1Y Test=1,025; 7,917 non-triggered Day-1 skipped).",
+  "phase": "Done",
+  "current_index": 207,
+  "total_stocks": 207,
+  "error": "",
+  "updated_at": "2026-12-01 22:13:03",
+  "current_stock": "ZYDUSLIFE",
+  "elapsed_seconds": 37.71,
+  "state": {
+    "strategy_id": "ma50",
+    "manipulation_status": "COMPLETED",
+    "last_manipulation_date": "2026-12-01",
+    "last_manipulation_timestamp": "2026-12-01 22:13:03",
+    "data_as_of_date": "2026-12-01",
+    "cutoff_date": "2025-12-01",
+    "stocks_count": 199,
+    "total_base_setups_seen": 14894,
+    "skipped_no_day1_trigger": 7917,
+    "total_triggered_setups": 6977,
+    "train_rows": 5952,
+    "test_rows": 1025,
+    "train_start_date": "2021-11-09",
+    "train_end_date": "2025-12-01",
+    "test_start_date": "2025-12-02",
+    "test_end_date": "2026-11-09",
+    "features_count": 146,
+    "setup_split_counts": {
+      "setup_1": {
+        "train_rows": 4658,
+        "test_1y_rows": 744,
+        "test_target_hit": 183,
+        "test_sl_hit": 443,
+        "test_neutral": 118
+      },
+      "setup_2": {
+        "train_rows": 321,
+        "test_1y_rows": 72,
+        "test_target_hit": 21,
+        "test_sl_hit": 40,
+        "test_neutral": 11
+      },
+      "setup_3": {
+        "train_rows": 973,
+        "test_1y_rows": 209,
+        "test_target_hit": 63,
+        "test_sl_hit": 131,
+        "test_neutral": 15
+      }
+    },
+    "train_csv_path": "D:\\Master_Folder\\vectorTrade\\5_year_data\\strategies\\ma50\\train.csv",
+    "test_csv_path": "D:\\Master_Folder\\vectorTrade\\5_year_data\\strategies\\ma50\\test_1y.csv",
+    "horizon_days": 14,
+    "manipulation_duration_seconds": 37.71,
+    "updated_at": "2026-12-01"
+  }
+}

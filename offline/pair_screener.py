@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-RAW_DATA_DIR = BASE_DIR / "5_year_data" / "raw"
+RAW_DATA_DIR = BASE_DIR / "stocks_past_data" / "raw"
 DATA_STORE_DIR = BASE_DIR / "data_store"
 DATA_STORE_DIR.mkdir(parents=True, exist_ok=True)
 PAIRS_OUTPUT_FILE = DATA_STORE_DIR / "curated_pairs.json"

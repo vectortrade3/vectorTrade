@@ -198,6 +198,15 @@ def run_monitor_loop(
 
 def main() -> None:
     try:
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(BASE_DIR / ".env", override=False)
+        except Exception:
+            pass
+        if str(os.environ.get("AUTO_ANALYSIS_ENABLED", "true")).strip().lower() in ("0", "false", "no", "off"):
+            log_msg("[DISABLED] Auto-analysis time monitor is switched off (AUTO_ANALYSIS_ENABLED=false). Exiting cleanly.")
+            return
+
         parser = argparse.ArgumentParser(description="VectorTrade 2-Minute Time Monitor Daemon")
         parser.add_argument("--interval", type=float, default=DEFAULT_CHECK_INTERVAL, help="Check interval in seconds (default: 120.0 = 2 minutes)")
         parser.add_argument("--target-hour", type=int, default=16, help="Hour to trigger daily pipeline in 24h format (default: 16 = 4:00 PM)")

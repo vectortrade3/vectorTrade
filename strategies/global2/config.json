@@ -1,0 +1,144 @@
+{
+  "strategy_id": "global2",
+  "strategy_name": "Global Strategy 2 XGB-Top80 V4 (10Y)",
+  "version": "4.0.0",
+  "horizon_trading_days": 7,
+  "models_dir": "models/global2_models",
+  "train_test_split": {
+    "mode": "exact_one_year_holdout",
+    "test_window_years": 1
+  },
+  "feature_selection": {
+    "mode": "chronological_sub_tr_top_k",
+    "top_k": 80,
+    "sub_train_ratio": 0.75
+  },
+  "sl_structure": {
+    "atr_multiplier": 1.15,
+    "anchor_bounds_pct": [
+      1.8,
+      2.95
+    ],
+    "structural_weight": 0.65,
+    "drop_model_scale": 0.72,
+    "final_sl_bounds_pct": [
+      1.75,
+      2.85
+    ]
+  },
+  "model_hyperparameters": {
+    "up_binary_model": {
+      "objective": "binary:logistic",
+      "up_return_threshold_pct": 1.0,
+      "n_estimators": 320,
+      "max_depth": 5,
+      "learning_rate": 0.025,
+      "min_child_weight": 25,
+      "colsample_bytree": 0.65,
+      "subsample": 0.8,
+      "reg_alpha": 1.5,
+      "reg_lambda": 3.0
+    },
+    "direction_3class_model": {
+      "objective": "multi:softprob",
+      "num_class": 3,
+      "classes": [
+        "DOWN",
+        "NEUTRAL",
+        "UP"
+      ],
+      "up_return_threshold_pct": 1.0,
+      "down_return_threshold_pct": -1.0,
+      "n_estimators": 320,
+      "max_depth": 5,
+      "learning_rate": 0.025,
+      "min_child_weight": 25,
+      "colsample_bytree": 0.65,
+      "subsample": 0.8,
+      "reg_alpha": 1.5,
+      "reg_lambda": 3.0
+    },
+    "target_model": {
+      "objective": "reg:absoluteerror",
+      "n_estimators": 260,
+      "max_depth": 5,
+      "learning_rate": 0.025,
+      "min_child_weight": 25,
+      "colsample_bytree": 0.65,
+      "subsample": 0.8,
+      "reg_alpha": 1.5,
+      "reg_lambda": 3.0,
+      "target_scale": 0.9,
+      "clip_pct": [
+        3.0,
+        15.0
+      ]
+    },
+    "sl_model": {
+      "objective": "reg:absoluteerror",
+      "n_estimators": 220,
+      "max_depth": 4,
+      "learning_rate": 0.03,
+      "min_child_weight": 25,
+      "colsample_bytree": 0.7,
+      "subsample": 0.8,
+      "reg_alpha": 1.5,
+      "reg_lambda": 3.0,
+      "clip_pct": [
+        0.8,
+        12.0
+      ]
+    },
+    "sl_safe_model": {
+      "objective": "binary:logistic",
+      "n_estimators": 240,
+      "max_depth": 4,
+      "learning_rate": 0.03,
+      "min_child_weight": 25,
+      "colsample_bytree": 0.7,
+      "subsample": 0.8,
+      "reg_alpha": 1.5,
+      "reg_lambda": 3.0
+    },
+    "overall_model": {
+      "algorithm": "HistGradientBoostingClassifier",
+      "label": "triple_barrier_asymmetric_win",
+      "max_iter": 260,
+      "max_depth": 5,
+      "learning_rate": 0.035,
+      "min_samples_leaf": 45,
+      "l2_regularization": 2.5
+    },
+    "entry_model": {
+      "objective": "reg:absoluteerror",
+      "n_estimators": 160,
+      "max_depth": 4,
+      "learning_rate": 0.04,
+      "min_child_weight": 15,
+      "clip_pct": [
+        0.0,
+        0.9
+      ]
+    }
+  },
+  "consensus_thresholds": {
+    "consensus_mode": "xgb_top80_v4",
+    "prob_up_binary_min": 0.56,
+    "prob_dir3_up_min": 0.42,
+    "prob_dir3_edge_margin": 0.06,
+    "max_up_model_divergence": 0.14,
+    "prob_overall_tb_min": 0.26,
+    "prob_sl_safe_min": 0.44,
+    "min_risk_reward_ratio": 1.7,
+    "prob_down_min": 0.46,
+    "prob_down_up_bin_max": 0.35
+  },
+  "portfolio_simulation": {
+    "max_concurrent_positions": 6,
+    "risk_per_trade_pct": 1.15,
+    "max_slot_allocation_pct": 32.0,
+    "round_trip_cost_pct": 0.15,
+    "holding_days_max": 7
+  },
+  "enabled": false
+}

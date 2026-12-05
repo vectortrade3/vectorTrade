@@ -1,6 +1,457 @@
 {
   "logs": [
     {
+      "timestamp": "2026-12-05T12:44:36.965231+05:30",
+      "readable_time": "2026-12-05 12:44:36 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T12:44:36.928225+05:30",
+      "readable_time": "2026-12-05 12:44:36 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T12:43:25.061536+05:30",
+      "readable_time": "2026-12-05 12:43:25 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-12-03 to 2026-12-05...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T12:43:17.502630+05:30",
+      "readable_time": "2026-12-05 12:43:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T10:34:01.212088+05:30",
+      "readable_time": "2026-12-05 10:34:01 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T10:33:32.226984+05:30",
+      "readable_time": "2026-12-05 10:33:32 India Standard Time",
+      "event": "APP_CLOSED",
+      "status": "Success",
+      "message": "VectorTrade application closed by user from system tray.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T10:30:16.481064+05:30",
+      "readable_time": "2026-12-05 10:30:16 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T10:29:44.228852+05:30",
+      "readable_time": "2026-12-05 10:29:44 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-05T00:12:33.566901+05:30",
+      "readable_time": "2026-12-05 00:12:33 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-04T22:55:32.831412+05:30",
+      "readable_time": "2026-12-04 22:55:32 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-04T10:11:44.147795+05:30",
+      "readable_time": "2026-12-04 10:11:44 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-04T10:11:13.904374+05:30",
+      "readable_time": "2026-12-04 10:11:13 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-03T13:46:49.877426+05:30",
+      "readable_time": "2026-12-03 13:46:49 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-03T13:46:29.434250+05:30",
+      "readable_time": "2026-12-03 13:46:29 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T20:15:17.863225+05:30",
+      "readable_time": "2026-12-02 20:15:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T20:14:55.218925+05:30",
+      "readable_time": "2026-12-02 20:14:55 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T16:07:03.120438+05:30",
+      "readable_time": "2026-12-02 16:07:03 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T16:06:38.433378+05:30",
+      "readable_time": "2026-12-02 16:06:38 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T12:50:33.190392+05:30",
+      "readable_time": "2026-12-02 12:50:33 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T12:17:42.331109+05:30",
+      "readable_time": "2026-12-02 12:17:42 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T12:15:04.929669+05:30",
+      "readable_time": "2026-12-02 12:15:04 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T12:07:23.261145+05:30",
+      "readable_time": "2026-12-02 12:07:23 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T11:10:56.131223+05:30",
+      "readable_time": "2026-12-02 11:10:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully stored 375,433 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-02 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T11:10:56.120196+05:30",
+      "readable_time": "2026-12-02 11:10:56 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully stored 375,433 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-02 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T10:53:40.214540+05:30",
+      "readable_time": "2026-12-02 10:53:40 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2016-09-18 to 2026-12-02...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T10:17:23.869761+05:30",
+      "readable_time": "2026-12-02 10:17:23 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T10:06:04.438013+05:30",
+      "readable_time": "2026-12-02 10:06:04 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-02T10:05:30.822110+05:30",
+      "readable_time": "2026-12-02 10:05:30 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T22:38:17.483688+05:30",
+      "readable_time": "2026-12-01 22:38:17 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T22:25:44.545046+05:30",
+      "readable_time": "2026-12-01 22:25:44 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T22:05:14.475538+05:30",
+      "readable_time": "2026-12-01 22:05:14 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:54:49.723664+05:30",
+      "readable_time": "2026-12-01 21:54:49 India Standard Time",
+      "event": "AUTO_4PM_ANALYSIS",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Auto 4:00 PM ML Analysis completed in 132.8s (Session: 2026-12-01). Active Strategies: ['Global Strategy']. Setups Found: 0. MongoDB: SUCCESS.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:54:49.698923+05:30",
+      "readable_time": "2026-12-01 21:54:49 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Auto 4:00 PM ML Analysis completed in 132.8s (Session: 2026-12-01). Active Strategies: ['Global Strategy']. Setups Found: 0. MongoDB: SUCCESS.",
+      "error": null,
+      "extra": {
+        "trigger": "CLI_VERIFY_4PM",
+        "session_date": "2026-12-01",
+        "enabled_strategies": [
+          "global"
+        ],
+        "disabled_strategies": [
+          "ma50",
+          "pairs"
+        ],
+        "rows_appended": 207,
+        "finalized_count": 0,
+        "mongo_status": "SUCCESS",
+        "duration_seconds": 132.83
+      }
+    },
+    {
+      "timestamp": "2026-12-01T21:54:31.400324+05:30",
+      "readable_time": "2026-12-01 21:54:31 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-12-01.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:54:31.377540+05:30",
+      "readable_time": "2026-12-01 21:54:31 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-12-01.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:52:37.623457+05:30",
+      "readable_time": "2026-12-01 21:52:37 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-12-01 to 2026-12-01...",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:52:37.250675+05:30",
+      "readable_time": "2026-12-01 21:52:37 India Standard Time",
+      "event": "AUTO_4PM_ANALYSIS",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting 4:00 PM pipeline (CLI_VERIFY_4PM). Active strategies: ['global'].",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T21:42:52.042185+05:30",
+      "readable_time": "2026-12-01 21:42:52 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T19:48:39.779982+05:30",
+      "readable_time": "2026-12-01 19:48:39 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T13:17:05.287556+05:30",
+      "readable_time": "2026-12-01 13:17:05 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-12-01T13:16:32.264202+05:30",
+      "readable_time": "2026-12-01 13:16:32 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Success",
+      "message": "VectorTrade application started on port 30307.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T19:53:28.051710+05:30",
+      "readable_time": "2026-11-30 19:53:28 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T19:52:11.944438+05:30",
+      "readable_time": "2026-11-30 19:52:11 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T18:36:54.492523+05:30",
+      "readable_time": "2026-11-30 18:36:54 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T17:17:18.008873+05:30",
+      "readable_time": "2026-11-30 17:17:18 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T16:40:49.924440+05:30",
+      "readable_time": "2026-11-30 16:40:49 India Standard Time",
+      "event": "APP_STARTED",
+      "status": "Everything fine",
+      "message": "VectorTrade Offline Flask server listening on http://vectortrade:30307 (or http://localhost:30307)",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T16:03:53.294511+05:30",
+      "readable_time": "2026-11-30 16:03:53 India Standard Time",
+      "event": "APP_SELF_CLOSED",
+      "status": "Success",
+      "message": "Application self-closed automatically: Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T16:03:49.284506+05:30",
+      "readable_time": "2026-11-30 16:03:49 India Standard Time",
+      "event": "APP_AUTO_CLOSED",
+      "status": "Success",
+      "message": "Daily analysis finished successfully. Finalized 25 setups. MongoDB sync: SUCCESS. Initiating application self-close.",
+      "error": null,
+      "extra": {
+        "target_date": "2026-11-30",
+        "auto_close_count": 1
+      }
+    },
+    {
+      "timestamp": "2026-11-30T16:03:49.264033+05:30",
+      "readable_time": "2026-11-30 16:03:49 India Standard Time",
+      "event": "DAILY_ANALYSIS_COMPLETED",
+      "status": "Success",
+      "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Market Closed (Past 3:30 PM IST) | Today's EOD Finalized (2026-11-30) in 186.6s.",
+      "error": null,
+      "extra": {
+        "session_date": "2026-11-30",
+        "finalized_count": 25,
+        "strategies_breakdown": {
+          "50 MA Setup": 23,
+          "50 MA + Global Regime": 2
+        },
+        "outcomes_breakdown": {
+          "ARMED": 3,
+          "ACTIVE": 16,
+          "TARGET_HIT": 2,
+          "NO_TRIGGER": 3,
+          "SL_HIT": 1
+        },
+        "duration": 186.58
+      }
+    },
+    {
+      "timestamp": "2026-11-30T16:03:23.083979+05:30",
+      "readable_time": "2026-11-30 16:03:23 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-30.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T16:03:23.063773+05:30",
+      "readable_time": "2026-11-30 16:03:23 India Standard Time",
+      "event": "STOCKS_DOWNLOAD_COMPLETED",
+      "status": "Everything fine",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-30.",
+      "error": null
+    },
+    {
+      "timestamp": "2026-11-30T16:00:40.570825+05:30",
+      "readable_time": "2026-11-30 16:00:40 India Standard Time",
+      "event": "STOCKS_DOWNLOAD",
+      "status": "Everything fine",
+      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-28 to 2026-11-30...",
+      "error": null
+    },
+    {
       "timestamp": "2026-11-30T10:55:26.298542+05:30",
       "readable_time": "2026-11-30 10:55:26 India Standard Time",
       "event": "APP_STARTED",
@@ -4070,423 +4521,7 @@
       "status": "Everything fine",
       "message": "[RUNNING] Starting Strategy Model training pipeline...",
       "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:31:36.367644+05:30",
-      "readable_time": "2026-11-03 16:31:36 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 75 features in 158.7s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:28:57.699476+05:30",
-      "readable_time": "2026-11-03 16:28:57 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:28:46.909029+05:30",
-      "readable_time": "2026-11-03 16:28:46 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:10:17.597098+05:30",
-      "readable_time": "2026-11-03 16:10:17 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 75 features in 123.4s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:08:14.158645+05:30",
-      "readable_time": "2026-11-03 16:08:14 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:08:14.009539+05:30",
-      "readable_time": "2026-11-03 16:08:14 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model tuned with MAE: 0.88 R (99 features, 5,273 setups in 121.9s).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:06:12.095664+05:30",
-      "readable_time": "2026-11-03 16:06:12 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T16:06:03.063390+05:30",
-      "readable_time": "2026-11-03 16:06:03 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T15:09:01.578105+05:30",
-      "readable_time": "2026-11-03 15:09:01 India Standard Time",
-      "event": "DAILY_MARKET_ANALYSIS",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Analyzed 207 stocks. Finalized 175 high-conviction trade setups across Market In Session (< 3:30 PM IST) | Using Previous Closed Session (2026-11-02) in 16.9s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T15:08:34.353567+05:30",
-      "readable_time": "2026-11-03 15:08:34 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T14:44:10.785902+05:30",
-      "readable_time": "2026-11-03 14:44:10 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-03T13:03:25.540494+05:30",
-      "readable_time": "2026-11-03 13:03:25 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T23:15:12.047330+05:30",
-      "readable_time": "2026-11-02 23:15:12 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:05:51.591454+05:30",
-      "readable_time": "2026-11-02 21:05:51 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Global models tuned (Gain MAE: 16.0224, Drop MAE: 10.0033) with 75 features in 100.9s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:04:10.695362+05:30",
-      "readable_time": "2026-11-02 21:04:10 India Standard Time",
-      "event": "GLOBAL_MODELS_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Global Regime Models training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:04:10.588105+05:30",
-      "readable_time": "2026-11-02 21:04:10 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Strategy model tuned with MAE: 0.88 R (99 features, 5,273 setups in 101.9s).",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:02:28.711001+05:30",
-      "readable_time": "2026-11-02 21:02:28 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:02:24.356766+05:30",
-      "readable_time": "2026-11-02 21:02:24 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:02:01.664884+05:30",
-      "readable_time": "2026-11-02 21:02:01 India Standard Time",
-      "event": "ALL_MODELS_TRAINING",
-      "status": "Error",
-      "message": "[ERROR] Pipeline error: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.",
-      "error": "A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled."
-    },
-    {
-      "timestamp": "2026-11-02T21:01:45.382968+05:30",
-      "readable_time": "2026-11-02 21:01:45 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:01:44.565471+05:30",
-      "readable_time": "2026-11-02 21:01:44 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-11-02 for all 207 constituents today (2026-11-02). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:01:43.708494+05:30",
-      "readable_time": "2026-11-02 21:01:43 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Features already computed up to 2026-11-02 for all 207 stocks. Generation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:01:43.397472+05:30",
-      "readable_time": "2026-11-02 21:01:43 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:01:42.867084+05:30",
-      "readable_time": "2026-11-02 21:01:42 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-02). Dataset is up-to-date.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T21:01:42.819561+05:30",
-      "readable_time": "2026-11-02 21:01:42 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:48.263656+05:30",
-      "readable_time": "2026-11-02 20:33:48 India Standard Time",
-      "event": "ALL_MODELS_TRAINING",
-      "status": "Error",
-      "message": "[ERROR] Pipeline error: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.",
-      "error": "A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled."
-    },
-    {
-      "timestamp": "2026-11-02T20:33:32.148460+05:30",
-      "readable_time": "2026-11-02 20:33:32 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:31.327779+05:30",
-      "readable_time": "2026-11-02 20:33:31 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-11-02 for all 207 constituents today (2026-11-02). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:30.499015+05:30",
-      "readable_time": "2026-11-02 20:33:30 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Features already computed up to 2026-11-02 for all 207 stocks. Generation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:29.717693+05:30",
-      "readable_time": "2026-11-02 20:33:29 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-02). Dataset is up-to-date.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:29.653563+05:30",
-      "readable_time": "2026-11-02 20:33:29 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:33:24.456790+05:30",
-      "readable_time": "2026-11-02 20:33:24 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:32:53.818529+05:30",
-      "readable_time": "2026-11-02 20:32:53 India Standard Time",
-      "event": "ALL_MODELS_TRAINING",
-      "status": "Error",
-      "message": "[ERROR] Pipeline error: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.",
-      "error": "A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled."
-    },
-    {
-      "timestamp": "2026-11-02T20:32:36.926875+05:30",
-      "readable_time": "2026-11-02 20:32:36 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:32:36.085421+05:30",
-      "readable_time": "2026-11-02 20:32:36 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Data already combined and cleaned up to 2026-11-02 for all 207 constituents today (2026-11-02). Consolidation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:32:35.243211+05:30",
-      "readable_time": "2026-11-02 20:32:35 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Features already computed up to 2026-11-02 for all 207 stocks. Generation skipped.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:32:34.414545+05:30",
-      "readable_time": "2026-11-02 20:32:34 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Market data already downloaded and appended today (2026-11-02). Dataset is up-to-date.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:32:34.380354+05:30",
-      "readable_time": "2026-11-02 20:32:34 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:20:39.546175+05:30",
-      "readable_time": "2026-11-02 20:20:39 India Standard Time",
-      "event": "ALL_MODELS_TRAINING",
-      "status": "Error",
-      "message": "[ERROR] Pipeline error: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.",
-      "error": "A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled."
-    },
-    {
-      "timestamp": "2026-11-02T20:20:23.279095+05:30",
-      "readable_time": "2026-11-02 20:20:23 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:20:12.770806+05:30",
-      "readable_time": "2026-11-02 20:20:12 India Standard Time",
-      "event": "ALL_MODELS_TRAINING",
-      "status": "Error",
-      "message": "[ERROR] Pipeline error: A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled.",
-      "error": "A worker process managed by the executor was unexpectedly terminated. This could be caused by a segmentation fault while calling the function or by an excessive memory usage causing the Operating System to kill the worker.\n\nDetailed tracebacks of the workers should have been printed to stderr in the executor process if faulthandler was not disabled."
-    },
-    {
-      "timestamp": "2026-11-02T20:19:50.969049+05:30",
-      "readable_time": "2026-11-02 20:19:50 India Standard Time",
-      "event": "STRATEGY_MODEL_TRAINING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting Strategy Model training pipeline...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:19:50.666153+05:30",
-      "readable_time": "2026-11-02 20:19:50 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Cleaned & combined 252,589 rows across 207 stocks with 157 features in 106.7s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:18:03.993414+05:30",
-      "readable_time": "2026-11-02 20:18:03 India Standard Time",
-      "event": "DATA_CLEANING",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting data consolidation and cleaning for 207 stocks up to 2026-11-02...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:18:03.456937+05:30",
-      "readable_time": "2026-11-02 20:18:03 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Completed. Generated features for 207 stocks up to 2026-11-02 in 213.5s.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:14:29.985749+05:30",
-      "readable_time": "2026-11-02 20:14:29 India Standard Time",
-      "event": "FEATURE_GENERATION",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting feature generation for 207 stocks up to 2026-11-02...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:14:05.422788+05:30",
-      "readable_time": "2026-11-02 20:14:05 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[COMPLETED] Successfully appended 207 new market bars across 207 stocks up to 2026-11-02.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:14:05.400745+05:30",
-      "readable_time": "2026-11-02 20:14:05 India Standard Time",
-      "event": "STOCKS_DOWNLOAD_COMPLETED",
-      "status": "Everything fine",
-      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-02.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:12:18.076950+05:30",
-      "readable_time": "2026-11-02 20:12:18 India Standard Time",
-      "event": "STOCKS_DOWNLOAD",
-      "status": "Everything fine",
-      "message": "[RUNNING] Starting market data sync for 207 stocks from 2026-11-02 to 2026-11-02...",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:12:18.003567+05:30",
-      "readable_time": "2026-11-02 20:12:18 India Standard Time",
-      "event": "DOWNLOAD_TRIGGERED",
-      "status": "Everything fine",
-      "message": "User initiated market data synchronization.",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T20:11:42.015619+05:30",
-      "readable_time": "2026-11-02 20:11:42 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
-    },
-    {
-      "timestamp": "2026-11-02T16:11:10.145845+05:30",
-      "readable_time": "2026-11-02 16:11:10 India Standard Time",
-      "event": "APP_STARTED",
-      "status": "Everything fine",
-      "message": "VectorTrade Offline Flask server listening on http://vectortrade:8684 (or http://localhost:8684)",
-      "error": null
     }
   ],
-  "last_event_time": "2026-11-30T10:55:26.298542+05:30"
+  "last_event_time": "2026-12-05T12:44:36.965231+05:30"
 }

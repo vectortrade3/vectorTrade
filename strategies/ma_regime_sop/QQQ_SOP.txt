@@ -1,0 +1,160 @@
+//@version=6
+strategy("QQQ SOP Backtest", overlay=false, initial_capital=100, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.0, process_orders_on_close=true)
+ 
+startDate  = input.time(timestamp("2000-05-01 00:00"), "Start Date")
+endDate    = input.time(timestamp("2026-04-30 23:59"), "End Date")
+annualDrag = input.float(1.5, "3x Annual Drag (%)", step=0.1) / 100.0
+ 
+inRange = time >= startDate and time <= endDate
+ 
+dma20  = ta.sma(close, 20)
+dma50  = ta.sma(close, 50)
+dma100 = ta.sma(close, 100)
+dma200 = ta.sma(close, 200)
+dma300 = ta.sma(close, 300)
+ 
+ready = inRange and not na(dma300)
+ 
+var float wTQQQ = 0.0
+var float wQQQ  = 0.0
+var float wSQQQ = 0.0
+ 
+var int   bullStage     = 0
+var float higherBullDMA = na
+var float wTQQQ_200     = 0.0
+var float wTQQQ_High    = 0.0
+var bool  stage2Done    = false
+ 
+var int   bearPhase     = 0
+var bool  p2_200_done   = false
+var bool  p2_50_done    = false
+var bool  p2_chan_mode  = false
+ 
+var float equity     = 100.0
+var float peakEquity = 100.0
+ 
+dRet  = nz((close - close[1]) / close[1], 0.0)
+oRet  = nz((open - close[1]) / close[1], 0.0)
+iRet  = nz((close - open) / open, 0.0)
+dDrag = annualDrag / 252.0
+ 
+isStage2Bar = ready and bullStage == 2 and not stage2Done
+eqAfterOpen  = equity * (1.0 + wTQQQ * (3.0 * oRet - 0.5 * dDrag))
+wTQQQ_mid    = wTQQQ + 0.25
+eqAfterClose = eqAfterOpen * (1.0 + wTQQQ_mid * (3.0 * iRet - 0.5 * dDrag))
+pRet         = wTQQQ * (3.0 * dRet - dDrag) + wQQQ * dRet + wSQQQ * (-3.0 * dRet - dDrag)
+eqNormal     = equity * (1.0 + pRet)
+ 
+equity     := not ready ? equity : (isStage2Bar ? eqAfterClose : eqNormal)
+wTQQQ      := isStage2Bar ? (wTQQQ + 0.50) : wTQQQ
+wTQQQ_200  := isStage2Bar and na(higherBullDMA) ? (wTQQQ_200 + 0.50) : wTQQQ_200
+wTQQQ_High := isStage2Bar and not na(higherBullDMA) ? (wTQQQ_High + 0.50) : wTQQQ_High
+bullStage  := isStage2Bar ? 3 : bullStage
+stage2Done := isStage2Bar ? true : stage2Done
+ 
+isBull = ready and close > dma200
+isBear = ready and close <= dma200
+currHigh = math.max(dma100, dma300)
+hiDMA = math.max(dma20, dma50)
+loDMA = math.min(dma20, dma50)
+ 
+bearPhase    := isBull ? 0 : bearPhase
+p2_200_done  := isBull ? false : p2_200_done
+p2_50_done   := isBull ? false : p2_50_done
+p2_chan_mode := isBull ? false : p2_chan_mode
+wQQQ         := isBull ? 0.0 : wQQQ
+wSQQQ        := isBull ? 0.0 : wSQQQ
+ 
+bullStage     := isBear ? 0 : bullStage
+wTQQQ         := isBear ? 0.0 : wTQQQ
+wTQQQ_200     := isBear ? 0.0 : wTQQQ_200
+wTQQQ_High    := isBear ? 0.0 : wTQQQ_High
+higherBullDMA := isBear ? na : higherBullDMA
+stage2Done    := isBear ? false : stage2Done
+ 
+s1A = isBull and bullStage == 0 and dma200 > dma100 and dma200 > dma300
+wTQQQ         := s1A ? 0.50 : wTQQQ
+wTQQQ_200     := s1A ? 0.50 : wTQQQ_200
+wTQQQ_High    := s1A ? 0.0 : wTQQQ_High
+higherBullDMA := s1A ? na : higherBullDMA
+bullStage     := s1A ? 2 : bullStage
+stage2Done    := s1A ? false : stage2Done
+ 
+s1B1 = isBull and bullStage == 0 and not (dma200 > dma100 and dma200 > dma300)
+wTQQQ         := s1B1 ? 0.25 : wTQQQ
+wTQQQ_200     := s1B1 ? 0.25 : wTQQQ_200
+wTQQQ_High    := s1B1 ? 0.0 : wTQQQ_High
+higherBullDMA := s1B1 ? currHigh : higherBullDMA
+bullStage     := s1B1 ? 1 : bullStage
+ 
+s1B2 = isBull and bullStage == 1 and close > currHigh
+wTQQQ         := s1B2 ? (wTQQQ + 0.25) : wTQQQ
+wTQQQ_High    := s1B2 ? (wTQQQ_High + 0.25) : wTQQQ_High
+higherBullDMA := s1B2 ? currHigh : higherBullDMA
+bullStage     := s1B2 ? 2 : bullStage
+stage2Done    := s1B2 ? false : stage2Done
+ 
+s3Exit = isBull and bullStage == 3 and not na(higherBullDMA) and wTQQQ_High > 0 and close < higherBullDMA
+wTQQQ      := s3Exit ? (wTQQQ - wTQQQ_High) : wTQQQ
+wTQQQ_High := s3Exit ? 0.0 : wTQQQ_High
+ 
+p1Enter = isBear and bearPhase == 0 and dma50 > dma200
+p2Enter = isBear and bearPhase == 0 and dma50 <= dma200
+p2EnterBoth = p2Enter and close < dma50
+ 
+bearPhase    := p1Enter ? 1 : (p2Enter ? 2 : bearPhase)
+p2_200_done  := p2Enter ? true : p2_200_done
+wSQQQ        := p2EnterBoth ? 1.00 : (p2Enter ? 0.50 : wSQQQ)
+p2_50_done   := p2EnterBoth ? true : p2_50_done
+p2_chan_mode := p2EnterBoth ? true : p2_chan_mode
+ 
+p1Long = isBear and bearPhase == 1 and dma200 > dma50 and close > dma20
+p1Cash = isBear and bearPhase == 1 and not (dma200 > dma50 and close > dma20)
+wQQQ  := p1Long ? 1.00 : (p1Cash ? 0.0 : wQQQ)
+wSQQQ := p1Long ? 0.0 : (p1Cash ? 0.0 : wSQQQ)
+ 
+p2Add200 = isBear and bearPhase == 2 and not p2_chan_mode and not p2_200_done and close < dma200
+p2_200_done := p2Add200 ? true : p2_200_done
+wSQQQ       := p2Add200 ? (wSQQQ + 0.50) : wSQQQ
+ 
+p2Add50 = isBear and bearPhase == 2 and not p2_chan_mode and not p2_50_done and close < dma50
+p2_50_done := p2Add50 ? true : p2_50_done
+wSQQQ      := p2Add50 ? (wSQQQ + 0.50) : wSQQQ
+ 
+p2Reach100 = isBear and bearPhase == 2 and not p2_chan_mode and wSQQQ >= 1.00
+wSQQQ        := p2Reach100 ? 1.00 : wSQQQ
+p2_chan_mode := p2Reach100 ? true : p2_chan_mode
+ 
+p2ChLong = isBear and bearPhase == 2 and p2_chan_mode and close > hiDMA
+p2ChShrt = isBear and bearPhase == 2 and p2_chan_mode and close < loDMA
+p2ChCash = isBear and bearPhase == 2 and p2_chan_mode and close >= loDMA and close <= hiDMA
+ 
+wQQQ  := p2ChLong ? 1.00 : ((p2ChShrt or p2ChCash) ? 0.0 : wQQQ)
+wSQQQ := p2ChShrt ? 1.00 : ((p2ChLong or p2ChCash) ? 0.0 : wSQQQ)
+ 
+peakEquity := math.max(peakEquity, equity)
+ddPct  = ((equity - peakEquity) / peakEquity) * 100.0
+netExp = wTQQQ + wQQQ - wSQQQ
+ 
+if netExp > 0 and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long)
+ 
+if netExp < 0 and strategy.position_size >= 0
+    strategy.entry("Short", strategy.short)
+ 
+if netExp == 0 and strategy.position_size != 0
+    strategy.close_all()
+ 
+plot(equity, "Equity ($)", color=color.new(color.lime, 0), linewidth=2)
+hline(100, "Start ($100)", color=color.gray, linestyle=hline.style_dashed)
+ 
+var table tbl = table.new(position.top_right, 2, 4, bgcolor=color.new(color.black, 20), border_width=1)
+if barstate.islast
+    table.cell(tbl, 0, 0, "Metric", text_color=color.white, bgcolor=color.new(color.blue, 40))
+    table.cell(tbl, 1, 0, "Value", text_color=color.white, bgcolor=color.new(color.blue, 40))
+    table.cell(tbl, 0, 1, "Start", text_color=color.silver)
+    table.cell(tbl, 1, 1, "$100.00", text_color=color.white)
+    table.cell(tbl, 0, 2, "Final", text_color=color.silver)
+    table.cell(tbl, 1, 2, "$" + str.tostring(equity, "#,###.00"), text_color=color.lime)
+    table.cell(tbl, 0, 3, "DD %", text_color=color.silver)
+    table.cell(tbl, 1, 3, str.tostring(ddPct, "#.##") + "%", text_color=color.orange)

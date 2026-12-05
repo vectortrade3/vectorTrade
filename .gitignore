@@ -27,6 +27,7 @@ htmlcov/
 
 # 4. Large Datasets & Market Data Files
 5_year_data/
+stocks_past_data/
 archive_1_year/
 *.csv
 *.parquet

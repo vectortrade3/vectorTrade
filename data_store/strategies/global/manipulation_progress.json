@@ -1,0 +1,32 @@
+{
+  "status": "COMPLETED",
+  "percentage": 100.0,
+  "message": "Global dataset ready (207 stocks): Train 194,366 rows (<= 2025-11-30), 1Y Test 50,028 rows (> 2025-11-30) in 63.2s.",
+  "phase": "Done",
+  "current_index": 207,
+  "total_stocks": 207,
+  "error": "",
+  "updated_at": "2026-11-30 16:39:33",
+  "current_stock": "ZYDUSLIFE",
+  "elapsed_seconds": 63.18,
+  "state": {
+    "strategy_id": "global",
+    "strategy_name": "Global Strategy",
+    "manipulation_status": "COMPLETED",
+    "last_manipulation_date": "2026-11-30",
+    "last_manipulation_timestamp": "2026-11-30 16:39:33",
+    "data_as_of_date": "2026-11-30",
+    "cutoff_date": "2025-11-30",
+    "train_start_date": "2021-10-26",
+    "train_end_date": "2025-11-28",
+    "test_start_date": "2025-12-01",
+    "test_end_date": "2026-11-18",
+    "train_rows": 194366,
+    "test_rows": 50028,
+    "total_rows": 244394,
+    "features_count": 166,
+    "stocks_count": 207,
+    "duration_seconds": 63.18,
+    "data_folder": "D:\\Master_Folder\\vectorTrade\\5_year_data\\strategies\\global"
+  }
+}

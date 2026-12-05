@@ -189,7 +189,9 @@ def update_stocks_download_info(
     message: str = "",
     duration_seconds: float = 0.0,
     last_append_date: Optional[str] = None,
-    last_download_run_date: Optional[str] = None
+    last_download_run_date: Optional[str] = None,
+    raw_data_dir: Optional[str] = None,
+    skipped_stocks: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Updates the stocks download state and appends to the history log."""
     current = get_stocks_download_info()
@@ -218,6 +220,11 @@ def update_stocks_download_info(
     current["last_updated"] = now_str
     current["last_run_timestamp"] = now_str
     current["message"] = message
+    if raw_data_dir is not None:
+        current["raw_data_dir"] = raw_data_dir
+    if skipped_stocks is not None:
+        current["skipped_stocks"] = skipped_stocks
+        current["skipped_count"] = len(skipped_stocks)
     
     history = current.get("download_history", [])
     history.insert(0, history_entry)

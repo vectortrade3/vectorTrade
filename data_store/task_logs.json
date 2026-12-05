@@ -3,6 +3,86 @@
     {
       "task_name": "STOCKS_DOWNLOAD",
       "status": "COMPLETED",
+      "timestamp": "2026-12-05T12:44:36.949240+05:30",
+      "readable_time": "2026-12-05 12:44:36 India Standard Time",
+      "message": "Successfully stored 298 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-05 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-12-05T12:43:25.055523+05:30",
+      "readable_time": "2026-12-05 12:43:25 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-12-03 to 2026-12-05...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-02T11:10:56.125195+05:30",
+      "readable_time": "2026-12-02 11:10:56 India Standard Time",
+      "message": "Successfully stored 375,433 bars across 149 stocks in stocks_past_data/raw/ up to 2026-12-02 (58 skipped <10y/unavailable).",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-12-02T10:53:40.200609+05:30",
+      "readable_time": "2026-12-02 10:53:40 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2016-09-18 to 2026-12-02...",
+      "error": null
+    },
+    {
+      "task_name": "AUTO_4PM_ANALYSIS",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-01T21:54:49.709968+05:30",
+      "readable_time": "2026-12-01 21:54:49 India Standard Time",
+      "message": "Auto 4:00 PM ML Analysis completed in 132.8s (Session: 2026-12-01). Active Strategies: ['Global Strategy']. Setups Found: 0. MongoDB: SUCCESS.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-12-01T21:54:31.392296+05:30",
+      "readable_time": "2026-12-01 21:54:31 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-12-01.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-12-01T21:52:37.609587+05:30",
+      "readable_time": "2026-12-01 21:52:37 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-12-01 to 2026-12-01...",
+      "error": null
+    },
+    {
+      "task_name": "AUTO_4PM_ANALYSIS",
+      "status": "RUNNING",
+      "timestamp": "2026-12-01T21:52:37.234556+05:30",
+      "readable_time": "2026-12-01 21:52:37 India Standard Time",
+      "message": "Starting 4:00 PM pipeline (CLI_VERIFY_4PM). Active strategies: ['global'].",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
+      "timestamp": "2026-11-30T16:03:23.066563+05:30",
+      "readable_time": "2026-11-30 16:03:23 India Standard Time",
+      "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-30.",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "RUNNING",
+      "timestamp": "2026-11-30T16:00:40.557074+05:30",
+      "readable_time": "2026-11-30 16:00:40 India Standard Time",
+      "message": "Starting market data sync for 207 stocks from 2026-11-28 to 2026-11-30...",
+      "error": null
+    },
+    {
+      "task_name": "STOCKS_DOWNLOAD",
+      "status": "COMPLETED",
       "timestamp": "2026-11-27T16:02:51.404703+05:30",
       "readable_time": "2026-11-27 16:02:51 India Standard Time",
       "message": "Successfully appended 207 new market bars across 207 stocks up to 2026-11-27.",
@@ -2627,5 +2707,5 @@
   ],
   "last_task": "STOCKS_DOWNLOAD",
   "last_status": "COMPLETED",
-  "last_updated": "2026-11-27T16:02:51.404703+05:30"
+  "last_updated": "2026-12-05T12:44:36.949240+05:30"
 }

@@ -1,0 +1,30 @@
+{
+  "strategy_id": "ema200_macd",
+  "name": "EMA200 MACD",
+  "short_title": "EMA200 MACD",
+  "pine_title": "Trend Filter + MACD Cross Template",
+  "version": "1.0.0",
+  "enabled": false,
+  "source_script": "strategies/ema200_macd/200-period_EMA.txt",
+  "data_dir": "strategies/ema200_macd/data",
+  "parameters": {
+    "trendLen": 200,
+    "fastLen": 12,
+    "slowLen": 26,
+    "sigLen": 9,
+    "needBelow": false,
+    "atrLen": 14,
+    "stopMult": 2.5,
+    "useTime": false,
+    "maxBars": 30
+  },
+  "portfolio": {
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "cost_pct": 0.30,
+    "initial_capital": 100.0,
+    "reference_portfolio_inr": 100000.0,
+    "process_orders_on_close": false,
+    "pyramiding": 0
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "status": "SUCCESS",
+  "strategy_id": "ema200_macd",
+  "latest_date": "2026-12-02",
+  "evaluated_stocks": 149,
+  "reference_portfolio_inr": 100000.0,
+  "alloc_per_trade_inr": 10000.0,
+  "triggered_count": 0,
+  "triggered_setups": [],
+  "armed_count": 3,
+  "armed_watchlist": [
+    {
+      "symbol": "ZYDUSLIFE",
+      "signal_date": "2026-12-02",
+      "close_price": 1195.0,
+      "entry_trigger": "On MACD Cross (>\u20b91,195.00)",
+      "stop_level": 1119.69,
+      "qty": 8,
+      "risk_pct": 6.3,
+      "atr_14": 30.12,
+      "ema_200": 1093.49,
+      "above_ema_pct": 9.28,
+      "macd_line": 4.425,
+      "signal_line": 8.085,
+      "cross_gap_pct": 0.3063,
+      "status": "ARMED_APPROACHING_CROSS"
+    },
+    {
+      "symbol": "INDHOTEL",
+      "signal_date": "2026-12-02",
+      "close_price": 910.0,
+      "entry_trigger": "On MACD Cross (>\u20b9910.00)",
+      "stop_level": 856.01,
+      "qty": 10,
+      "risk_pct": 5.93,
+      "atr_14": 21.59,
+      "ema_200": 746.79,
+      "above_ema_pct": 21.85,
+      "macd_line": 28.303,
+      "signal_line": 31.313,
+      "cross_gap_pct": 0.3307,
+      "status": "ARMED_APPROACHING_CROSS"
+    },
+    {
+      "symbol": "ADANIPORTS",
+      "signal_date": "2026-12-02",
+      "close_price": 1900.7,
+      "entry_trigger": "On MACD Cross (>\u20b91,900.70)",
+      "stop_level": 1785.64,
+      "qty": 5,
+      "risk_pct": 6.05,
+      "atr_14": 46.02,
+      "ema_200": 1710.11,
+      "above_ema_pct": 11.15,
+      "macd_line": 18.757,
+      "signal_line": 28.0,
+      "cross_gap_pct": 0.4863,
+      "status": "ARMED_APPROACHING_CROSS"
+    }
+  ],
+  "generated_at": "2026-12-05 00:29:31",
+  "open_positions": [
+    {
+      "symbol": "APARINDS",
+      "signal_date": "2026-11-20",
+      "entry_date": "2026-11-23",
+      "entry_price": 14300.0,
+      "current_price": 15013.0,
+      "stop_level": 12587.6,
+      "bars_held": 7,
+      "unrealized_net_pct": 4.69
+    },
+    {
+      "symbol": "AXISBANK",
+      "signal_date": "2026-11-05",
+      "entry_date": "2026-11-06",
+      "entry_price": 1288.5,
+      "current_price": 1404.8,
+      "stop_level": 1211.86,
+      "bars_held": 16,
+      "unrealized_net_pct": 8.73
+    },
+    {
+      "symbol": "DIVISLAB",
+      "signal_date": "2026-10-28",
+      "entry_date": "2026-10-29",
+      "entry_price": 9563.0,
+      "current_price": 12269.0,
+      "stop_level": 8923.5,
+      "bars_held": 22,
+      "unrealized_net_pct": 28.0
+    },
+    {
+      "symbol": "HCLTECH",
+      "signal_date": "2026-11-27",
+      "entry_date": "2026-11-30",
+      "entry_price": 1429.0,
+      "current_price": 1399.6,
+      "stop_level": 1321.35,
+      "bars_held": 3,
+      "unrealized_net_pct": -2.36
+    },
+    {
+      "symbol": "HEROMOTOCO",
+      "signal_date": "2026-11-19",
+      "entry_date": "2026-11-20",
+      "entry_price": 5518.0,
+      "current_price": 5386.0,
+      "stop_level": 5183.01,
+      "bars_held": 8,
+      "unrealized_net_pct": -2.69
+    },
+    {
+      "symbol": "ICICIBANK",
+      "signal_date": "2026-11-30",
+      "entry_date": "2026-12-01",
+      "entry_price": 1649.7,
+      "current_price": 1639.5,
+      "stop_level": 1585.53,
+      "bars_held": 2,
+      "unrealized_net_pct": -0.92
+    },
+    {
+      "symbol": "LAURUSLABS",
+      "signal_date": "2026-11-26",
+      "entry_date": "2026-11-27",
+      "entry_price": 2508.0,
+      "current_price": 2517.5,
+      "stop_level": 2303.43,
+      "bars_held": 3,
+      "unrealized_net_pct": 0.08
+    },
+    {
+      "symbol": "MCX",
+      "signal_date": "2026-11-26",
+      "entry_date": "2026-11-27",
+      "entry_price": 3870.0,
+      "current_price": 3961.1,
+      "stop_level": 3479.12,
+      "bars_held": 4,
+      "unrealized_net_pct": 2.05
+    },
+    {
+      "symbol": "PERSISTENT",
+      "signal_date": "2026-11-23",
+      "entry_date": "2026-11-25",
+      "entry_price": 6339.5,
+      "current_price": 6183.0,
+      "stop_level": 5846.54,
+      "bars_held": 6,
+      "unrealized_net_pct": -2.77
+    },
+    {
+      "symbol": "TCS",
+      "signal_date": "2026-11-26",
+      "entry_date": "2026-11-27",
+      "entry_price": 2629.9,
+      "current_price": 2522.2,
+      "stop_level": 2455.16,
+      "bars_held": 4,
+      "unrealized_net_pct": -4.4
+    }
+  ]
+}

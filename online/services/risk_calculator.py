@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 from online.db import db_manager
+from core.schedule_utils import get_ist_today, is_execution_date_due
 
 logger = logging.getLogger("VectorTrade.RiskCalculator")
 logger.setLevel(logging.INFO)
@@ -481,12 +482,17 @@ class RiskCalculator:
             enabled_ids = {str(s.get("strategy_id", s.get("id"))).strip().lower() for s in active_strats}
             enabled_names = {str(s.get("name", "")).strip().lower() for s in active_strats}
 
-            if enabled_ids or enabled_names:
+            if enabled_ids or enabled_names or strat_mgr.get_all_strategies():
                 filtered = []
                 for c in candidates:
                     s_id = str(c.get("strategy_id", "")).strip().lower()
                     s_name = str(c.get("strategy", "")).strip().lower()
-                    if (s_id in enabled_ids) or (s_name in enabled_names) or ("50" in s_name and any("50" in x for x in enabled_names)):
+                    if (
+                        (s_id in enabled_ids)
+                        or (s_name in enabled_names)
+                        or StrategyManager.is_strategy_enabled(s_name)
+                        or StrategyManager.is_strategy_enabled(s_id)
+                    ):
                         filtered.append(c)
                 candidates = filtered
         except Exception as e:
@@ -576,12 +582,17 @@ class RiskCalculator:
         skipped_orders: List[Dict[str, Any]] = []
         seen_symbols: set = set()
 
-        # Check if emergency liquidation is armed or executed today (blocks all new candidate orders)
+        # Check if emergency liquidation or maintenance trading pause is active (blocks all new orders)
         liquidation_halted = False
         liquidation_halt_reason = ""
         try:
             from online.services.megabull_service import megabull_service
-            liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+            paused, pause_reason = megabull_service.is_trading_paused_for_maintenance()
+            if paused:
+                liquidation_halted = True
+                liquidation_halt_reason = pause_reason
+            else:
+                liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
         except Exception:
             pass
 
@@ -724,6 +735,10 @@ class RiskCalculator:
                     "name": cand.get("name", sym),
                     "strategy": cand.get("strategy", cand.get("strategy_id", "50 MA Setup")),
                     "action": act,
+                    "pair_id": cand.get("pair_id"),
+                    "leg_num": cand.get("leg_num"),
+                    "execution_date": str(cand.get("execution_date") or cand.get("valid_for_date") or cand.get("date") or "").strip()[:10],
+                    "valid_for_date": str(cand.get("valid_for_date") or cand.get("execution_date") or cand.get("date") or "").strip()[:10],
                     "entry_price": entry_px,
                     "buy_trigger": entry_px,
                     "sl_price": sl_px,
@@ -799,19 +814,28 @@ class RiskCalculator:
                     "status": "STAGED_OFFMARKET"
                 })
                 now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                today_ist_dt = get_ist_today()
+                today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
                 today_tag = datetime.now().strftime("%Y%m%d")
                 staged_docs = []
                 for o in confirmed_orders:
                     raw_act = str(o["action"]).upper()
                     norm_act = "SELL" if "SELL" in raw_act or "SHORT" in raw_act else "BUY"
                     sym = o["symbol"]
+                    exec_dt = str(o.get("execution_date") or o.get("valid_for_date") or "").strip()[:10] or today_ist_str
+                    date_tag = exec_dt.replace("-", "")
                     tok = megabull_service.get_instrument_token(sym)
                     staged_docs.append({
-                        "_id": f"STAGED_{sym}_{today_tag}",
-                        "order_id": f"STAGED_{sym}_{today_tag}",
+                        "_id": f"STAGED_{sym}_{date_tag}",
+                        "order_id": f"STAGED_{sym}_{date_tag}",
                         "symbol": sym,
                         "name": o["name"],
                         "action": norm_act,
+                        "pair_id": o.get("pair_id"),
+                        "leg_num": o.get("leg_num"),
+                        "execution_date": exec_dt,
+                        "valid_for_date": exec_dt,
+                        "due_today": is_execution_date_due(exec_dt, ref_date=today_ist_dt),
                         "quantity": o["quantity"],
                         "price": o["entry_price"],
                         "entry_price": o["entry_price"],
@@ -839,10 +863,15 @@ class RiskCalculator:
                         db_manager.staged_orders.update_one({"_id": doc["_id"]}, {"$set": doc}, upsert=True)
                     logger.info(f"Auto-staged {len(staged_docs)} confirmed orders in MongoDB staged_orders.")
 
-                    # If market is actively open, immediately execute confirmed staged orders on MegaBull
+                    # If market is actively open, submit confirmed staged orders ONLY when execution_date == today IST
                     if is_mkt_open:
-                        logger.info("Market is actively OPEN: Immediately auto-submitting confirmed staged orders to MegaBull.")
                         for doc in staged_docs:
+                            if not is_execution_date_due(doc.get("execution_date"), ref_date=today_ist_dt):
+                                logger.info(
+                                    f"Deferred execution for {doc['symbol']}: scheduled execution_date={doc.get('execution_date')} != today ({today_ist_str})."
+                                )
+                                continue
+                            logger.info(f"Market is OPEN on execution_date={doc.get('execution_date')}: Auto-submitting {doc['symbol']} to MegaBull.")
                             try:
                                 o_res = megabull_service.place_order(
                                     symbol=doc["symbol"],
@@ -898,6 +927,10 @@ class RiskCalculator:
             else allocated_remaining
         )
 
+        exec_dates = sorted({str(o.get("execution_date", "")).strip() for o in confirmed_orders if o.get("execution_date")})
+        sched_exec_date = exec_dates[0] if exec_dates else ""
+        today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+
         plan_summary = {
             "effective_capital": effective_cap,
             "allocated_remaining_capital": allocated_remaining,
@@ -914,6 +947,9 @@ class RiskCalculator:
             "confirmed_orders": confirmed_orders,
             "skipped_orders": skipped_orders,
             "all_orders": all_candidate_orders,
+            "today_ist": today_ist_str,
+            "scheduled_execution_date": sched_exec_date or today_ist_str,
+            "is_execution_due_today": is_execution_date_due(sched_exec_date),
             "liquidation_halted": liquidation_halted,
             "liquidation_halt_reason": liquidation_halt_reason,
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")

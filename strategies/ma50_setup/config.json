@@ -2,7 +2,7 @@
   "strategy_id": "ma50_setup",
   "name": "50 MA Setup Strategy",
   "display_name": "50 MA Bollinger Pullback Setup",
-  "enabled": true,
+  "enabled": false,
   "type": "setup_filter",
   "version": "1.0.0",
   "description": "Filters trades strictly matching the 50MA base setup: 50MA 7D trend up, lower BB near candle low (-10 to 20), green candle, subclassified into Setups 1, 2, and 3 with strict 1:2.00 Risk:Reward bracket geometry.",

@@ -1,14 +1,14 @@
 {
   "status": "COMPLETED",
-  "heading": "Analysis Ready",
+  "heading": "Auto Analysis Complete",
   "phase": "Done",
   "current_stock": "ALL_STOCKS",
   "current_index": 207,
   "total_stocks": 207,
   "percentage": 100.0,
-  "message": "Analyzed 207 stocks. Finalized 25 setups (Armed: 3, Active: 16, Wins: 2, Losses: 1) across Weekend Closed | Using Last Trading Session (2026-11-27) in 21.3s.",
-  "elapsed_seconds": 21.3,
-  "finalized_count": 25,
+  "message": "Auto 4:00 PM ML Analysis completed in 132.8s (Session: 2026-12-01). Active Strategies: ['Global Strategy']. Setups Found: 0. MongoDB: SUCCESS.",
+  "elapsed_seconds": 132.8,
+  "finalized_count": 0,
   "error": null,
-  "updated_at": "2026-11-29T16:01:17.305170+05:30"
+  "updated_at": "2026-12-01T21:54:49.689942+05:30"
 }

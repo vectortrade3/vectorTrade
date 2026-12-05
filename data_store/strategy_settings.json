@@ -1,4 +1,9 @@
 {
   "global_regime": true,
-  "ma50_setup": true
+  "ma50_setup": false,
+  "global": true,
+  "ma50": false,
+  "pairs": true,
+  "pair_trading": true,
+  "global2": false
 }

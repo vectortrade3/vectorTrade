@@ -1,0 +1,3680 @@
+{
+  "status": "SUCCESS",
+  "generated_at": "2026-12-05 00:19:17",
+  "strategy_key": "s2",
+  "strategy_name": "Cointegrated Stat-Arb v2 (Confirmed Reversion & Staged Exits)",
+  "version": "2.0.0",
+  "summary": {
+    "strategy_key": "s2",
+    "strategy_title": "Strategy 2: Cointegrated Stat-Arb v2 (Confirmed Hook & Staged Exits)",
+    "version": "2.0.0",
+    "horizon": "1y",
+    "horizon_label": "Result 1 Year",
+    "start_date": "2025-11-25",
+    "end_date": "2026-12-02",
+    "trading_days": 252,
+    "pairs_evaluated": 22,
+    "cost_pct_applied": 0.45,
+    "net_return_pct": -8.37,
+    "gross_return_pct": -4.11,
+    "win_rate_pct": 43.21,
+    "gross_win_rate_pct": 51.85,
+    "net_wins": 35,
+    "net_losses": 46,
+    "profit_factor": 0.4,
+    "gross_profit_factor": 0.69,
+    "max_drawdown_pct": 9.38,
+    "gross_max_drawdown_pct": 6.11,
+    "total_trades": 81,
+    "avg_hold_days": 12.53,
+    "avg_net_trade_pct": -0.826,
+    "exit_breakdown": {
+      "TP1+TARGET_TP2_Z0.20": {
+        "count": 22,
+        "pct": 27.2
+      },
+      "TP1+BE_STOP_AFTER_TP1": {
+        "count": 21,
+        "pct": 25.9
+      },
+      "TIME_STOP_HL": {
+        "count": 20,
+        "pct": 24.7
+      },
+      "TP1+TIME_STOP_HL": {
+        "count": 7,
+        "pct": 8.6
+      },
+      "STOP_LOSS_Z3.20": {
+        "count": 7,
+        "pct": 8.6
+      },
+      "TARGET_TP2_Z0.20": {
+        "count": 2,
+        "pct": 2.5
+      },
+      "TP1+PARTITION_END": {
+        "count": 2,
+        "pct": 2.5
+      }
+    },
+    "benchmarks_vs_v4": {
+      "target_win_rate_pct": 58.0,
+      "passed_win_rate": false,
+      "target_profit_factor_min": 1.65,
+      "passed_profit_factor": false,
+      "target_max_drawdown_pct_max": 24.0,
+      "passed_max_drawdown": true
+    },
+    "indian_adaptations": {
+      "vix_source": "Disabled in config",
+      "vix_frozen_days": 0,
+      "vix_halved_signals": 0,
+      "dd_dampened_trades": 0,
+      "earnings_symbols_covered": 28,
+      "earnings_blackout_blocked": 35,
+      "earnings_note": "Applied on 28/28 symbols (pre=5d, post=5d); older history gracefully skipped."
+    }
+  },
+  "equity_curve": [
+    {
+      "time": "2025-11-25",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-11-26",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-11-27",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-11-28",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-01",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-02",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-03",
+      "equity_pct": 0.0,
+      "gross_equity_pct": 0.0,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-04",
+      "equity_pct": 0.07,
+      "gross_equity_pct": 0.07,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-05",
+      "equity_pct": 0.01,
+      "gross_equity_pct": 0.01,
+      "drawdown_pct": -0.06
+    },
+    {
+      "time": "2025-12-08",
+      "equity_pct": 0.25,
+      "gross_equity_pct": 0.25,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-09",
+      "equity_pct": 0.25,
+      "gross_equity_pct": 0.28,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-10",
+      "equity_pct": 0.19,
+      "gross_equity_pct": 0.25,
+      "drawdown_pct": -0.06
+    },
+    {
+      "time": "2025-12-11",
+      "equity_pct": 0.27,
+      "gross_equity_pct": 0.32,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-12",
+      "equity_pct": 0.27,
+      "gross_equity_pct": 0.35,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-15",
+      "equity_pct": 0.33,
+      "gross_equity_pct": 0.41,
+      "drawdown_pct": -0.0
+    },
+    {
+      "time": "2025-12-16",
+      "equity_pct": -0.06,
+      "gross_equity_pct": 0.05,
+      "drawdown_pct": -0.39
+    },
+    {
+      "time": "2025-12-17",
+      "equity_pct": -0.18,
+      "gross_equity_pct": -0.07,
+      "drawdown_pct": -0.5
+    },
+    {
+      "time": "2025-12-18",
+      "equity_pct": -0.69,
+      "gross_equity_pct": -0.52,
+      "drawdown_pct": -1.01
+    },
+    {
+      "time": "2025-12-19",
+      "equity_pct": -0.32,
+      "gross_equity_pct": -0.15,
+      "drawdown_pct": -0.64
+    },
+    {
+      "time": "2025-12-22",
+      "equity_pct": 0.04,
+      "gross_equity_pct": 0.21,
+      "drawdown_pct": -0.28
+    },
+    {
+      "time": "2025-12-23",
+      "equity_pct": 0.06,
+      "gross_equity_pct": 0.26,
+      "drawdown_pct": -0.27
+    },
+    {
+      "time": "2025-12-24",
+      "equity_pct": -0.14,
+      "gross_equity_pct": 0.06,
+      "drawdown_pct": -0.47
+    },
+    {
+      "time": "2025-12-26",
+      "equity_pct": -0.21,
+      "gross_equity_pct": 0.04,
+      "drawdown_pct": -0.54
+    },
+    {
+      "time": "2025-12-29",
+      "equity_pct": -0.21,
+      "gross_equity_pct": 0.1,
+      "drawdown_pct": -0.54
+    },
+    {
+      "time": "2025-12-30",
+      "equity_pct": -0.25,
+      "gross_equity_pct": 0.14,
+      "drawdown_pct": -0.58
+    },
+    {
+      "time": "2025-12-31",
+      "equity_pct": -0.23,
+      "gross_equity_pct": 0.22,
+      "drawdown_pct": -0.56
+    },
+    {
+      "time": "2026-01-01",
+      "equity_pct": -0.33,
+      "gross_equity_pct": 0.15,
+      "drawdown_pct": -0.65
+    },
+    {
+      "time": "2026-01-02",
+      "equity_pct": -0.41,
+      "gross_equity_pct": 0.07,
+      "drawdown_pct": -0.73
+    },
+    {
+      "time": "2026-01-05",
+      "equity_pct": -0.03,
+      "gross_equity_pct": 0.45,
+      "drawdown_pct": -0.36
+    },
+    {
+      "time": "2026-01-06",
+      "equity_pct": -0.51,
+      "gross_equity_pct": -0.01,
+      "drawdown_pct": -0.84
+    },
+    {
+      "time": "2026-01-07",
+      "equity_pct": -0.65,
+      "gross_equity_pct": -0.12,
+      "drawdown_pct": -0.98
+    },
+    {
+      "time": "2026-01-08",
+      "equity_pct": -0.74,
+      "gross_equity_pct": -0.15,
+      "drawdown_pct": -1.06
+    },
+    {
+      "time": "2026-01-09",
+      "equity_pct": -0.99,
+      "gross_equity_pct": -0.34,
+      "drawdown_pct": -1.31
+    },
+    {
+      "time": "2026-01-12",
+      "equity_pct": -1.05,
+      "gross_equity_pct": -0.41,
+      "drawdown_pct": -1.38
+    },
+    {
+      "time": "2026-01-13",
+      "equity_pct": -1.49,
+      "gross_equity_pct": -0.85,
+      "drawdown_pct": -1.81
+    },
+    {
+      "time": "2026-01-14",
+      "equity_pct": -1.75,
+      "gross_equity_pct": -1.05,
+      "drawdown_pct": -2.07
+    },
+    {
+      "time": "2026-01-15",
+      "equity_pct": -1.78,
+      "gross_equity_pct": -1.05,
+      "drawdown_pct": -2.1
+    },
+    {
+      "time": "2026-01-16",
+      "equity_pct": -1.77,
+      "gross_equity_pct": -1.05,
+      "drawdown_pct": -2.09
+    },
+    {
+      "time": "2026-01-19",
+      "equity_pct": -2.1,
+      "gross_equity_pct": -1.35,
+      "drawdown_pct": -2.42
+    },
+    {
+      "time": "2026-01-20",
+      "equity_pct": -2.2,
+      "gross_equity_pct": -1.42,
+      "drawdown_pct": -2.52
+    },
+    {
+      "time": "2026-01-21",
+      "equity_pct": -2.36,
+      "gross_equity_pct": -1.5,
+      "drawdown_pct": -2.68
+    },
+    {
+      "time": "2026-01-22",
+      "equity_pct": -2.61,
+      "gross_equity_pct": -1.75,
+      "drawdown_pct": -2.93
+    },
+    {
+      "time": "2026-01-23",
+      "equity_pct": -2.57,
+      "gross_equity_pct": -1.63,
+      "drawdown_pct": -2.89
+    },
+    {
+      "time": "2026-01-27",
+      "equity_pct": -3.23,
+      "gross_equity_pct": -2.26,
+      "drawdown_pct": -3.55
+    },
+    {
+      "time": "2026-01-28",
+      "equity_pct": -3.19,
+      "gross_equity_pct": -2.17,
+      "drawdown_pct": -3.51
+    },
+    {
+      "time": "2026-01-29",
+      "equity_pct": -3.43,
+      "gross_equity_pct": -2.38,
+      "drawdown_pct": -3.75
+    },
+    {
+      "time": "2026-01-30",
+      "equity_pct": -3.16,
+      "gross_equity_pct": -2.11,
+      "drawdown_pct": -3.48
+    },
+    {
+      "time": "2026-02-02",
+      "equity_pct": -3.07,
+      "gross_equity_pct": -1.99,
+      "drawdown_pct": -3.39
+    },
+    {
+      "time": "2026-02-03",
+      "equity_pct": -3.25,
+      "gross_equity_pct": -2.14,
+      "drawdown_pct": -3.56
+    },
+    {
+      "time": "2026-02-04",
+      "equity_pct": -3.34,
+      "gross_equity_pct": -2.23,
+      "drawdown_pct": -3.65
+    },
+    {
+      "time": "2026-02-05",
+      "equity_pct": -3.37,
+      "gross_equity_pct": -2.26,
+      "drawdown_pct": -3.68
+    },
+    {
+      "time": "2026-02-06",
+      "equity_pct": -3.46,
+      "gross_equity_pct": -2.35,
+      "drawdown_pct": -3.77
+    },
+    {
+      "time": "2026-02-09",
+      "equity_pct": -3.4,
+      "gross_equity_pct": -2.3,
+      "drawdown_pct": -3.72
+    },
+    {
+      "time": "2026-02-10",
+      "equity_pct": -4.27,
+      "gross_equity_pct": -3.17,
+      "drawdown_pct": -4.58
+    },
+    {
+      "time": "2026-02-11",
+      "equity_pct": -4.3,
+      "gross_equity_pct": -3.2,
+      "drawdown_pct": -4.61
+    },
+    {
+      "time": "2026-02-12",
+      "equity_pct": -4.06,
+      "gross_equity_pct": -2.96,
+      "drawdown_pct": -4.38
+    },
+    {
+      "time": "2026-02-13",
+      "equity_pct": -4.02,
+      "gross_equity_pct": -2.92,
+      "drawdown_pct": -4.33
+    },
+    {
+      "time": "2026-02-16",
+      "equity_pct": -3.85,
+      "gross_equity_pct": -2.75,
+      "drawdown_pct": -4.17
+    },
+    {
+      "time": "2026-02-17",
+      "equity_pct": -3.98,
+      "gross_equity_pct": -2.8,
+      "drawdown_pct": -4.3
+    },
+    {
+      "time": "2026-02-18",
+      "equity_pct": -3.81,
+      "gross_equity_pct": -2.62,
+      "drawdown_pct": -4.12
+    },
+    {
+      "time": "2026-02-19",
+      "equity_pct": -4.14,
+      "gross_equity_pct": -2.91,
+      "drawdown_pct": -4.46
+    },
+    {
+      "time": "2026-02-20",
+      "equity_pct": -3.73,
+      "gross_equity_pct": -2.49,
+      "drawdown_pct": -4.05
+    },
+    {
+      "time": "2026-02-23",
+      "equity_pct": -3.84,
+      "gross_equity_pct": -2.52,
+      "drawdown_pct": -4.16
+    },
+    {
+      "time": "2026-02-24",
+      "equity_pct": -3.75,
+      "gross_equity_pct": -2.4,
+      "drawdown_pct": -4.07
+    },
+    {
+      "time": "2026-02-25",
+      "equity_pct": -3.76,
+      "gross_equity_pct": -2.38,
+      "drawdown_pct": -4.08
+    },
+    {
+      "time": "2026-02-26",
+      "equity_pct": -3.77,
+      "gross_equity_pct": -2.4,
+      "drawdown_pct": -4.09
+    },
+    {
+      "time": "2026-02-27",
+      "equity_pct": -3.9,
+      "gross_equity_pct": -2.49,
+      "drawdown_pct": -4.21
+    },
+    {
+      "time": "2026-03-02",
+      "equity_pct": -4.22,
+      "gross_equity_pct": -2.79,
+      "drawdown_pct": -4.53
+    },
+    {
+      "time": "2026-03-04",
+      "equity_pct": -4.02,
+      "gross_equity_pct": -2.59,
+      "drawdown_pct": -4.34
+    },
+    {
+      "time": "2026-03-05",
+      "equity_pct": -3.93,
+      "gross_equity_pct": -2.5,
+      "drawdown_pct": -4.25
+    },
+    {
+      "time": "2026-03-06",
+      "equity_pct": -3.95,
+      "gross_equity_pct": -2.52,
+      "drawdown_pct": -4.26
+    },
+    {
+      "time": "2026-03-09",
+      "equity_pct": -3.92,
+      "gross_equity_pct": -2.44,
+      "drawdown_pct": -4.24
+    },
+    {
+      "time": "2026-03-10",
+      "equity_pct": -4.07,
+      "gross_equity_pct": -2.59,
+      "drawdown_pct": -4.39
+    },
+    {
+      "time": "2026-03-11",
+      "equity_pct": -4.09,
+      "gross_equity_pct": -2.57,
+      "drawdown_pct": -4.4
+    },
+    {
+      "time": "2026-03-12",
+      "equity_pct": -4.88,
+      "gross_equity_pct": -3.38,
+      "drawdown_pct": -5.19
+    },
+    {
+      "time": "2026-03-13",
+      "equity_pct": -4.96,
+      "gross_equity_pct": -3.4,
+      "drawdown_pct": -5.27
+    },
+    {
+      "time": "2026-03-16",
+      "equity_pct": -4.83,
+      "gross_equity_pct": -3.27,
+      "drawdown_pct": -5.14
+    },
+    {
+      "time": "2026-03-17",
+      "equity_pct": -4.77,
+      "gross_equity_pct": -3.18,
+      "drawdown_pct": -5.08
+    },
+    {
+      "time": "2026-03-18",
+      "equity_pct": -4.96,
+      "gross_equity_pct": -3.35,
+      "drawdown_pct": -5.27
+    },
+    {
+      "time": "2026-03-19",
+      "equity_pct": -5.8,
+      "gross_equity_pct": -4.2,
+      "drawdown_pct": -6.11
+    },
+    {
+      "time": "2026-03-20",
+      "equity_pct": -5.93,
+      "gross_equity_pct": -4.28,
+      "drawdown_pct": -6.24
+    },
+    {
+      "time": "2026-03-23",
+      "equity_pct": -6.65,
+      "gross_equity_pct": -5.01,
+      "drawdown_pct": -6.95
+    },
+    {
+      "time": "2026-03-24",
+      "equity_pct": -6.59,
+      "gross_equity_pct": -4.84,
+      "drawdown_pct": -6.89
+    },
+    {
+      "time": "2026-03-25",
+      "equity_pct": -6.49,
+      "gross_equity_pct": -4.73,
+      "drawdown_pct": -6.79
+    },
+    {
+      "time": "2026-03-27",
+      "equity_pct": -6.83,
+      "gross_equity_pct": -5.06,
+      "drawdown_pct": -7.13
+    },
+    {
+      "time": "2026-03-30",
+      "equity_pct": -6.99,
+      "gross_equity_pct": -5.11,
+      "drawdown_pct": -7.3
+    },
+    {
+      "time": "2026-04-01",
+      "equity_pct": -7.16,
+      "gross_equity_pct": -5.24,
+      "drawdown_pct": -7.47
+    },
+    {
+      "time": "2026-04-02",
+      "equity_pct": -7.14,
+      "gross_equity_pct": -5.18,
+      "drawdown_pct": -7.44
+    },
+    {
+      "time": "2026-04-06",
+      "equity_pct": -7.1,
+      "gross_equity_pct": -5.14,
+      "drawdown_pct": -7.4
+    },
+    {
+      "time": "2026-04-07",
+      "equity_pct": -7.08,
+      "gross_equity_pct": -5.1,
+      "drawdown_pct": -7.39
+    },
+    {
+      "time": "2026-04-08",
+      "equity_pct": -7.08,
+      "gross_equity_pct": -5.1,
+      "drawdown_pct": -7.39
+    },
+    {
+      "time": "2026-04-09",
+      "equity_pct": -7.15,
+      "gross_equity_pct": -5.17,
+      "drawdown_pct": -7.46
+    },
+    {
+      "time": "2026-04-10",
+      "equity_pct": -7.09,
+      "gross_equity_pct": -5.11,
+      "drawdown_pct": -7.4
+    },
+    {
+      "time": "2026-04-13",
+      "equity_pct": -7.1,
+      "gross_equity_pct": -5.12,
+      "drawdown_pct": -7.41
+    },
+    {
+      "time": "2026-04-15",
+      "equity_pct": -6.93,
+      "gross_equity_pct": -4.94,
+      "drawdown_pct": -7.23
+    },
+    {
+      "time": "2026-04-16",
+      "equity_pct": -6.89,
+      "gross_equity_pct": -4.9,
+      "drawdown_pct": -7.2
+    },
+    {
+      "time": "2026-04-17",
+      "equity_pct": -6.89,
+      "gross_equity_pct": -4.9,
+      "drawdown_pct": -7.2
+    },
+    {
+      "time": "2026-04-20",
+      "equity_pct": -6.93,
+      "gross_equity_pct": -4.95,
+      "drawdown_pct": -7.24
+    },
+    {
+      "time": "2026-04-21",
+      "equity_pct": -6.84,
+      "gross_equity_pct": -4.85,
+      "drawdown_pct": -7.15
+    },
+    {
+      "time": "2026-04-22",
+      "equity_pct": -6.89,
+      "gross_equity_pct": -4.88,
+      "drawdown_pct": -7.19
+    },
+    {
+      "time": "2026-04-23",
+      "equity_pct": -6.99,
+      "gross_equity_pct": -4.98,
+      "drawdown_pct": -7.29
+    },
+    {
+      "time": "2026-04-24",
+      "equity_pct": -7.01,
+      "gross_equity_pct": -4.97,
+      "drawdown_pct": -7.32
+    },
+    {
+      "time": "2026-04-27",
+      "equity_pct": -7.4,
+      "gross_equity_pct": -5.37,
+      "drawdown_pct": -7.7
+    },
+    {
+      "time": "2026-04-28",
+      "equity_pct": -7.53,
+      "gross_equity_pct": -5.51,
+      "drawdown_pct": -7.84
+    },
+    {
+      "time": "2026-04-29",
+      "equity_pct": -7.3,
+      "gross_equity_pct": -5.27,
+      "drawdown_pct": -7.61
+    },
+    {
+      "time": "2026-04-30",
+      "equity_pct": -7.27,
+      "gross_equity_pct": -5.24,
+      "drawdown_pct": -7.58
+    },
+    {
+      "time": "2026-05-04",
+      "equity_pct": -7.35,
+      "gross_equity_pct": -5.32,
+      "drawdown_pct": -7.66
+    },
+    {
+      "time": "2026-05-05",
+      "equity_pct": -7.57,
+      "gross_equity_pct": -5.55,
+      "drawdown_pct": -7.88
+    },
+    {
+      "time": "2026-05-06",
+      "equity_pct": -7.71,
+      "gross_equity_pct": -5.69,
+      "drawdown_pct": -8.01
+    },
+    {
+      "time": "2026-05-07",
+      "equity_pct": -7.7,
+      "gross_equity_pct": -5.67,
+      "drawdown_pct": -8.0
+    },
+    {
+      "time": "2026-05-08",
+      "equity_pct": -7.4,
+      "gross_equity_pct": -5.34,
+      "drawdown_pct": -7.7
+    },
+    {
+      "time": "2026-05-11",
+      "equity_pct": -7.02,
+      "gross_equity_pct": -4.95,
+      "drawdown_pct": -7.32
+    },
+    {
+      "time": "2026-05-12",
+      "equity_pct": -5.86,
+      "gross_equity_pct": -3.75,
+      "drawdown_pct": -6.17
+    },
+    {
+      "time": "2026-05-13",
+      "equity_pct": -5.49,
+      "gross_equity_pct": -3.23,
+      "drawdown_pct": -5.8
+    },
+    {
+      "time": "2026-05-14",
+      "equity_pct": -5.55,
+      "gross_equity_pct": -3.27,
+      "drawdown_pct": -5.86
+    },
+    {
+      "time": "2026-05-15",
+      "equity_pct": -5.48,
+      "gross_equity_pct": -3.19,
+      "drawdown_pct": -5.78
+    },
+    {
+      "time": "2026-05-18",
+      "equity_pct": -5.41,
+      "gross_equity_pct": -3.09,
+      "drawdown_pct": -5.72
+    },
+    {
+      "time": "2026-05-19",
+      "equity_pct": -5.48,
+      "gross_equity_pct": -3.14,
+      "drawdown_pct": -5.79
+    },
+    {
+      "time": "2026-05-20",
+      "equity_pct": -5.49,
+      "gross_equity_pct": -3.12,
+      "drawdown_pct": -5.8
+    },
+    {
+      "time": "2026-05-21",
+      "equity_pct": -5.53,
+      "gross_equity_pct": -3.14,
+      "drawdown_pct": -5.84
+    },
+    {
+      "time": "2026-05-22",
+      "equity_pct": -5.62,
+      "gross_equity_pct": -3.23,
+      "drawdown_pct": -5.93
+    },
+    {
+      "time": "2026-05-25",
+      "equity_pct": -5.65,
+      "gross_equity_pct": -3.26,
+      "drawdown_pct": -5.96
+    },
+    {
+      "time": "2026-05-26",
+      "equity_pct": -5.87,
+      "gross_equity_pct": -3.48,
+      "drawdown_pct": -6.17
+    },
+    {
+      "time": "2026-05-27",
+      "equity_pct": -5.81,
+      "gross_equity_pct": -3.43,
+      "drawdown_pct": -6.12
+    },
+    {
+      "time": "2026-05-29",
+      "equity_pct": -5.98,
+      "gross_equity_pct": -3.6,
+      "drawdown_pct": -6.29
+    },
+    {
+      "time": "2026-06-01",
+      "equity_pct": -6.01,
+      "gross_equity_pct": -3.63,
+      "drawdown_pct": -6.32
+    },
+    {
+      "time": "2026-06-02",
+      "equity_pct": -5.97,
+      "gross_equity_pct": -3.59,
+      "drawdown_pct": -6.28
+    },
+    {
+      "time": "2026-06-03",
+      "equity_pct": -5.91,
+      "gross_equity_pct": -3.52,
+      "drawdown_pct": -6.21
+    },
+    {
+      "time": "2026-06-04",
+      "equity_pct": -5.86,
+      "gross_equity_pct": -3.47,
+      "drawdown_pct": -6.17
+    },
+    {
+      "time": "2026-06-05",
+      "equity_pct": -5.93,
+      "gross_equity_pct": -3.55,
+      "drawdown_pct": -6.24
+    },
+    {
+      "time": "2026-06-08",
+      "equity_pct": -6.2,
+      "gross_equity_pct": -3.82,
+      "drawdown_pct": -6.5
+    },
+    {
+      "time": "2026-06-09",
+      "equity_pct": -6.18,
+      "gross_equity_pct": -3.8,
+      "drawdown_pct": -6.48
+    },
+    {
+      "time": "2026-06-10",
+      "equity_pct": -6.47,
+      "gross_equity_pct": -4.1,
+      "drawdown_pct": -6.77
+    },
+    {
+      "time": "2026-06-11",
+      "equity_pct": -6.5,
+      "gross_equity_pct": -4.13,
+      "drawdown_pct": -6.8
+    },
+    {
+      "time": "2026-06-12",
+      "equity_pct": -6.25,
+      "gross_equity_pct": -3.88,
+      "drawdown_pct": -6.56
+    },
+    {
+      "time": "2026-06-15",
+      "equity_pct": -6.53,
+      "gross_equity_pct": -4.16,
+      "drawdown_pct": -6.84
+    },
+    {
+      "time": "2026-06-16",
+      "equity_pct": -6.48,
+      "gross_equity_pct": -4.06,
+      "drawdown_pct": -6.79
+    },
+    {
+      "time": "2026-06-17",
+      "equity_pct": -6.62,
+      "gross_equity_pct": -4.2,
+      "drawdown_pct": -6.93
+    },
+    {
+      "time": "2026-06-18",
+      "equity_pct": -6.33,
+      "gross_equity_pct": -3.91,
+      "drawdown_pct": -6.64
+    },
+    {
+      "time": "2026-06-19",
+      "equity_pct": -6.19,
+      "gross_equity_pct": -3.71,
+      "drawdown_pct": -6.5
+    },
+    {
+      "time": "2026-06-22",
+      "equity_pct": -6.46,
+      "gross_equity_pct": -3.96,
+      "drawdown_pct": -6.77
+    },
+    {
+      "time": "2026-06-23",
+      "equity_pct": -6.73,
+      "gross_equity_pct": -4.21,
+      "drawdown_pct": -7.04
+    },
+    {
+      "time": "2026-06-24",
+      "equity_pct": -6.73,
+      "gross_equity_pct": -4.21,
+      "drawdown_pct": -7.04
+    },
+    {
+      "time": "2026-06-25",
+      "equity_pct": -7.11,
+      "gross_equity_pct": -4.59,
+      "drawdown_pct": -7.41
+    },
+    {
+      "time": "2026-06-29",
+      "equity_pct": -7.06,
+      "gross_equity_pct": -4.54,
+      "drawdown_pct": -7.36
+    },
+    {
+      "time": "2026-06-30",
+      "equity_pct": -7.11,
+      "gross_equity_pct": -4.52,
+      "drawdown_pct": -7.42
+    },
+    {
+      "time": "2026-07-01",
+      "equity_pct": -7.23,
+      "gross_equity_pct": -4.63,
+      "drawdown_pct": -7.53
+    },
+    {
+      "time": "2026-07-02",
+      "equity_pct": -7.31,
+      "gross_equity_pct": -4.71,
+      "drawdown_pct": -7.61
+    },
+    {
+      "time": "2026-07-03",
+      "equity_pct": -7.26,
+      "gross_equity_pct": -4.67,
+      "drawdown_pct": -7.56
+    },
+    {
+      "time": "2026-07-06",
+      "equity_pct": -7.4,
+      "gross_equity_pct": -4.81,
+      "drawdown_pct": -7.7
+    },
+    {
+      "time": "2026-07-07",
+      "equity_pct": -7.48,
+      "gross_equity_pct": -4.82,
+      "drawdown_pct": -7.79
+    },
+    {
+      "time": "2026-07-08",
+      "equity_pct": -7.42,
+      "gross_equity_pct": -4.76,
+      "drawdown_pct": -7.73
+    },
+    {
+      "time": "2026-07-09",
+      "equity_pct": -7.19,
+      "gross_equity_pct": -4.52,
+      "drawdown_pct": -7.5
+    },
+    {
+      "time": "2026-07-10",
+      "equity_pct": -7.16,
+      "gross_equity_pct": -4.48,
+      "drawdown_pct": -7.46
+    },
+    {
+      "time": "2026-07-13",
+      "equity_pct": -7.26,
+      "gross_equity_pct": -4.58,
+      "drawdown_pct": -7.56
+    },
+    {
+      "time": "2026-07-14",
+      "equity_pct": -7.1,
+      "gross_equity_pct": -4.4,
+      "drawdown_pct": -7.4
+    },
+    {
+      "time": "2026-07-15",
+      "equity_pct": -7.47,
+      "gross_equity_pct": -4.75,
+      "drawdown_pct": -7.77
+    },
+    {
+      "time": "2026-07-16",
+      "equity_pct": -7.64,
+      "gross_equity_pct": -4.87,
+      "drawdown_pct": -7.94
+    },
+    {
+      "time": "2026-07-17",
+      "equity_pct": -7.7,
+      "gross_equity_pct": -4.93,
+      "drawdown_pct": -8.0
+    },
+    {
+      "time": "2026-07-20",
+      "equity_pct": -7.58,
+      "gross_equity_pct": -4.81,
+      "drawdown_pct": -7.88
+    },
+    {
+      "time": "2026-07-21",
+      "equity_pct": -7.63,
+      "gross_equity_pct": -4.84,
+      "drawdown_pct": -7.93
+    },
+    {
+      "time": "2026-07-22",
+      "equity_pct": -7.4,
+      "gross_equity_pct": -4.6,
+      "drawdown_pct": -7.7
+    },
+    {
+      "time": "2026-07-23",
+      "equity_pct": -7.43,
+      "gross_equity_pct": -4.56,
+      "drawdown_pct": -7.73
+    },
+    {
+      "time": "2026-07-24",
+      "equity_pct": -7.37,
+      "gross_equity_pct": -4.48,
+      "drawdown_pct": -7.67
+    },
+    {
+      "time": "2026-07-27",
+      "equity_pct": -7.4,
+      "gross_equity_pct": -4.51,
+      "drawdown_pct": -7.7
+    },
+    {
+      "time": "2026-07-28",
+      "equity_pct": -7.44,
+      "gross_equity_pct": -4.55,
+      "drawdown_pct": -7.74
+    },
+    {
+      "time": "2026-07-29",
+      "equity_pct": -7.33,
+      "gross_equity_pct": -4.44,
+      "drawdown_pct": -7.64
+    },
+    {
+      "time": "2026-07-30",
+      "equity_pct": -7.42,
+      "gross_equity_pct": -4.52,
+      "drawdown_pct": -7.72
+    },
+    {
+      "time": "2026-07-31",
+      "equity_pct": -6.93,
+      "gross_equity_pct": -4.01,
+      "drawdown_pct": -7.23
+    },
+    {
+      "time": "2026-08-03",
+      "equity_pct": -6.93,
+      "gross_equity_pct": -3.99,
+      "drawdown_pct": -7.24
+    },
+    {
+      "time": "2026-08-04",
+      "equity_pct": -6.95,
+      "gross_equity_pct": -3.98,
+      "drawdown_pct": -7.25
+    },
+    {
+      "time": "2026-08-05",
+      "equity_pct": -7.01,
+      "gross_equity_pct": -3.99,
+      "drawdown_pct": -7.32
+    },
+    {
+      "time": "2026-08-06",
+      "equity_pct": -8.06,
+      "gross_equity_pct": -5.06,
+      "drawdown_pct": -8.36
+    },
+    {
+      "time": "2026-08-07",
+      "equity_pct": -8.12,
+      "gross_equity_pct": -5.1,
+      "drawdown_pct": -8.42
+    },
+    {
+      "time": "2026-08-10",
+      "equity_pct": -8.15,
+      "gross_equity_pct": -5.07,
+      "drawdown_pct": -8.45
+    },
+    {
+      "time": "2026-08-11",
+      "equity_pct": -8.21,
+      "gross_equity_pct": -5.13,
+      "drawdown_pct": -8.51
+    },
+    {
+      "time": "2026-08-12",
+      "equity_pct": -8.2,
+      "gross_equity_pct": -5.12,
+      "drawdown_pct": -8.5
+    },
+    {
+      "time": "2026-08-13",
+      "equity_pct": -8.19,
+      "gross_equity_pct": -5.12,
+      "drawdown_pct": -8.49
+    },
+    {
+      "time": "2026-08-14",
+      "equity_pct": -8.2,
+      "gross_equity_pct": -5.12,
+      "drawdown_pct": -8.49
+    },
+    {
+      "time": "2026-08-17",
+      "equity_pct": -8.16,
+      "gross_equity_pct": -5.09,
+      "drawdown_pct": -8.46
+    },
+    {
+      "time": "2026-08-18",
+      "equity_pct": -8.02,
+      "gross_equity_pct": -4.92,
+      "drawdown_pct": -8.32
+    },
+    {
+      "time": "2026-08-19",
+      "equity_pct": -8.06,
+      "gross_equity_pct": -4.97,
+      "drawdown_pct": -8.36
+    },
+    {
+      "time": "2026-08-20",
+      "equity_pct": -7.95,
+      "gross_equity_pct": -4.85,
+      "drawdown_pct": -8.25
+    },
+    {
+      "time": "2026-08-21",
+      "equity_pct": -7.94,
+      "gross_equity_pct": -4.84,
+      "drawdown_pct": -8.24
+    },
+    {
+      "time": "2026-08-24",
+      "equity_pct": -8.02,
+      "gross_equity_pct": -4.93,
+      "drawdown_pct": -8.32
+    },
+    {
+      "time": "2026-08-25",
+      "equity_pct": -8.05,
+      "gross_equity_pct": -4.96,
+      "drawdown_pct": -8.35
+    },
+    {
+      "time": "2026-08-26",
+      "equity_pct": -7.85,
+      "gross_equity_pct": -4.74,
+      "drawdown_pct": -8.15
+    },
+    {
+      "time": "2026-08-27",
+      "equity_pct": -7.79,
+      "gross_equity_pct": -4.69,
+      "drawdown_pct": -8.1
+    },
+    {
+      "time": "2026-08-28",
+      "equity_pct": -7.86,
+      "gross_equity_pct": -4.74,
+      "drawdown_pct": -8.17
+    },
+    {
+      "time": "2026-08-31",
+      "equity_pct": -8.05,
+      "gross_equity_pct": -4.92,
+      "drawdown_pct": -8.35
+    },
+    {
+      "time": "2026-09-01",
+      "equity_pct": -7.91,
+      "gross_equity_pct": -4.78,
+      "drawdown_pct": -8.21
+    },
+    {
+      "time": "2026-09-02",
+      "equity_pct": -7.91,
+      "gross_equity_pct": -4.78,
+      "drawdown_pct": -8.21
+    },
+    {
+      "time": "2026-09-03",
+      "equity_pct": -7.94,
+      "gross_equity_pct": -4.79,
+      "drawdown_pct": -8.25
+    },
+    {
+      "time": "2026-09-04",
+      "equity_pct": -7.91,
+      "gross_equity_pct": -4.73,
+      "drawdown_pct": -8.21
+    },
+    {
+      "time": "2026-09-07",
+      "equity_pct": -8.07,
+      "gross_equity_pct": -4.9,
+      "drawdown_pct": -8.37
+    },
+    {
+      "time": "2026-09-08",
+      "equity_pct": -8.06,
+      "gross_equity_pct": -4.88,
+      "drawdown_pct": -8.36
+    },
+    {
+      "time": "2026-09-09",
+      "equity_pct": -7.93,
+      "gross_equity_pct": -4.75,
+      "drawdown_pct": -8.23
+    },
+    {
+      "time": "2026-09-10",
+      "equity_pct": -7.85,
+      "gross_equity_pct": -4.66,
+      "drawdown_pct": -8.15
+    },
+    {
+      "time": "2026-09-11",
+      "equity_pct": -7.86,
+      "gross_equity_pct": -4.68,
+      "drawdown_pct": -8.17
+    },
+    {
+      "time": "2026-09-15",
+      "equity_pct": -7.81,
+      "gross_equity_pct": -4.63,
+      "drawdown_pct": -8.11
+    },
+    {
+      "time": "2026-09-16",
+      "equity_pct": -8.0,
+      "gross_equity_pct": -4.83,
+      "drawdown_pct": -8.3
+    },
+    {
+      "time": "2026-09-17",
+      "equity_pct": -7.87,
+      "gross_equity_pct": -4.69,
+      "drawdown_pct": -8.17
+    },
+    {
+      "time": "2026-09-18",
+      "equity_pct": -7.81,
+      "gross_equity_pct": -4.62,
+      "drawdown_pct": -8.11
+    },
+    {
+      "time": "2026-09-21",
+      "equity_pct": -7.37,
+      "gross_equity_pct": -4.17,
+      "drawdown_pct": -7.67
+    },
+    {
+      "time": "2026-09-22",
+      "equity_pct": -7.37,
+      "gross_equity_pct": -4.12,
+      "drawdown_pct": -7.67
+    },
+    {
+      "time": "2026-09-23",
+      "equity_pct": -7.39,
+      "gross_equity_pct": -4.14,
+      "drawdown_pct": -7.69
+    },
+    {
+      "time": "2026-09-24",
+      "equity_pct": -7.43,
+      "gross_equity_pct": -4.19,
+      "drawdown_pct": -7.74
+    },
+    {
+      "time": "2026-09-25",
+      "equity_pct": -7.57,
+      "gross_equity_pct": -4.27,
+      "drawdown_pct": -7.87
+    },
+    {
+      "time": "2026-09-28",
+      "equity_pct": -7.78,
+      "gross_equity_pct": -4.46,
+      "drawdown_pct": -8.08
+    },
+    {
+      "time": "2026-09-29",
+      "equity_pct": -7.71,
+      "gross_equity_pct": -4.37,
+      "drawdown_pct": -8.01
+    },
+    {
+      "time": "2026-09-30",
+      "equity_pct": -7.76,
+      "gross_equity_pct": -4.39,
+      "drawdown_pct": -8.06
+    },
+    {
+      "time": "2026-10-01",
+      "equity_pct": -7.47,
+      "gross_equity_pct": -4.06,
+      "drawdown_pct": -7.77
+    },
+    {
+      "time": "2026-10-05",
+      "equity_pct": -7.62,
+      "gross_equity_pct": -4.22,
+      "drawdown_pct": -7.92
+    },
+    {
+      "time": "2026-10-06",
+      "equity_pct": -7.48,
+      "gross_equity_pct": -4.05,
+      "drawdown_pct": -7.78
+    },
+    {
+      "time": "2026-10-07",
+      "equity_pct": -7.65,
+      "gross_equity_pct": -4.19,
+      "drawdown_pct": -7.95
+    },
+    {
+      "time": "2026-10-08",
+      "equity_pct": -7.89,
+      "gross_equity_pct": -4.44,
+      "drawdown_pct": -8.19
+    },
+    {
+      "time": "2026-10-09",
+      "equity_pct": -7.93,
+      "gross_equity_pct": -4.49,
+      "drawdown_pct": -8.23
+    },
+    {
+      "time": "2026-10-12",
+      "equity_pct": -8.05,
+      "gross_equity_pct": -4.61,
+      "drawdown_pct": -8.35
+    },
+    {
+      "time": "2026-10-13",
+      "equity_pct": -7.96,
+      "gross_equity_pct": -4.51,
+      "drawdown_pct": -8.26
+    },
+    {
+      "time": "2026-10-14",
+      "equity_pct": -7.98,
+      "gross_equity_pct": -4.51,
+      "drawdown_pct": -8.28
+    },
+    {
+      "time": "2026-10-15",
+      "equity_pct": -7.7,
+      "gross_equity_pct": -4.14,
+      "drawdown_pct": -8.01
+    },
+    {
+      "time": "2026-10-16",
+      "equity_pct": -7.8,
+      "gross_equity_pct": -4.16,
+      "drawdown_pct": -8.1
+    },
+    {
+      "time": "2026-10-19",
+      "equity_pct": -7.79,
+      "gross_equity_pct": -4.12,
+      "drawdown_pct": -8.09
+    },
+    {
+      "time": "2026-10-21",
+      "equity_pct": -7.88,
+      "gross_equity_pct": -4.19,
+      "drawdown_pct": -8.18
+    },
+    {
+      "time": "2026-10-22",
+      "equity_pct": -7.91,
+      "gross_equity_pct": -4.22,
+      "drawdown_pct": -8.21
+    },
+    {
+      "time": "2026-10-23",
+      "equity_pct": -8.09,
+      "gross_equity_pct": -4.41,
+      "drawdown_pct": -8.39
+    },
+    {
+      "time": "2026-10-26",
+      "equity_pct": -8.04,
+      "gross_equity_pct": -4.36,
+      "drawdown_pct": -8.34
+    },
+    {
+      "time": "2026-10-27",
+      "equity_pct": -7.91,
+      "gross_equity_pct": -4.22,
+      "drawdown_pct": -8.21
+    },
+    {
+      "time": "2026-10-28",
+      "equity_pct": -7.96,
+      "gross_equity_pct": -4.25,
+      "drawdown_pct": -8.26
+    },
+    {
+      "time": "2026-10-29",
+      "equity_pct": -7.83,
+      "gross_equity_pct": -4.11,
+      "drawdown_pct": -8.13
+    },
+    {
+      "time": "2026-10-30",
+      "equity_pct": -7.89,
+      "gross_equity_pct": -4.15,
+      "drawdown_pct": -8.2
+    },
+    {
+      "time": "2026-11-02",
+      "equity_pct": -7.5,
+      "gross_equity_pct": -3.74,
+      "drawdown_pct": -7.8
+    },
+    {
+      "time": "2026-11-03",
+      "equity_pct": -7.52,
+      "gross_equity_pct": -3.76,
+      "drawdown_pct": -7.82
+    },
+    {
+      "time": "2026-11-04",
+      "equity_pct": -7.47,
+      "gross_equity_pct": -3.71,
+      "drawdown_pct": -7.77
+    },
+    {
+      "time": "2026-11-05",
+      "equity_pct": -7.47,
+      "gross_equity_pct": -3.72,
+      "drawdown_pct": -7.78
+    },
+    {
+      "time": "2026-11-06",
+      "equity_pct": -7.51,
+      "gross_equity_pct": -3.73,
+      "drawdown_pct": -7.81
+    },
+    {
+      "time": "2026-11-09",
+      "equity_pct": -7.29,
+      "gross_equity_pct": -3.47,
+      "drawdown_pct": -7.59
+    },
+    {
+      "time": "2026-11-11",
+      "equity_pct": -7.29,
+      "gross_equity_pct": -3.47,
+      "drawdown_pct": -7.59
+    },
+    {
+      "time": "2026-11-12",
+      "equity_pct": -7.18,
+      "gross_equity_pct": -3.36,
+      "drawdown_pct": -7.49
+    },
+    {
+      "time": "2026-11-13",
+      "equity_pct": -7.17,
+      "gross_equity_pct": -3.32,
+      "drawdown_pct": -7.47
+    },
+    {
+      "time": "2026-11-16",
+      "equity_pct": -7.36,
+      "gross_equity_pct": -3.52,
+      "drawdown_pct": -7.66
+    },
+    {
+      "time": "2026-11-17",
+      "equity_pct": -7.57,
+      "gross_equity_pct": -3.74,
+      "drawdown_pct": -7.87
+    },
+    {
+      "time": "2026-11-18",
+      "equity_pct": -7.75,
+      "gross_equity_pct": -3.9,
+      "drawdown_pct": -8.05
+    },
+    {
+      "time": "2026-11-19",
+      "equity_pct": -8.37,
+      "gross_equity_pct": -4.54,
+      "drawdown_pct": -8.67
+    },
+    {
+      "time": "2026-11-20",
+      "equity_pct": -9.08,
+      "gross_equity_pct": -5.28,
+      "drawdown_pct": -9.38
+    },
+    {
+      "time": "2026-11-23",
+      "equity_pct": -8.27,
+      "gross_equity_pct": -4.39,
+      "drawdown_pct": -8.57
+    },
+    {
+      "time": "2026-11-25",
+      "equity_pct": -8.83,
+      "gross_equity_pct": -4.94,
+      "drawdown_pct": -9.13
+    },
+    {
+      "time": "2026-11-26",
+      "equity_pct": -8.47,
+      "gross_equity_pct": -4.54,
+      "drawdown_pct": -8.77
+    },
+    {
+      "time": "2026-11-27",
+      "equity_pct": -8.46,
+      "gross_equity_pct": -4.45,
+      "drawdown_pct": -8.76
+    },
+    {
+      "time": "2026-11-30",
+      "equity_pct": -8.47,
+      "gross_equity_pct": -4.37,
+      "drawdown_pct": -8.77
+    },
+    {
+      "time": "2026-12-01",
+      "equity_pct": -8.3,
+      "gross_equity_pct": -4.12,
+      "drawdown_pct": -8.6
+    },
+    {
+      "time": "2026-12-02",
+      "equity_pct": -8.32,
+      "gross_equity_pct": -4.11,
+      "drawdown_pct": -8.62
+    }
+  ],
+  "leaderboard": [
+    {
+      "pair_id": "TATAPOWER_NTPC",
+      "sector": "Power & Utilities",
+      "trades": 2,
+      "win_rate_pct": 100.0,
+      "profit_factor": 5.74,
+      "cum_net_pnl_pct": 5.74,
+      "avg_net_pnl_pct": 2.87,
+      "avg_hold_days": 12.0
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "sector": "Metals & Mining",
+      "trades": 5,
+      "win_rate_pct": 60.0,
+      "profit_factor": 2.07,
+      "cum_net_pnl_pct": 2.2,
+      "avg_net_pnl_pct": 0.44,
+      "avg_hold_days": 11.2
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 80.0,
+      "profit_factor": 2.52,
+      "cum_net_pnl_pct": 1.52,
+      "avg_net_pnl_pct": 0.3,
+      "avg_hold_days": 9.2
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "sector": "Information Technology",
+      "trades": 5,
+      "win_rate_pct": 60.0,
+      "profit_factor": 1.35,
+      "cum_net_pnl_pct": 1.45,
+      "avg_net_pnl_pct": 0.29,
+      "avg_hold_days": 11.6
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "sector": "Metals & Mining",
+      "trades": 5,
+      "win_rate_pct": 60.0,
+      "profit_factor": 1.15,
+      "cum_net_pnl_pct": 1.15,
+      "avg_net_pnl_pct": 0.23,
+      "avg_hold_days": 14.6
+    },
+    {
+      "pair_id": "GAIL_ONGC",
+      "sector": "Oil, Gas & Fuels",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "cum_net_pnl_pct": 0.0,
+      "avg_net_pnl_pct": 0.0,
+      "avg_hold_days": 11.0
+    },
+    {
+      "pair_id": "BANKBARODA_CANBK",
+      "sector": "Financial Services",
+      "trades": 2,
+      "win_rate_pct": 50.0,
+      "profit_factor": 0.07,
+      "cum_net_pnl_pct": -0.27,
+      "avg_net_pnl_pct": -0.13,
+      "avg_hold_days": 7.0
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "sector": "Power & Utilities",
+      "trades": 5,
+      "win_rate_pct": 40.0,
+      "profit_factor": 0.63,
+      "cum_net_pnl_pct": -0.91,
+      "avg_net_pnl_pct": -0.18,
+      "avg_hold_days": 8.8
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "sector": "Power & Utilities",
+      "trades": 5,
+      "win_rate_pct": 60.0,
+      "profit_factor": 0.82,
+      "cum_net_pnl_pct": -1.14,
+      "avg_net_pnl_pct": -0.23,
+      "avg_hold_days": 19.2
+    },
+    {
+      "pair_id": "CIPLA_LUPIN",
+      "sector": "Healthcare",
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "cum_net_pnl_pct": -1.72,
+      "avg_net_pnl_pct": -1.72,
+      "avg_hold_days": 11.0
+    },
+    {
+      "pair_id": "TATAPOWER_POWERGRID",
+      "sector": "Power & Utilities",
+      "trades": 3,
+      "win_rate_pct": 33.33,
+      "profit_factor": 0.67,
+      "cum_net_pnl_pct": -1.81,
+      "avg_net_pnl_pct": -0.6,
+      "avg_hold_days": 8.7
+    },
+    {
+      "pair_id": "UNIONBANK_BANKINDIA",
+      "sector": "Financial Services",
+      "trades": 2,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "cum_net_pnl_pct": -2.0,
+      "avg_net_pnl_pct": -1.0,
+      "avg_hold_days": 16.5
+    },
+    {
+      "pair_id": "LUPIN_SUNPHARMA",
+      "sector": "Healthcare",
+      "trades": 4,
+      "win_rate_pct": 50.0,
+      "profit_factor": 0.53,
+      "cum_net_pnl_pct": -2.94,
+      "avg_net_pnl_pct": -0.73,
+      "avg_hold_days": 11.5
+    },
+    {
+      "pair_id": "MAHABANK_LICHSGFIN",
+      "sector": "Financial Services",
+      "trades": 3,
+      "win_rate_pct": 33.33,
+      "profit_factor": 0.31,
+      "cum_net_pnl_pct": -3.69,
+      "avg_net_pnl_pct": -1.23,
+      "avg_hold_days": 10.0
+    },
+    {
+      "pair_id": "NTPC_POWERGRID",
+      "sector": "Power & Utilities",
+      "trades": 2,
+      "win_rate_pct": 50.0,
+      "profit_factor": 0.15,
+      "cum_net_pnl_pct": -4.51,
+      "avg_net_pnl_pct": -2.25,
+      "avg_hold_days": 12.0
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 60.0,
+      "profit_factor": 0.36,
+      "cum_net_pnl_pct": -4.86,
+      "avg_net_pnl_pct": -0.97,
+      "avg_hold_days": 10.4
+    },
+    {
+      "pair_id": "YESBANK_PNB",
+      "sector": "Financial Services",
+      "trades": 4,
+      "win_rate_pct": 25.0,
+      "profit_factor": 0.17,
+      "cum_net_pnl_pct": -5.64,
+      "avg_net_pnl_pct": -1.41,
+      "avg_hold_days": 22.8
+    },
+    {
+      "pair_id": "GAIL_OIL",
+      "sector": "Oil, Gas & Fuels",
+      "trades": 2,
+      "win_rate_pct": 0.0,
+      "profit_factor": 0.0,
+      "cum_net_pnl_pct": -6.29,
+      "avg_net_pnl_pct": -3.15,
+      "avg_hold_days": 9.0
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 20.0,
+      "profit_factor": 0.06,
+      "cum_net_pnl_pct": -6.33,
+      "avg_net_pnl_pct": -1.27,
+      "avg_hold_days": 8.0
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 20.0,
+      "profit_factor": 0.07,
+      "cum_net_pnl_pct": -10.4,
+      "avg_net_pnl_pct": -2.08,
+      "avg_hold_days": 9.6
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 40.0,
+      "profit_factor": 0.03,
+      "cum_net_pnl_pct": -11.63,
+      "avg_net_pnl_pct": -2.33,
+      "avg_hold_days": 25.2
+    },
+    {
+      "pair_id": "MAHABANK_PNB",
+      "sector": "Financial Services",
+      "trades": 5,
+      "win_rate_pct": 20.0,
+      "profit_factor": 0.06,
+      "cum_net_pnl_pct": -14.79,
+      "avg_net_pnl_pct": -2.96,
+      "avg_hold_days": 9.6
+    }
+  ],
+  "trades": [
+    {
+      "pair_id": "MAHABANK_PNB",
+      "stock_y": "MAHABANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-04",
+      "exit_date": "2025-12-12",
+      "hold_days": 6,
+      "entry_z": -1.631,
+      "exit_z": -0.151,
+      "beta": 0.5509,
+      "entry_y": 54.76,
+      "exit_y": 55.79,
+      "entry_x": 116.41,
+      "exit_x": 114.53,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.46,
+      "net_pnl_pct": 1.01,
+      "net_pnl_eq": 0.1264
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "stock_y": "NHPC",
+      "stock_x": "TATAPOWER",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-04",
+      "exit_date": "2025-12-18",
+      "hold_days": 10,
+      "entry_z": -1.643,
+      "exit_z": -1.2,
+      "beta": 1.2351,
+      "entry_y": 75.23,
+      "exit_y": 73.47,
+      "entry_x": 381.24,
+      "exit_x": 375.18,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.47,
+      "net_pnl_pct": 0.02,
+      "net_pnl_eq": 0.0022
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "stock_y": "JSWENERGY",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-15",
+      "exit_date": "2025-12-18",
+      "hold_days": 3,
+      "entry_z": -1.157,
+      "exit_z": -0.78,
+      "beta": 1.9119,
+      "entry_y": 482.46,
+      "exit_y": 473.64,
+      "entry_x": 314.2,
+      "exit_x": 313.18,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.11,
+      "net_pnl_pct": -0.56,
+      "net_pnl_eq": -0.0701
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "stock_y": "JINDALSTEL",
+      "stock_x": "HINDALCO",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-11",
+      "exit_date": "2025-12-26",
+      "hold_days": 10,
+      "entry_z": -1.812,
+      "exit_z": -1.705,
+      "beta": 0.3583,
+      "entry_y": 1007.2,
+      "exit_y": 996.12,
+      "entry_x": 821.71,
+      "exit_x": 860.76,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -2.06,
+      "net_pnl_pct": -2.51,
+      "net_pnl_eq": -0.3149
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "MAHABANK",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2025-12-12",
+      "exit_date": "2025-12-29",
+      "hold_days": 10,
+      "entry_z": 1.355,
+      "exit_z": 1.488,
+      "beta": 1.6086,
+      "entry_y": 276.36,
+      "exit_y": 278.98,
+      "entry_x": 55.79,
+      "exit_x": 55.3,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -0.9,
+      "net_pnl_pct": -1.35,
+      "net_pnl_eq": -0.1691
+    },
+    {
+      "pair_id": "GAIL_OIL",
+      "stock_y": "GAIL",
+      "stock_x": "OIL",
+      "sector": "Oil, Gas & Fuels",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-12",
+      "exit_date": "2025-12-30",
+      "hold_days": 11,
+      "entry_z": -1.848,
+      "exit_z": -1.482,
+      "beta": 0.313,
+      "entry_y": 164.38,
+      "exit_y": 164.72,
+      "entry_x": 390.8,
+      "exit_x": 394.82,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -0.09,
+      "net_pnl_pct": -0.54,
+      "net_pnl_eq": -0.0674
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "stock_y": "UNIONBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2025-12-18",
+      "exit_date": "2025-12-30",
+      "hold_days": 7,
+      "entry_z": 1.67,
+      "exit_z": -0.079,
+      "beta": 0.9372,
+      "entry_y": 148.76,
+      "exit_y": 145.22,
+      "entry_x": 115.7,
+      "exit_x": 116.82,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.22,
+      "net_pnl_pct": 0.77,
+      "net_pnl_eq": 0.0954
+    },
+    {
+      "pair_id": "GAIL_ONGC",
+      "stock_y": "GAIL",
+      "stock_x": "ONGC",
+      "sector": "Oil, Gas & Fuels",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-15",
+      "exit_date": "2025-12-31",
+      "hold_days": 11,
+      "entry_z": -1.809,
+      "exit_z": -1.23,
+      "beta": 0.4453,
+      "entry_y": 165.01,
+      "exit_y": 165.06,
+      "entry_x": 223.65,
+      "exit_x": 220.54,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": 0.45,
+      "net_pnl_pct": -0.0,
+      "net_pnl_eq": -0.0002
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "stock_y": "AXISBANK",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2025-12-23",
+      "exit_date": "2026-01-07",
+      "hold_days": 10,
+      "entry_z": -1.623,
+      "exit_z": -0.83,
+      "beta": 0.9332,
+      "entry_y": 1238.05,
+      "exit_y": 1292.0,
+      "entry_x": 959.01,
+      "exit_x": 1004.59,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 0.46,
+      "net_pnl_pct": 0.01,
+      "net_pnl_eq": 0.0008
+    },
+    {
+      "pair_id": "LUPIN_SUNPHARMA",
+      "stock_y": "LUPIN",
+      "stock_x": "SUNPHARMA",
+      "sector": "Healthcare",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2025-12-24",
+      "exit_date": "2026-01-08",
+      "hold_days": 10,
+      "entry_z": 1.707,
+      "exit_z": 2.796,
+      "beta": 0.5299,
+      "entry_y": 2094.81,
+      "exit_y": 2204.91,
+      "entry_x": 1740.01,
+      "exit_x": 1750.02,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -3.24,
+      "net_pnl_pct": -3.69,
+      "net_pnl_eq": -0.4603
+    },
+    {
+      "pair_id": "YESBANK_PNB",
+      "stock_y": "YESBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-01-05",
+      "exit_date": "2026-01-09",
+      "hold_days": 4,
+      "entry_z": -1.151,
+      "exit_z": 0.1,
+      "beta": 0.7206,
+      "entry_y": 22.35,
+      "exit_y": 22.62,
+      "entry_x": 122.44,
+      "exit_x": 119.52,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.61,
+      "net_pnl_pct": 1.16,
+      "net_pnl_eq": 0.1446
+    },
+    {
+      "pair_id": "GAIL_OIL",
+      "stock_y": "GAIL",
+      "stock_x": "OIL",
+      "sector": "Oil, Gas & Fuels",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-01-05",
+      "exit_date": "2026-01-14",
+      "hold_days": 7,
+      "entry_z": -1.215,
+      "exit_z": -3.405,
+      "beta": 0.4882,
+      "entry_y": 169.61,
+      "exit_y": 159.54,
+      "entry_x": 418.27,
+      "exit_x": 435.05,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -5.3,
+      "net_pnl_pct": -5.75,
+      "net_pnl_eq": -0.7176
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "stock_y": "TECHM",
+      "stock_x": "PERSISTENT",
+      "sector": "Information Technology",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2025-12-29",
+      "exit_date": "2026-01-19",
+      "hold_days": 15,
+      "entry_z": 1.703,
+      "exit_z": 1.971,
+      "beta": 0.2597,
+      "entry_y": 780.11,
+      "exit_y": 816.84,
+      "entry_x": 6255.75,
+      "exit_x": 6350.09,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.73,
+      "net_pnl_pct": -1.18,
+      "net_pnl_eq": -0.147
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "stock_y": "CHOLAFIN",
+      "stock_x": "BAJAJFINSV",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-12",
+      "exit_date": "2026-01-21",
+      "hold_days": 7,
+      "entry_z": 1.534,
+      "exit_z": 0.013,
+      "beta": 1.1291,
+      "entry_y": 1713.05,
+      "exit_y": 1638.13,
+      "entry_x": 1990.3,
+      "exit_x": 1963.22,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.13,
+      "net_pnl_pct": 0.68,
+      "net_pnl_eq": 0.0845
+    },
+    {
+      "pair_id": "TATAPOWER_POWERGRID",
+      "stock_y": "TATAPOWER",
+      "stock_x": "POWERGRID",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-01-13",
+      "exit_date": "2026-01-21",
+      "hold_days": 6,
+      "entry_z": -1.155,
+      "exit_z": -3.347,
+      "beta": 0.513,
+      "entry_y": 368.32,
+      "exit_y": 349.78,
+      "entry_x": 252.06,
+      "exit_x": 245.25,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -2.41,
+      "net_pnl_pct": -2.86,
+      "net_pnl_eq": -0.3523
+    },
+    {
+      "pair_id": "MAHABANK_PNB",
+      "stock_y": "MAHABANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-09",
+      "exit_date": "2026-01-23",
+      "hold_days": 10,
+      "entry_z": 1.789,
+      "exit_z": 2.793,
+      "beta": 0.6937,
+      "entry_y": 60.17,
+      "exit_y": 65.11,
+      "entry_x": 119.52,
+      "exit_x": 122.93,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -3.68,
+      "net_pnl_pct": -4.13,
+      "net_pnl_eq": -0.511
+    },
+    {
+      "pair_id": "BANKBARODA_CANBK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "CANBK",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-09",
+      "exit_date": "2026-01-23",
+      "hold_days": 10,
+      "entry_z": 1.194,
+      "exit_z": 0.939,
+      "beta": 0.6412,
+      "entry_y": 290.16,
+      "exit_y": 296.85,
+      "entry_x": 145.6,
+      "exit_x": 150.73,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.16,
+      "net_pnl_pct": -0.29,
+      "net_pnl_eq": -0.0364
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "stock_y": "JSWENERGY",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-01-12",
+      "exit_date": "2026-01-28",
+      "hold_days": 11,
+      "entry_z": -1.551,
+      "exit_z": -3.784,
+      "beta": 1.5071,
+      "entry_y": 488.34,
+      "exit_y": 440.5,
+      "entry_x": 327.52,
+      "exit_x": 335.25,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -5.33,
+      "net_pnl_pct": -5.78,
+      "net_pnl_eq": -0.7137
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "stock_y": "NHPC",
+      "stock_x": "TATAPOWER",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-15",
+      "exit_date": "2026-01-29",
+      "hold_days": 9,
+      "entry_z": 1.77,
+      "exit_z": 1.035,
+      "beta": 1.3686,
+      "entry_y": 79.63,
+      "exit_y": 77.58,
+      "entry_x": 365.14,
+      "exit_x": 355.2,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.43,
+      "net_pnl_pct": -0.88,
+      "net_pnl_eq": -0.1078
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "stock_y": "TATASTEEL",
+      "stock_x": "JINDALSTEL",
+      "sector": "Metals & Mining",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-21",
+      "exit_date": "2026-02-03",
+      "hold_days": 8,
+      "entry_z": 1.646,
+      "exit_z": -0.027,
+      "beta": 0.6945,
+      "entry_y": 179.85,
+      "exit_y": 189.67,
+      "entry_x": 1048.52,
+      "exit_x": 1162.92,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.3,
+      "net_pnl_pct": 0.85,
+      "net_pnl_eq": 0.1038
+    },
+    {
+      "pair_id": "NTPC_POWERGRID",
+      "stock_y": "NTPC",
+      "stock_x": "POWERGRID",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-01-21",
+      "exit_date": "2026-02-17",
+      "hold_days": 18,
+      "entry_z": 1.381,
+      "exit_z": 1.517,
+      "beta": 0.1925,
+      "entry_y": 329.52,
+      "exit_y": 361.35,
+      "entry_x": 245.25,
+      "exit_x": 294.49,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -4.86,
+      "net_pnl_pct": -5.31,
+      "net_pnl_eq": -0.6484
+    },
+    {
+      "pair_id": "MAHABANK_PNB",
+      "stock_y": "MAHABANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-02-02",
+      "exit_date": "2026-02-23",
+      "hold_days": 15,
+      "entry_z": 1.835,
+      "exit_z": 0.884,
+      "beta": 1.0339,
+      "entry_y": 59.57,
+      "exit_y": 68.32,
+      "entry_x": 117.58,
+      "exit_x": 126.72,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -3.27,
+      "net_pnl_pct": -3.72,
+      "net_pnl_eq": -0.4509
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "stock_y": "BANKBARODA",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-02-18",
+      "exit_date": "2026-02-23",
+      "hold_days": 3,
+      "entry_z": -0.865,
+      "exit_z": 0.062,
+      "beta": 0.3782,
+      "entry_y": 293.75,
+      "exit_y": 301.21,
+      "entry_x": 1197.22,
+      "exit_x": 1200.36,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 0.88,
+      "net_pnl_pct": 0.43,
+      "net_pnl_eq": 0.0517
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "stock_y": "AXISBANK",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-02-18",
+      "exit_date": "2026-02-24",
+      "hold_days": 4,
+      "entry_z": -1.317,
+      "exit_z": 0.04,
+      "beta": 0.4526,
+      "entry_y": 1361.95,
+      "exit_y": 1396.92,
+      "entry_x": 1197.22,
+      "exit_x": 1210.19,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.12,
+      "net_pnl_pct": 0.67,
+      "net_pnl_eq": 0.0804
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "stock_y": "TECHM",
+      "stock_x": "PERSISTENT",
+      "sector": "Information Technology",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-02-04",
+      "exit_date": "2026-02-25",
+      "hold_days": 15,
+      "entry_z": 1.779,
+      "exit_z": -0.109,
+      "beta": 0.5577,
+      "entry_y": 797.99,
+      "exit_y": 654.97,
+      "entry_x": 6039.03,
+      "exit_x": 4775.41,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 3.3,
+      "net_pnl_pct": 2.85,
+      "net_pnl_eq": 0.3442
+    },
+    {
+      "pair_id": "TATAPOWER_POWERGRID",
+      "stock_y": "TATAPOWER",
+      "stock_x": "POWERGRID",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-02-13",
+      "exit_date": "2026-03-02",
+      "hold_days": 11,
+      "entry_z": -1.559,
+      "exit_z": -0.817,
+      "beta": 0.5077,
+      "entry_y": 374.68,
+      "exit_y": 353.81,
+      "entry_x": 287.31,
+      "exit_x": 285.34,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -2.23,
+      "net_pnl_pct": -2.68,
+      "net_pnl_eq": -0.3213
+    },
+    {
+      "pair_id": "BANKBARODA_CANBK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "CANBK",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-03-05",
+      "exit_date": "2026-03-11",
+      "hold_days": 4,
+      "entry_z": 1.14,
+      "exit_z": 1.486,
+      "beta": 0.6592,
+      "entry_y": 291.62,
+      "exit_y": 285.76,
+      "entry_x": 143.27,
+      "exit_x": 138.43,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.47,
+      "net_pnl_pct": 0.02,
+      "net_pnl_eq": 0.0027
+    },
+    {
+      "pair_id": "YESBANK_PNB",
+      "stock_y": "YESBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-01-29",
+      "exit_date": "2026-03-13",
+      "hold_days": 30,
+      "entry_z": -1.772,
+      "exit_z": -2.559,
+      "beta": 0.3934,
+      "entry_y": 21.48,
+      "exit_y": 19.22,
+      "entry_x": 121.27,
+      "exit_x": 112.72,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -5.56,
+      "net_pnl_pct": -6.01,
+      "net_pnl_eq": -0.726
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "stock_y": "TATASTEEL",
+      "stock_x": "JINDALSTEL",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-16",
+      "exit_date": "2026-03-18",
+      "hold_days": 2,
+      "entry_z": -1.612,
+      "exit_z": -0.004,
+      "beta": 1.0065,
+      "entry_y": 179.3,
+      "exit_y": 192.43,
+      "entry_x": 1134.97,
+      "exit_x": 1155.23,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.05,
+      "net_pnl_pct": 1.6,
+      "net_pnl_eq": 0.1906
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "MAHABANK",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-18",
+      "exit_date": "2026-03-20",
+      "hold_days": 2,
+      "entry_z": -1.737,
+      "exit_z": -3.211,
+      "beta": 0.2775,
+      "entry_y": 274.42,
+      "exit_y": 267.21,
+      "entry_x": 61.86,
+      "exit_x": 62.11,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -2.15,
+      "net_pnl_pct": -2.6,
+      "net_pnl_eq": -0.3091
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "stock_y": "BANKBARODA",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-18",
+      "exit_date": "2026-03-24",
+      "hold_days": 4,
+      "entry_z": -1.623,
+      "exit_z": -3.277,
+      "beta": 0.2195,
+      "entry_y": 274.42,
+      "exit_y": 261.93,
+      "entry_x": 1048.6,
+      "exit_x": 1036.52,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -3.53,
+      "net_pnl_pct": -3.98,
+      "net_pnl_eq": -0.4731
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "stock_y": "AXISBANK",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-19",
+      "exit_date": "2026-03-24",
+      "hold_days": 3,
+      "entry_z": -1.708,
+      "exit_z": -3.615,
+      "beta": 0.3841,
+      "entry_y": 1220.06,
+      "exit_y": 1186.09,
+      "entry_x": 1030.92,
+      "exit_x": 1036.52,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -2.16,
+      "net_pnl_pct": -2.61,
+      "net_pnl_eq": -0.308
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "stock_y": "UNIONBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-02-19",
+      "exit_date": "2026-03-30",
+      "hold_days": 25,
+      "entry_z": 1.588,
+      "exit_z": 1.134,
+      "beta": 2.0022,
+      "entry_y": 187.57,
+      "exit_y": 167.07,
+      "entry_x": 124.5,
+      "exit_x": 100.4,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -9.27,
+      "net_pnl_pct": -9.72,
+      "net_pnl_eq": -1.1651
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "stock_y": "CHOLAFIN",
+      "stock_x": "BAJAJFINSV",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-25",
+      "exit_date": "2026-03-30",
+      "hold_days": 2,
+      "entry_z": -1.782,
+      "exit_z": -1.363,
+      "beta": 0.8194,
+      "entry_y": 1441.43,
+      "exit_y": 1365.46,
+      "entry_x": 1719.33,
+      "exit_x": 1673.57,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.55,
+      "net_pnl_pct": -1.0,
+      "net_pnl_eq": -0.1166
+    },
+    {
+      "pair_id": "YESBANK_PNB",
+      "stock_y": "YESBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-03-19",
+      "exit_date": "2026-04-01",
+      "hold_days": 7,
+      "entry_z": -1.714,
+      "exit_z": -0.45,
+      "beta": 0.6851,
+      "entry_y": 18.56,
+      "exit_y": 17.66,
+      "entry_x": 107.38,
+      "exit_x": 101.6,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.0,
+      "net_pnl_pct": -0.45,
+      "net_pnl_eq": -0.0529
+    },
+    {
+      "pair_id": "MAHABANK_PNB",
+      "stock_y": "MAHABANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-03-18",
+      "exit_date": "2026-04-02",
+      "hold_days": 9,
+      "entry_z": 1.41,
+      "exit_z": 1.21,
+      "beta": 1.1016,
+      "entry_y": 61.86,
+      "exit_y": 62.05,
+      "entry_x": 108.89,
+      "exit_x": 99.12,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -4.64,
+      "net_pnl_pct": -5.09,
+      "net_pnl_eq": -0.6055
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "stock_y": "JINDALSTEL",
+      "stock_x": "HINDALCO",
+      "sector": "Metals & Mining",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-03-04",
+      "exit_date": "2026-04-07",
+      "hold_days": 21,
+      "entry_z": 1.794,
+      "exit_z": 0.146,
+      "beta": 0.4993,
+      "entry_y": 1222.91,
+      "exit_y": 1122.09,
+      "entry_x": 923.18,
+      "exit_x": 929.1,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 4.93,
+      "net_pnl_pct": 4.48,
+      "net_pnl_eq": 0.535
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "stock_y": "BANKBARODA",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-04-09",
+      "exit_date": "2026-04-24",
+      "hold_days": 10,
+      "entry_z": -1.184,
+      "exit_z": -1.127,
+      "beta": 0.2503,
+      "entry_y": 267.34,
+      "exit_y": 267.55,
+      "entry_x": 1041.33,
+      "exit_x": 1072.03,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.32,
+      "net_pnl_pct": -0.13,
+      "net_pnl_eq": -0.0155
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "stock_y": "JSWENERGY",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-04-27",
+      "exit_date": "2026-05-13",
+      "hold_days": 11,
+      "entry_z": 1.754,
+      "exit_z": -0.19,
+      "beta": 0.3518,
+      "entry_y": 544.65,
+      "exit_y": 516.19,
+      "entry_x": 395.8,
+      "exit_x": 384.14,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 3.1,
+      "net_pnl_pct": 2.65,
+      "net_pnl_eq": 0.3078
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "stock_y": "TECHM",
+      "stock_x": "PERSISTENT",
+      "sector": "Information Technology",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-05-06",
+      "exit_date": "2026-05-13",
+      "hold_days": 5,
+      "entry_z": 1.443,
+      "exit_z": -0.191,
+      "beta": 0.6515,
+      "entry_y": 709.49,
+      "exit_y": 673.24,
+      "entry_x": 4863.11,
+      "exit_x": 4838.2,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.19,
+      "net_pnl_pct": 1.74,
+      "net_pnl_eq": 0.2001
+    },
+    {
+      "pair_id": "MAHABANK_LICHSGFIN",
+      "stock_y": "MAHABANK",
+      "stock_x": "LICHSGFIN",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-04-29",
+      "exit_date": "2026-05-14",
+      "hold_days": 10,
+      "entry_z": 1.691,
+      "exit_z": 0.054,
+      "beta": 0.5773,
+      "entry_y": 77.12,
+      "exit_y": 79.29,
+      "entry_x": 542.02,
+      "exit_x": 559.03,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": -0.33,
+      "net_pnl_pct": -0.78,
+      "net_pnl_eq": -0.0901
+    },
+    {
+      "pair_id": "TATAPOWER_POWERGRID",
+      "stock_y": "TATAPOWER",
+      "stock_x": "POWERGRID",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-05-05",
+      "exit_date": "2026-05-18",
+      "hold_days": 9,
+      "entry_z": 1.732,
+      "exit_z": 0.135,
+      "beta": 0.5622,
+      "entry_y": 438.33,
+      "exit_y": 402.11,
+      "entry_x": 313.77,
+      "exit_x": 291.54,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 4.18,
+      "net_pnl_pct": 3.73,
+      "net_pnl_eq": 0.4306
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "stock_y": "CHOLAFIN",
+      "stock_x": "BAJAJFINSV",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-05-13",
+      "exit_date": "2026-05-20",
+      "hold_days": 5,
+      "entry_z": 1.394,
+      "exit_z": -0.043,
+      "beta": 0.9363,
+      "entry_y": 1567.18,
+      "exit_y": 1501.41,
+      "entry_x": 1747.41,
+      "exit_x": 1731.02,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.63,
+      "net_pnl_pct": 1.18,
+      "net_pnl_eq": 0.1391
+    },
+    {
+      "pair_id": "TATAPOWER_NTPC",
+      "stock_y": "TATAPOWER",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-05-05",
+      "exit_date": "2026-05-21",
+      "hold_days": 12,
+      "entry_z": 1.712,
+      "exit_z": 0.0,
+      "beta": 0.613,
+      "entry_y": 438.33,
+      "exit_y": 413.44,
+      "entry_x": 390.31,
+      "exit_x": 385.61,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 4.75,
+      "net_pnl_pct": 4.3,
+      "net_pnl_eq": 0.4969
+    },
+    {
+      "pair_id": "MAHABANK_LICHSGFIN",
+      "stock_y": "MAHABANK",
+      "stock_x": "LICHSGFIN",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-06-02",
+      "exit_date": "2026-06-16",
+      "hold_days": 10,
+      "entry_z": 1.379,
+      "exit_z": 2.9,
+      "beta": 1.7239,
+      "entry_y": 76.25,
+      "exit_y": 89.9,
+      "entry_x": 521.53,
+      "exit_x": 541.87,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -4.11,
+      "net_pnl_pct": -4.56,
+      "net_pnl_eq": -0.5356
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "stock_y": "NHPC",
+      "stock_x": "TATAPOWER",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-06-05",
+      "exit_date": "2026-06-22",
+      "hold_days": 11,
+      "entry_z": -1.351,
+      "exit_z": -0.763,
+      "beta": 0.4185,
+      "entry_y": 75.9,
+      "exit_y": 75.63,
+      "entry_x": 408.92,
+      "exit_x": 399.87,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 0.33,
+      "net_pnl_pct": -0.12,
+      "net_pnl_eq": -0.0139
+    },
+    {
+      "pair_id": "NTPC_POWERGRID",
+      "stock_y": "NTPC",
+      "stock_x": "POWERGRID",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-06-15",
+      "exit_date": "2026-06-23",
+      "hold_days": 6,
+      "entry_z": -1.61,
+      "exit_z": -0.028,
+      "beta": 0.7402,
+      "entry_y": 350.23,
+      "exit_y": 360.47,
+      "entry_x": 285.34,
+      "exit_x": 285.78,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.25,
+      "net_pnl_pct": 0.8,
+      "net_pnl_eq": 0.0936
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "stock_y": "JINDALSTEL",
+      "stock_x": "HINDALCO",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-06-15",
+      "exit_date": "2026-06-30",
+      "hold_days": 10,
+      "entry_z": -1.47,
+      "exit_z": -2.613,
+      "beta": 0.2344,
+      "entry_y": 1154.53,
+      "exit_y": 1066.89,
+      "entry_x": 1033.81,
+      "exit_x": 952.03,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -4.65,
+      "net_pnl_pct": -5.1,
+      "net_pnl_eq": -0.5962
+    },
+    {
+      "pair_id": "TATAPOWER_NTPC",
+      "stock_y": "TATAPOWER",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-06-18",
+      "exit_date": "2026-07-07",
+      "hold_days": 12,
+      "entry_z": 1.815,
+      "exit_z": -0.175,
+      "beta": 1.1168,
+      "entry_y": 400.47,
+      "exit_y": 377.05,
+      "entry_x": 349.84,
+      "exit_x": 348.66,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 1.89,
+      "net_pnl_pct": 1.44,
+      "net_pnl_eq": 0.1682
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "stock_y": "TATASTEEL",
+      "stock_x": "JINDALSTEL",
+      "sector": "Metals & Mining",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-06-22",
+      "exit_date": "2026-07-07",
+      "hold_days": 10,
+      "entry_z": 1.619,
+      "exit_z": 1.26,
+      "beta": 0.8727,
+      "entry_y": 199.3,
+      "exit_y": 191.0,
+      "entry_x": 1144.45,
+      "exit_x": 1052.02,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -1.54,
+      "net_pnl_pct": -1.99,
+      "net_pnl_eq": -0.2328
+    },
+    {
+      "pair_id": "MAHABANK_LICHSGFIN",
+      "stock_y": "MAHABANK",
+      "stock_x": "LICHSGFIN",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-07-01",
+      "exit_date": "2026-07-15",
+      "hold_days": 10,
+      "entry_z": 1.584,
+      "exit_z": -0.061,
+      "beta": 2.0039,
+      "entry_y": 91.75,
+      "exit_y": 80.0,
+      "entry_x": 554.86,
+      "exit_x": 541.13,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.1,
+      "net_pnl_pct": 1.65,
+      "net_pnl_eq": 0.192
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "stock_y": "TECHM",
+      "stock_x": "PERSISTENT",
+      "sector": "Information Technology",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-07-02",
+      "exit_date": "2026-07-16",
+      "hold_days": 10,
+      "entry_z": 1.02,
+      "exit_z": 2.049,
+      "beta": 0.5362,
+      "entry_y": 666.19,
+      "exit_y": 748.81,
+      "entry_x": 4368.83,
+      "exit_x": 5058.23,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -2.57,
+      "net_pnl_pct": -3.02,
+      "net_pnl_eq": -0.3496
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "stock_y": "NHPC",
+      "stock_x": "TATAPOWER",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-07-08",
+      "exit_date": "2026-07-23",
+      "hold_days": 11,
+      "entry_z": 1.771,
+      "exit_z": 1.54,
+      "beta": 0.5597,
+      "entry_y": 78.29,
+      "exit_y": 79.58,
+      "entry_x": 375.8,
+      "exit_x": 376.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -1.04,
+      "net_pnl_pct": -1.49,
+      "net_pnl_eq": -0.1729
+    },
+    {
+      "pair_id": "LUPIN_SUNPHARMA",
+      "stock_y": "LUPIN",
+      "stock_x": "SUNPHARMA",
+      "sector": "Healthcare",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-07-15",
+      "exit_date": "2026-07-24",
+      "hold_days": 7,
+      "entry_z": 1.536,
+      "exit_z": 0.045,
+      "beta": 0.2815,
+      "entry_y": 2462.15,
+      "exit_y": 2360.0,
+      "entry_x": 1955.0,
+      "exit_x": 1945.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.4,
+      "net_pnl_pct": 1.95,
+      "net_pnl_eq": 0.1176
+    },
+    {
+      "pair_id": "YESBANK_PNB",
+      "stock_y": "YESBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-05-22",
+      "exit_date": "2026-08-04",
+      "hold_days": 50,
+      "entry_z": 1.586,
+      "exit_z": 0.314,
+      "beta": 0.4426,
+      "entry_y": 21.6,
+      "exit_y": 23.0,
+      "entry_x": 99.38,
+      "exit_x": 113.49,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.11,
+      "net_pnl_pct": -0.34,
+      "net_pnl_eq": -0.0402
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "stock_y": "BANKBARODA",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-07-13",
+      "exit_date": "2026-08-05",
+      "hold_days": 17,
+      "entry_z": -1.711,
+      "exit_z": -1.502,
+      "beta": 0.7407,
+      "entry_y": 249.0,
+      "exit_y": 247.5,
+      "entry_x": 1023.5,
+      "exit_x": 1043.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -1.16,
+      "net_pnl_pct": -1.61,
+      "net_pnl_eq": -0.1863
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "MAHABANK",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-04-09",
+      "exit_date": "2026-08-10",
+      "hold_days": 83,
+      "entry_z": -1.543,
+      "exit_z": -0.708,
+      "beta": 0.2115,
+      "entry_y": 267.34,
+      "exit_y": 250.11,
+      "entry_x": 69.21,
+      "exit_x": 78.28,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -7.6,
+      "net_pnl_pct": -8.05,
+      "net_pnl_eq": -0.9346
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "stock_y": "CHOLAFIN",
+      "stock_x": "BAJAJFINSV",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-07-06",
+      "exit_date": "2026-08-10",
+      "hold_days": 25,
+      "entry_z": 1.462,
+      "exit_z": -0.24,
+      "beta": 0.879,
+      "entry_y": 1808.19,
+      "exit_y": 1875.9,
+      "entry_x": 1885.1,
+      "exit_x": 2009.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 0.55,
+      "net_pnl_pct": 0.1,
+      "net_pnl_eq": 0.0119
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "stock_y": "JINDALSTEL",
+      "stock_x": "HINDALCO",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-07-16",
+      "exit_date": "2026-08-18",
+      "hold_days": 23,
+      "entry_z": -1.824,
+      "exit_z": -1.081,
+      "beta": 0.4233,
+      "entry_y": 1040.04,
+      "exit_y": 1117.0,
+      "entry_x": 972.4,
+      "exit_x": 1048.95,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 3.12,
+      "net_pnl_pct": 2.67,
+      "net_pnl_eq": 0.1583
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "stock_y": "UNIONBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-09-02",
+      "exit_date": "2026-09-04",
+      "hold_days": 2,
+      "entry_z": 1.105,
+      "exit_z": 1.68,
+      "beta": 1.056,
+      "entry_y": 183.5,
+      "exit_y": 189.0,
+      "entry_x": 114.65,
+      "exit_x": 116.9,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.02,
+      "net_pnl_pct": -0.47,
+      "net_pnl_eq": -0.0536
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "stock_y": "JSWENERGY",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-06-19",
+      "exit_date": "2026-09-22",
+      "hold_days": 65,
+      "entry_z": 1.825,
+      "exit_z": -1.421,
+      "beta": 0.5994,
+      "entry_y": 573.25,
+      "exit_y": 517.0,
+      "entry_x": 354.69,
+      "exit_x": 323.41,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": 2.83,
+      "net_pnl_pct": 2.38,
+      "net_pnl_eq": 0.2788
+    },
+    {
+      "pair_id": "UNIONBANK_BANKINDIA",
+      "stock_y": "UNIONBANK",
+      "stock_x": "BANKINDIA",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-08-21",
+      "exit_date": "2026-09-25",
+      "hold_days": 24,
+      "entry_z": 1.746,
+      "exit_z": 1.301,
+      "beta": 1.2663,
+      "entry_y": 185.3,
+      "exit_y": 178.78,
+      "entry_x": 142.8,
+      "exit_x": 137.6,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -0.48,
+      "net_pnl_pct": -0.93,
+      "net_pnl_eq": -0.1072
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "stock_y": "UNIONBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-09-23",
+      "exit_date": "2026-09-29",
+      "hold_days": 4,
+      "entry_z": -1.625,
+      "exit_z": -1.332,
+      "beta": 1.0159,
+      "entry_y": 178.0,
+      "exit_y": 172.0,
+      "entry_x": 116.61,
+      "exit_x": 112.55,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.14,
+      "net_pnl_pct": -0.31,
+      "net_pnl_eq": -0.0361
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "stock_y": "TATASTEEL",
+      "stock_x": "JINDALSTEL",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-09-07",
+      "exit_date": "2026-10-01",
+      "hold_days": 17,
+      "entry_z": -1.609,
+      "exit_z": -1.285,
+      "beta": 0.6283,
+      "entry_y": 189.0,
+      "exit_y": 184.37,
+      "entry_x": 1164.5,
+      "exit_x": 1130.5,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 0.38,
+      "net_pnl_pct": -0.07,
+      "net_pnl_eq": -0.0078
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "stock_y": "AXISBANK",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-08-18",
+      "exit_date": "2026-10-06",
+      "hold_days": 33,
+      "entry_z": -1.764,
+      "exit_z": -0.752,
+      "beta": 0.2914,
+      "entry_y": 1223.9,
+      "exit_y": 1234.0,
+      "entry_x": 1059.6,
+      "exit_x": 962.1,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 2.52,
+      "net_pnl_pct": 2.07,
+      "net_pnl_eq": 0.2374
+    },
+    {
+      "pair_id": "JINDALSTEL_HINDALCO",
+      "stock_y": "JINDALSTEL",
+      "stock_x": "HINDALCO",
+      "sector": "Metals & Mining",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-09-30",
+      "exit_date": "2026-10-14",
+      "hold_days": 9,
+      "entry_z": 1.817,
+      "exit_z": -0.081,
+      "beta": 0.7535,
+      "entry_y": 1130.0,
+      "exit_y": 1034.0,
+      "entry_x": 950.2,
+      "exit_x": 899.2,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.06,
+      "net_pnl_pct": 1.61,
+      "net_pnl_eq": 0.1859
+    },
+    {
+      "pair_id": "JSWENERGY_NTPC",
+      "stock_y": "JSWENERGY",
+      "stock_x": "NTPC",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-10-07",
+      "exit_date": "2026-10-15",
+      "hold_days": 6,
+      "entry_z": -1.76,
+      "exit_z": 0.039,
+      "beta": 0.9825,
+      "entry_y": 494.9,
+      "exit_y": 490.0,
+      "entry_x": 317.12,
+      "exit_x": 309.99,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 0.62,
+      "net_pnl_pct": 0.17,
+      "net_pnl_eq": 0.0191
+    },
+    {
+      "pair_id": "LUPIN_SUNPHARMA",
+      "stock_y": "LUPIN",
+      "stock_x": "SUNPHARMA",
+      "sector": "Healthcare",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-09-15",
+      "exit_date": "2026-10-16",
+      "hold_days": 22,
+      "entry_z": -1.808,
+      "exit_z": -0.655,
+      "beta": 0.536,
+      "entry_y": 2095.0,
+      "exit_y": 1980.0,
+      "entry_x": 1854.6,
+      "exit_x": 1762.2,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -2.16,
+      "net_pnl_pct": -2.61,
+      "net_pnl_eq": -0.3014
+    },
+    {
+      "pair_id": "UNIONBANK_PNB",
+      "stock_y": "UNIONBANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-10-01",
+      "exit_date": "2026-10-16",
+      "hold_days": 10,
+      "entry_z": -1.629,
+      "exit_z": -1.362,
+      "beta": 1.002,
+      "entry_y": 169.69,
+      "exit_y": 173.79,
+      "entry_x": 113.06,
+      "exit_x": 116.29,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -0.22,
+      "net_pnl_pct": -0.67,
+      "net_pnl_eq": -0.0778
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "MAHABANK",
+      "sector": "Financial Services",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-09-11",
+      "exit_date": "2026-10-21",
+      "hold_days": 25,
+      "entry_z": -1.834,
+      "exit_z": -0.313,
+      "beta": 0.4809,
+      "entry_y": 235.35,
+      "exit_y": 236.85,
+      "entry_x": 83.8,
+      "exit_x": 80.98,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 0.8,
+      "net_pnl_pct": 0.35,
+      "net_pnl_eq": 0.0403
+    },
+    {
+      "pair_id": "NHPC_TATAPOWER",
+      "stock_y": "NHPC",
+      "stock_x": "TATAPOWER",
+      "sector": "Power & Utilities",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-10-27",
+      "exit_date": "2026-10-30",
+      "hold_days": 3,
+      "entry_z": -1.125,
+      "exit_z": 2.56,
+      "beta": 0.5808,
+      "entry_y": 71.95,
+      "exit_y": 77.0,
+      "entry_x": 337.9,
+      "exit_x": 344.55,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": 2.01,
+      "net_pnl_pct": 1.56,
+      "net_pnl_eq": 0.1792
+    },
+    {
+      "pair_id": "TATASTEEL_JINDALSTEL",
+      "stock_y": "TATASTEEL",
+      "stock_x": "JINDALSTEL",
+      "sector": "Metals & Mining",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-10-12",
+      "exit_date": "2026-11-09",
+      "hold_days": 19,
+      "entry_z": -1.791,
+      "exit_z": -0.13,
+      "beta": 0.311,
+      "entry_y": 174.8,
+      "exit_y": 192.5,
+      "entry_x": 1026.0,
+      "exit_x": 1162.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 2.26,
+      "net_pnl_pct": 1.81,
+      "net_pnl_eq": 0.2078
+    },
+    {
+      "pair_id": "TECHM_PERSISTENT",
+      "stock_y": "TECHM",
+      "stock_x": "PERSISTENT",
+      "sector": "Information Technology",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-10-29",
+      "exit_date": "2026-11-18",
+      "hold_days": 13,
+      "entry_z": 1.72,
+      "exit_z": 0.774,
+      "beta": 0.7447,
+      "entry_y": 890.9,
+      "exit_y": 873.55,
+      "entry_x": 5845.0,
+      "exit_x": 5900.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TIME_STOP_HL",
+      "gross_pnl_pct": 1.51,
+      "net_pnl_pct": 1.06,
+      "net_pnl_eq": 0.1218
+    },
+    {
+      "pair_id": "AXISBANK_SBIN",
+      "stock_y": "AXISBANK",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-19",
+      "exit_date": "2026-11-23",
+      "hold_days": 2,
+      "entry_z": 1.759,
+      "exit_z": 3.435,
+      "beta": 0.3119,
+      "entry_y": 1366.0,
+      "exit_y": 1458.9,
+      "entry_x": 1148.0,
+      "exit_x": 1178.55,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "STOP_LOSS_Z3.20",
+      "gross_pnl_pct": -4.55,
+      "net_pnl_pct": -5.0,
+      "net_pnl_eq": -0.5747
+    },
+    {
+      "pair_id": "BANKBARODA_MAHABANK",
+      "stock_y": "BANKBARODA",
+      "stock_x": "MAHABANK",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-17",
+      "exit_date": "2026-11-26",
+      "hold_days": 6,
+      "entry_z": 1.749,
+      "exit_z": 0.145,
+      "beta": 0.4408,
+      "entry_y": 270.1,
+      "exit_y": 277.4,
+      "entry_x": 92.0,
+      "exit_x": 99.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+TARGET_TP2_Z0.20",
+      "gross_pnl_pct": 0.47,
+      "net_pnl_pct": 0.02,
+      "net_pnl_eq": 0.0019
+    },
+    {
+      "pair_id": "UNIONBANK_BANKINDIA",
+      "stock_y": "UNIONBANK",
+      "stock_x": "BANKINDIA",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-16",
+      "exit_date": "2026-11-30",
+      "hold_days": 9,
+      "entry_z": 1.683,
+      "exit_z": 0.409,
+      "beta": 0.5102,
+      "entry_y": 203.19,
+      "exit_y": 211.63,
+      "entry_x": 154.67,
+      "exit_x": 164.2,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.62,
+      "net_pnl_pct": -1.07,
+      "net_pnl_eq": -0.124
+    },
+    {
+      "pair_id": "MAHABANK_PNB",
+      "stock_y": "MAHABANK",
+      "stock_x": "PNB",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-17",
+      "exit_date": "2026-11-30",
+      "hold_days": 8,
+      "entry_z": 1.792,
+      "exit_z": 0.809,
+      "beta": 0.2886,
+      "entry_y": 92.0,
+      "exit_y": 96.25,
+      "entry_x": 144.85,
+      "exit_x": 146.96,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -2.41,
+      "net_pnl_pct": -2.86,
+      "net_pnl_eq": -0.331
+    },
+    {
+      "pair_id": "BANKBARODA_SBIN",
+      "stock_y": "BANKBARODA",
+      "stock_x": "SBIN",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-19",
+      "exit_date": "2026-11-30",
+      "hold_days": 6,
+      "entry_z": 1.505,
+      "exit_z": 1.148,
+      "beta": 0.7522,
+      "entry_y": 275.0,
+      "exit_y": 275.0,
+      "entry_x": 1148.0,
+      "exit_x": 1126.1,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+BE_STOP_AFTER_TP1",
+      "gross_pnl_pct": -0.59,
+      "net_pnl_pct": -1.04,
+      "net_pnl_eq": -0.1192
+    },
+    {
+      "pair_id": "CIPLA_LUPIN",
+      "stock_y": "CIPLA",
+      "stock_x": "LUPIN",
+      "sector": "Healthcare",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-13",
+      "exit_date": "2026-12-01",
+      "hold_days": 11,
+      "entry_z": 1.641,
+      "exit_z": 1.894,
+      "beta": 0.3333,
+      "entry_y": 1407.0,
+      "exit_y": 1456.0,
+      "entry_x": 2017.0,
+      "exit_x": 2125.0,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TIME_STOP_HL",
+      "gross_pnl_pct": -1.27,
+      "net_pnl_pct": -1.72,
+      "net_pnl_eq": -0.1999
+    },
+    {
+      "pair_id": "CHOLAFIN_BAJAJFINSV",
+      "stock_y": "CHOLAFIN",
+      "stock_x": "BAJAJFINSV",
+      "sector": "Financial Services",
+      "direction": "SHORT_Y_LONG_X",
+      "entry_date": "2026-11-23",
+      "exit_date": "2026-12-02",
+      "hold_days": 7,
+      "entry_z": 1.811,
+      "exit_z": 1.223,
+      "beta": 1.0379,
+      "entry_y": 1890.0,
+      "exit_y": 1764.9,
+      "entry_x": 1910.0,
+      "exit_x": 1811.5,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+PARTITION_END",
+      "gross_pnl_pct": 1.01,
+      "net_pnl_pct": 0.56,
+      "net_pnl_eq": 0.0646
+    },
+    {
+      "pair_id": "LUPIN_SUNPHARMA",
+      "stock_y": "LUPIN",
+      "stock_x": "SUNPHARMA",
+      "sector": "Healthcare",
+      "direction": "LONG_Y_SHORT_X",
+      "entry_date": "2026-11-23",
+      "exit_date": "2026-12-02",
+      "hold_days": 7,
+      "entry_z": -1.777,
+      "exit_z": -0.395,
+      "beta": 1.6855,
+      "entry_y": 2011.9,
+      "exit_y": 2132.0,
+      "entry_x": 1892.3,
+      "exit_x": 1901.4,
+      "capital_mult": 1.0,
+      "vix_at_entry": null,
+      "exit_reason": "TP1+PARTITION_END",
+      "gross_pnl_pct": 1.86,
+      "net_pnl_pct": 1.41,
+      "net_pnl_eq": 0.1613
+    }
+  ]
+}

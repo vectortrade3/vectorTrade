@@ -1,0 +1,361 @@
+{
+  "status": "SUCCESS",
+  "strategy_id": "ma_regime_sop",
+  "strategy_name": "MA Regime SOP",
+  "pine_title": "QQQ SOP Backtest (NSE 200 Adaptation)",
+  "strategy_folder": "strategies/ma_regime_sop/",
+  "source_script": "strategies/ma_regime_sop/QQQ_SOP.txt",
+  "config_file": "strategies/ma_regime_sop/config.json",
+  "generated_at": "2026-12-05 00:35:56",
+  "config": {
+    "sma_fast": 20,
+    "sma_mid": 50,
+    "sma_slow": 100,
+    "sma_bull": 200,
+    "sma_macro": 300,
+    "warmup_bars": 300,
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "cost_pct": 0.3,
+    "initial_capital": 100.0,
+    "reference_portfolio_inr": 100000.0
+  },
+  "horizons": {
+    "1y": {
+      "strategy_id": "ma_regime_sop",
+      "strategy_name": "MA Regime SOP",
+      "horizon": "1y",
+      "horizon_label": "Result 1 Year",
+      "start_date": "2025-11-25",
+      "end_date": "2026-12-02",
+      "trading_days": 252,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 2175,
+      "median_warmup_bars_before_window": 2269,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "mode": "cash",
+      "net_return_pct": -0.36,
+      "gross_return_pct": 1.32,
+      "cagr_pct": -0.36,
+      "sharpe_ratio": 0.07,
+      "win_rate_pct": 17.78,
+      "profit_factor": 0.22,
+      "gross_profit_factor": 0.25,
+      "max_drawdown_pct": 18.12,
+      "gross_max_drawdown_pct": 17.22,
+      "total_trades": 90,
+      "net_wins": 16,
+      "net_losses": 74,
+      "short_trades_count": 0,
+      "avg_hold_days": 33.74,
+      "avg_net_trade_pct": -3.227,
+      "skipped_slot_full": 21690,
+      "open_stocks_count": 10,
+      "stage_breakdown": {
+        "BULL_S1A": {
+          "count": 7,
+          "pct": 7.78,
+          "win_rate_pct": 0.0,
+          "avg_net_pnl_pct": -3.2
+        },
+        "BULL_S1B": {
+          "count": 61,
+          "pct": 67.78,
+          "win_rate_pct": 14.8,
+          "avg_net_pnl_pct": -4.14
+        },
+        "BEAR_BOUNCE": {
+          "count": 16,
+          "pct": 17.78,
+          "win_rate_pct": 31.2,
+          "avg_net_pnl_pct": -1.15
+        },
+        "BEAR_CHAN_LONG": {
+          "count": 6,
+          "pct": 6.67,
+          "win_rate_pct": 33.3,
+          "avg_net_pnl_pct": 0.47
+        }
+      },
+      "fno_comparison": {
+        "mode": "fno",
+        "net_return_pct": -7.96,
+        "gross_return_pct": -5.43,
+        "cagr_pct": -7.96,
+        "sharpe_ratio": -0.45,
+        "win_rate_pct": 20.83,
+        "profit_factor": 0.21,
+        "gross_profit_factor": 0.25,
+        "max_drawdown_pct": 18.35,
+        "gross_max_drawdown_pct": 16.51,
+        "total_trades": 144,
+        "net_wins": 30,
+        "net_losses": 114,
+        "short_trades_count": 33,
+        "avg_hold_days": 21.0,
+        "avg_net_trade_pct": -2.582,
+        "skipped_slot_full": 26519,
+        "open_stocks_count": 10,
+        "stage_breakdown": {
+          "BULL_S1A": {
+            "count": 14,
+            "pct": 9.72,
+            "win_rate_pct": 0.0,
+            "avg_net_pnl_pct": -2.61
+          },
+          "BULL_S1B": {
+            "count": 66,
+            "pct": 45.83,
+            "win_rate_pct": 10.6,
+            "avg_net_pnl_pct": -4.62
+          },
+          "BEAR_BOUNCE": {
+            "count": 22,
+            "pct": 15.28,
+            "win_rate_pct": 36.4,
+            "avg_net_pnl_pct": -0.52
+          },
+          "BEAR_CHAN_LONG": {
+            "count": 9,
+            "pct": 6.25,
+            "win_rate_pct": 44.4,
+            "avg_net_pnl_pct": 0.79
+          },
+          "BEAR_SHORT": {
+            "count": 33,
+            "pct": 22.92,
+            "win_rate_pct": 33.3,
+            "avg_net_pnl_pct": -0.79
+          }
+        }
+      }
+    },
+    "3y": {
+      "strategy_id": "ma_regime_sop",
+      "strategy_name": "MA Regime SOP",
+      "horizon": "3y",
+      "horizon_label": "Result 3 Years",
+      "start_date": "2023-11-08",
+      "end_date": "2026-12-02",
+      "trading_days": 756,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 1671,
+      "median_warmup_bars_before_window": 1765,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "mode": "cash",
+      "net_return_pct": 10.84,
+      "gross_return_pct": 14.52,
+      "cagr_pct": 3.49,
+      "sharpe_ratio": 0.3,
+      "win_rate_pct": 34.25,
+      "profit_factor": 1.19,
+      "gross_profit_factor": 1.31,
+      "max_drawdown_pct": 21.26,
+      "gross_max_drawdown_pct": 19.0,
+      "total_trades": 181,
+      "net_wins": 62,
+      "net_losses": 119,
+      "short_trades_count": 0,
+      "avg_hold_days": 50.81,
+      "avg_net_trade_pct": 0.537,
+      "skipped_slot_full": 75517,
+      "open_stocks_count": 10,
+      "stage_breakdown": {
+        "BULL_S1A": {
+          "count": 15,
+          "pct": 8.29,
+          "win_rate_pct": 6.7,
+          "avg_net_pnl_pct": -4.42
+        },
+        "BULL_S1B": {
+          "count": 118,
+          "pct": 65.19,
+          "win_rate_pct": 31.4,
+          "avg_net_pnl_pct": 0.96
+        },
+        "BEAR_BOUNCE": {
+          "count": 39,
+          "pct": 21.55,
+          "win_rate_pct": 51.3,
+          "avg_net_pnl_pct": 1.18
+        },
+        "BEAR_CHAN_LONG": {
+          "count": 9,
+          "pct": 4.97,
+          "win_rate_pct": 44.4,
+          "avg_net_pnl_pct": 0.48
+        }
+      },
+      "fno_comparison": {
+        "mode": "fno",
+        "net_return_pct": -0.1,
+        "gross_return_pct": 4.78,
+        "cagr_pct": -0.03,
+        "sharpe_ratio": 0.07,
+        "win_rate_pct": 32.93,
+        "profit_factor": 1.08,
+        "gross_profit_factor": 1.22,
+        "max_drawdown_pct": 20.73,
+        "gross_max_drawdown_pct": 18.29,
+        "total_trades": 249,
+        "net_wins": 82,
+        "net_losses": 167,
+        "short_trades_count": 52,
+        "avg_hold_days": 41.02,
+        "avg_net_trade_pct": 0.186,
+        "skipped_slot_full": 84256,
+        "open_stocks_count": 10,
+        "stage_breakdown": {
+          "BULL_S1A": {
+            "count": 14,
+            "pct": 5.62,
+            "win_rate_pct": 7.1,
+            "avg_net_pnl_pct": -3.99
+          },
+          "BULL_S1B": {
+            "count": 124,
+            "pct": 49.8,
+            "win_rate_pct": 33.1,
+            "avg_net_pnl_pct": 1.13
+          },
+          "BEAR_BOUNCE": {
+            "count": 44,
+            "pct": 17.67,
+            "win_rate_pct": 38.6,
+            "avg_net_pnl_pct": -0.01
+          },
+          "BEAR_CHAN_LONG": {
+            "count": 15,
+            "pct": 6.02,
+            "win_rate_pct": 53.3,
+            "avg_net_pnl_pct": 0.76
+          },
+          "BEAR_SHORT": {
+            "count": 52,
+            "pct": 20.88,
+            "win_rate_pct": 28.8,
+            "avg_net_pnl_pct": -0.94
+          }
+        }
+      }
+    },
+    "5y": {
+      "strategy_id": "ma_regime_sop",
+      "strategy_name": "MA Regime SOP",
+      "horizon": "5y",
+      "horizon_label": "Result 5 Years",
+      "start_date": "2021-10-27",
+      "end_date": "2026-12-02",
+      "trading_days": 1260,
+      "stocks_count": 149,
+      "min_warmup_bars_before_window": 1167,
+      "median_warmup_bars_before_window": 1261,
+      "warmup_verified": true,
+      "cost_pct_applied": 0.3,
+      "position_alloc_pct": 10.0,
+      "max_concurrent_positions": 10,
+      "mode": "cash",
+      "net_return_pct": 24.47,
+      "gross_return_pct": 30.44,
+      "cagr_pct": 4.48,
+      "sharpe_ratio": 0.36,
+      "win_rate_pct": 31.75,
+      "profit_factor": 1.59,
+      "gross_profit_factor": 1.71,
+      "max_drawdown_pct": 18.28,
+      "gross_max_drawdown_pct": 17.05,
+      "total_trades": 274,
+      "net_wins": 87,
+      "net_losses": 187,
+      "short_trades_count": 0,
+      "avg_hold_days": 52.36,
+      "avg_net_trade_pct": 2.147,
+      "skipped_slot_full": 127308,
+      "open_stocks_count": 10,
+      "stage_breakdown": {
+        "BULL_S1A": {
+          "count": 29,
+          "pct": 10.58,
+          "win_rate_pct": 13.8,
+          "avg_net_pnl_pct": 3.09
+        },
+        "BULL_S1B": {
+          "count": 171,
+          "pct": 62.41,
+          "win_rate_pct": 25.7,
+          "avg_net_pnl_pct": 2.27
+        },
+        "BEAR_BOUNCE": {
+          "count": 62,
+          "pct": 22.63,
+          "win_rate_pct": 51.6,
+          "avg_net_pnl_pct": 1.55
+        },
+        "BEAR_CHAN_LONG": {
+          "count": 12,
+          "pct": 4.38,
+          "win_rate_pct": 58.3,
+          "avg_net_pnl_pct": 1.17
+        }
+      },
+      "fno_comparison": {
+        "mode": "fno",
+        "net_return_pct": 22.74,
+        "gross_return_pct": 31.45,
+        "cagr_pct": 4.18,
+        "sharpe_ratio": 0.35,
+        "win_rate_pct": 32.31,
+        "profit_factor": 1.25,
+        "gross_profit_factor": 1.37,
+        "max_drawdown_pct": 17.07,
+        "gross_max_drawdown_pct": 16.05,
+        "total_trades": 390,
+        "net_wins": 126,
+        "net_losses": 264,
+        "short_trades_count": 72,
+        "avg_hold_days": 39.27,
+        "avg_net_trade_pct": 0.769,
+        "skipped_slot_full": 141866,
+        "open_stocks_count": 10,
+        "stage_breakdown": {
+          "BULL_S1A": {
+            "count": 32,
+            "pct": 8.21,
+            "win_rate_pct": 12.5,
+            "avg_net_pnl_pct": 2.8
+          },
+          "BULL_S1B": {
+            "count": 185,
+            "pct": 47.44,
+            "win_rate_pct": 25.4,
+            "avg_net_pnl_pct": 0.76
+          },
+          "BEAR_BOUNCE": {
+            "count": 73,
+            "pct": 18.72,
+            "win_rate_pct": 42.5,
+            "avg_net_pnl_pct": 0.85
+          },
+          "BEAR_CHAN_LONG": {
+            "count": 28,
+            "pct": 7.18,
+            "win_rate_pct": 75.0,
+            "avg_net_pnl_pct": 3.08
+          },
+          "BEAR_SHORT": {
+            "count": 72,
+            "pct": 18.46,
+            "win_rate_pct": 31.9,
+            "avg_net_pnl_pct": -1.09
+          }
+        }
+      }
+    }
+  }
+}

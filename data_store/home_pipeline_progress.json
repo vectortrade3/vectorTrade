@@ -1,0 +1,23 @@
+{
+  "updated_at": "2026-12-05 12:45:03",
+  "status": "COMPLETED",
+  "phase": "Step 5/5 \u00b7 Results Ready",
+  "step": "COMPLETED",
+  "percentage": 100.0,
+  "current_stock": "ALL",
+  "rows_appended": 298,
+  "download_skipped": false,
+  "global_enabled": true,
+  "pairs_enabled": true,
+  "signal_date": "2026-12-04",
+  "execution_date": "2026-12-07",
+  "evaluated_stocks": 149,
+  "up_signals_count": 0,
+  "evaluated_pairs": 22,
+  "pair_signals_count": 9,
+  "mongo_sync_status": "SUCCESS",
+  "mongo_synced_count": 18,
+  "saved_features_path": "D:\\Master_Folder\\vectorTrade\\5_year_data\\strategies\\global\\live_features_dataset.csv",
+  "saved_pair_features_path": "D:\\Master_Folder\\vectorTrade\\5_year_data\\strategies\\pairs\\live_pair_features.csv",
+  "message": "Done (298 bars appended; signal date 2026-12-04, order date 2026-12-07): 0 Global BUY setups & 9 Pair S1 setups ready \u00b7 MongoDB synced (18 legs)."
+}

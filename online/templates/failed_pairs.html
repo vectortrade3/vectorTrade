@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archived Pair Trading (S2 · S3 · S4) — {{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-mono { font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; }
+        .vt-card { background-color: #121722; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; }
+        .vt-control { background-color: #19202E; border: 1px solid rgba(255,255,255,0.11); border-radius: 8px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+    <header class="sticky top-0 z-40 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4">
+            <div class="flex items-center space-x-6">
+                <a href="/" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9]">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">CLOUD</span>
+                </a>
+                <nav class="hidden md:flex items-center space-x-1">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9]">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9]">Orders</a>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9]">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9]">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9]">Strategies</a>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-[#1F1711] text-[#F59E0B] border border-[#F59E0B]/30">
+                        Pair Trading Archive (S2 · S3 · S4)
+                    </span>
+                </nav>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#94A3B8]">{{ user or 'root' }}</div>
+        </div>
+    </header>
+
+    {% set psb = pair_suite_bundle or {} %}
+    {% set psm = pair_suite_meta or {} %}
+    {% set _aps = active_pair_strategy if active_pair_strategy in ['s2', 's3', 's4'] else 'overview' %}
+
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-6 py-6 space-y-6">
+        <div class="p-3.5 rounded-2xl vt-card space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5 bg-[#07090E] p-1 rounded-xl border border-white/[0.08]">
+                    <button type="button" id="fpnav-overview" onclick="switchFailedPairStrat('overview')"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-amber-600/25 text-amber-200 border border-amber-500/40' if _aps == 'overview' else 'text-neutral-400 hover:text-white' }}">
+                        Overview (S2 &middot; S3 &middot; S4)
+                    </button>
+                    {% for skey, sshort in [('s2', 'S2 · Staged TP v2'), ('s3', 'S3 · Alpha Max v3'), ('s4', 'S4 · Risk-Engineered v4')] %}
+                    <button type="button" id="fpnav-{{ skey }}" onclick="switchFailedPairStrat('{{ skey }}')"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-blue-600/25 text-white border border-blue-500/40' if _aps == skey else 'text-neutral-400 hover:text-white' }}">
+                        {{ sshort }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <div id="fpHorizonNav" class="{{ 'flex' if _aps in ['s2', 's3', 's4'] else 'hidden' }} items-center gap-1.5 bg-[#07090E] p-1 rounded-xl border border-white/[0.08]">
+                    <button type="button" id="fph-1y" onclick="switchFailedPairHorizon('1y')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600/25 text-white border border-emerald-500/40">Result 1 Year</button>
+                    <button type="button" id="fph-3y" onclick="switchFailedPairHorizon('3y')" class="px-3 py-1 rounded-lg text-xs font-medium text-neutral-400 hover:text-white">Result 3 Years</button>
+                    <button type="button" id="fph-5y" onclick="switchFailedPairHorizon('5y')" class="px-3 py-1 rounded-lg text-xs font-medium text-neutral-400 hover:text-white">Result 5 Years</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Archive Overview: S2, S3, S4 Comparison -->
+        <section id="fp-pane-overview" class="{{ 'hidden ' if _aps in ['s2', 's3', 's4'] else '' }}vt-card p-5 space-y-4">
+            <div>
+                <h1 class="text-xl font-bold text-white">Failed Strategies &mdash; Archived Pair Trading Variants (S2, S3, S4)</h1>
+                <p class="text-xs text-neutral-400 font-mono mt-1">Rolling 90D OLS [t-90, t-1] &rarr; t+1 Open &middot; 0.45% 4-Leg NSE F&amp;O Cost. Click any strategy to inspect 1Y / 3Y / 5Y results.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="text-[10px] uppercase text-neutral-500 border-b border-white/[0.08]">
+                        <tr>
+                            <th class="py-2 pr-3">Archived Variant</th>
+                            <th class="py-2 pr-3">Rules Highlight</th>
+                            <th class="py-2 pr-3">1Y Net % (WR / PF)</th>
+                            <th class="py-2 pr-3">3Y Net % (WR / PF)</th>
+                            <th class="py-2 pr-3">5Y Net % (WR / PF)</th>
+                            <th class="py-2">Open</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/[0.05]">
+                        {% for skey in ['s2', 's3', 's4'] %}
+                        {% set sent = psb.get(skey, {}) %}
+                        {% set sm = sent.get('meta', psm.get(skey, {})) %}
+                        {% set sh = sent.get('horizons', {}) %}
+                        {% set s1y = (sh.get('1y', {}) or {}).get('summary', {}) %}
+                        {% set s3y = (sh.get('3y', {}) or {}).get('summary', {}) %}
+                        {% set s5y = (sh.get('5y', {}) or {}).get('summary', {}) %}
+                        <tr class="hover:bg-white/[0.03] cursor-pointer" onclick="switchFailedPairStrat('{{ skey }}')">
+                            <td class="py-2.5 pr-3 font-bold text-white">{{ sm.get('short_label', skey|upper) }}</td>
+                            <td class="py-2.5 pr-3 text-neutral-400 font-sans">{{ sm.get('tagline', '') }}</td>
+                            <td class="py-2.5 pr-3 {{ 'text-emerald-400' if s1y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(s1y.get('net_return_pct', 0)) }}% ({{ '%.0f'|format(s1y.get('win_rate_pct', 0)) }}% / {{ '%.2f'|format(s1y.get('profit_factor', 0)) }})</td>
+                            <td class="py-2.5 pr-3 {{ 'text-emerald-400' if s3y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(s3y.get('net_return_pct', 0)) }}% ({{ '%.0f'|format(s3y.get('win_rate_pct', 0)) }}% / {{ '%.2f'|format(s3y.get('profit_factor', 0)) }})</td>
+                            <td class="py-2.5 pr-3 {{ 'text-emerald-400' if s5y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(s5y.get('net_return_pct', 0)) }}% ({{ '%.0f'|format(s5y.get('win_rate_pct', 0)) }}% / {{ '%.2f'|format(s5y.get('profit_factor', 0)) }})</td>
+                            <td class="py-2.5"><button type="button" onclick="event.stopPropagation(); switchFailedPairStrat('{{ skey }}')" class="px-2.5 py-1 rounded bg-blue-600/20 text-blue-300 border border-blue-500/30">Open {{ skey|upper }}</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Strategy Panels: S2, S3, S4 x (1Y, 3Y, 5Y) -->
+        {% for skey in ['s2', 's3', 's4'] %}
+            {% set sent = psb.get(skey, {}) %}
+            {% set smeta = sent.get('meta', psm.get(skey, {})) %}
+            {% set sh = sent.get('horizons', {}) %}
+            {% for h_key, h_lbl in [('1y', 'Result 1 Year'), ('3y', 'Result 3 Years'), ('5y', 'Result 5 Years')] %}
+                {% set bt = sh.get(h_key, {}) %}
+                {% set s = bt.get('summary', {}) %}
+                {% set eb = s.get('exit_breakdown', {}) %}
+                {% set pkey = skey + '_' + h_key %}
+                <section id="fp-pane-{{ pkey }}" class="{{ '' if (_aps == skey and h_key == '1y') else 'hidden ' }}space-y-5">
+                    <div class="vt-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-white">{{ smeta.get('title', skey|upper) }} &mdash; {{ h_lbl }}</h2>
+                            <p class="text-xs text-neutral-400 font-mono">Window: {{ s.get('start_date', '--') }} &rarr; {{ s.get('end_date', '--') }} ({{ s.get('trading_days', 0) }}d) &middot; {{ smeta.get('tagline', '') }}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">Archived Variant</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div class="vt-card p-4"><span class="text-[10px] font-mono text-neutral-400 uppercase block">Net Return</span><span class="text-xl font-bold font-mono {{ 'text-emerald-400' if s.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(s.get('net_return_pct', 0)) }}%</span><span class="text-[11px] font-mono text-neutral-400 block">Gross {{ '%+.2f'|format(s.get('gross_return_pct', 0)) }}%</span></div>
+                        <div class="vt-card p-4"><span class="text-[10px] font-mono text-neutral-400 uppercase block">Win Rate</span><span class="text-xl font-bold font-mono text-white">{{ '%.2f'|format(s.get('win_rate_pct', 0)) }}%</span><span class="text-[11px] font-mono text-neutral-400 block">{{ s.get('net_wins', 0) }}W / {{ s.get('net_losses', 0) }}L</span></div>
+                        <div class="vt-card p-4"><span class="text-[10px] font-mono text-neutral-400 uppercase block">Profit Factor</span><span class="text-xl font-bold font-mono text-sky-400">{{ '%.2f'|format(s.get('profit_factor', 0)) }}</span><span class="text-[11px] font-mono text-neutral-400 block">Gross PF {{ '%.2f'|format(s.get('gross_profit_factor', 0)) }}</span></div>
+                        <div class="vt-card p-4"><span class="text-[10px] font-mono text-neutral-400 uppercase block">Max Drawdown</span><span class="text-xl font-bold font-mono text-rose-400">-{{ '%.2f'|format(s.get('max_drawdown_pct', 0)) }}%</span><span class="text-[11px] font-mono text-neutral-400 block">Gross -{{ '%.2f'|format(s.get('gross_max_drawdown_pct', 0)) }}%</span></div>
+                        <div class="vt-card p-4"><span class="text-[10px] font-mono text-neutral-400 uppercase block">Trades &amp; Hold</span><span class="text-xl font-bold font-mono text-white">{{ s.get('total_trades', 0) }}</span><span class="text-[11px] font-mono text-neutral-400 block">Avg {{ '%.1f'|format(s.get('avg_hold_days', 0)) }}d</span></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="vt-card p-5 lg:col-span-2 space-y-2">
+                            <h3 class="text-xs font-bold uppercase text-neutral-400">Cumulative Equity &amp; Drawdown (%)</h3>
+                            <div class="h-64"><canvas id="fpChart-{{ pkey }}"></canvas></div>
+                        </div>
+                        <div class="vt-card p-5 space-y-3">
+                            <h3 class="text-xs font-bold uppercase text-neutral-400">Exit Reason Breakdown</h3>
+                            <div class="space-y-2.5 text-xs font-mono">
+                                {% for rkey, ritem in eb.items() %}
+                                <div>
+                                    <div class="flex justify-between mb-1"><span class="text-neutral-200">{{ rkey }}</span><span>{{ ritem.get('count', 0) }} ({{ ritem.get('pct', 0) }}%)</span></div>
+                                    <div class="w-full h-2 bg-[#07090E] rounded-full overflow-hidden"><div class="bg-blue-500 h-2" style="width: {{ ritem.get('pct', 0) }}%;"></div></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vt-card p-5 space-y-3">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <h3 class="text-xs font-bold uppercase text-neutral-400">Trade Log ({{ smeta.get('short_label', skey|upper) }} &mdash; {{ h_lbl }})</h3>
+                            <input type="text" id="fpSearch-{{ pkey }}" placeholder="Filter Pair..." oninput="filterFpTrades('{{ pkey }}')" class="vt-control px-3 py-1 text-xs font-mono">
+                        </div>
+                        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                            <table class="w-full text-left text-xs font-mono">
+                                <thead class="text-[10px] uppercase text-neutral-500 border-b border-white/[0.08] sticky top-0 bg-[#121722]">
+                                    <tr><th class="py-2 pr-3">Pair ID</th><th class="py-2 pr-3">Entry</th><th class="py-2 pr-3">Exit</th><th class="py-2 pr-3">Hold</th><th class="py-2 pr-3">Reason</th><th class="py-2">Net P&amp;L %</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-white/[0.05]">
+                                    {% for t in bt.get('trades', []) %}
+                                    <tr class="fp-row-{{ pkey }}" data-pair="{{ t.pair_id }}">
+                                        <td class="py-1.5 pr-3 font-bold text-white">{{ t.pair_id }}</td>
+                                        <td class="py-1.5 pr-3 text-neutral-300">{{ t.entry_date }}</td>
+                                        <td class="py-1.5 pr-3 text-neutral-300">{{ t.exit_date }}</td>
+                                        <td class="py-1.5 pr-3">{{ t.hold_days }}d</td>
+                                        <td class="py-1.5 pr-3 text-sky-300">{{ t.exit_reason }}</td>
+                                        <td class="py-1.5 font-bold {{ 'text-emerald-400' if t.net_pnl_pct >= 0 else 'text-rose-400' }}">{{ '%+.2f'|format(t.net_pnl_pct) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            {% endfor %}
+        {% endfor %}
+    </main>
+
+    <script>
+        const FP_CURVES = {
+            {% for skey in ['s2', 's3', 's4'] %}
+            {% set sh = ((pair_suite_bundle or {}).get(skey, {}) or {}).get('horizons', {}) %}
+            "{{ skey }}": {
+                "1y": {{ (sh.get('1y', {}) or {}).get('equity_curve', []) | tojson }},
+                "3y": {{ (sh.get('3y', {}) or {}).get('equity_curve', []) | tojson }},
+                "5y": {{ (sh.get('5y', {}) or {}).get('equity_curve', []) | tojson }}
+            }{{ ',' if not loop.last else '' }}
+            {% endfor %}
+        };
+        const fpCharts = {};
+        let curFpStrat = {{ _aps | tojson }};
+        let curFpH = '1y';
+
+        function renderFpChart(sk, hk) {
+            const pkey = `${sk}_${hk}`;
+            const canvas = document.getElementById(`fpChart-${pkey}`);
+            const curve = ((FP_CURVES[sk] || {})[hk]) || [];
+            if (!canvas || !window.Chart || !curve.length) return;
+            if (fpCharts[pkey]) fpCharts[pkey].destroy();
+            fpCharts[pkey] = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: curve.map(p => p.time),
+                    datasets: [
+                        { label: 'Net %', data: curve.map(p => p.equity_pct), borderColor: '#10B981', borderWidth: 2, pointRadius: 0, fill: true, backgroundColor: 'rgba(16,185,129,0.12)' },
+                        { label: 'Gross %', data: curve.map(p => p.gross_equity_pct), borderColor: '#38BDF8', borderWidth: 1.5, borderDash: [4,4], pointRadius: 0 },
+                        { label: 'Drawdown %', data: curve.map(p => p.drawdown_pct), borderColor: '#EF4444', borderWidth: 1, pointRadius: 0 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94A3B8', font: { size: 10 } } } } }
+            });
+        }
+
+        function syncFpView() {
+            document.getElementById('fp-pane-overview').classList.toggle('hidden', curFpStrat !== 'overview');
+            document.getElementById('fpHorizonNav').classList.toggle('hidden', curFpStrat === 'overview');
+            document.getElementById('fpHorizonNav').classList.toggle('flex', curFpStrat !== 'overview');
+            ['overview', 's2', 's3', 's4'].forEach(sk => {
+                const b = document.getElementById(`fpnav-${sk}`);
+                if (!b) return;
+                b.className = sk === curFpStrat
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600/25 text-white border border-blue-500/40'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-neutral-400 hover:text-white';
+            });
+            ['1y', '3y', '5y'].forEach(hk => {
+                const hb = document.getElementById(`fph-${hk}`);
+                if (!hb) return;
+                hb.className = hk === curFpH
+                    ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600/25 text-white border border-emerald-500/40'
+                    : 'px-3 py-1 rounded-lg text-xs font-medium text-neutral-400 hover:text-white';
+            });
+            ['s2', 's3', 's4'].forEach(sk => {
+                ['1y', '3y', '5y'].forEach(hk => {
+                    const p = document.getElementById(`fp-pane-${sk}_${hk}`);
+                    if (p) p.classList.toggle('hidden', !(curFpStrat === sk && curFpH === hk));
+                });
+            });
+            if (['s2', 's3', 's4'].includes(curFpStrat)) {
+                setTimeout(() => renderFpChart(curFpStrat, curFpH), 30);
+            }
+        }
+
+        function switchFailedPairStrat(sk) {
+            curFpStrat = sk;
+            syncFpView();
+            const u = new URL(window.location.href);
+            u.pathname = sk === 'overview' ? '/failed-strategies/pairs' : `/failed-strategies/pairs/${sk}`;
+            window.history.replaceState({}, '', u.toString());
+        }
+
+        function switchFailedPairHorizon(hk) {
+            curFpH = hk;
+            syncFpView();
+        }
+
+        function filterFpTrades(pkey) {
+            const q = (document.getElementById(`fpSearch-${pkey}`)?.value || '').trim().toUpperCase();
+            document.querySelectorAll(`.fp-row-${pkey}`).forEach(tr => {
+                tr.style.display = (!q || (tr.getAttribute('data-pair') || '').toUpperCase().includes(q)) ? '' : 'none';
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+            if (['s2', 's3', 's4'].includes(curFpStrat)) syncFpView();
+        });
+    </script>
+</body>
+</html>

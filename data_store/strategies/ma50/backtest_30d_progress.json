@@ -1,0 +1,12 @@
+{
+  "status": "COMPLETED",
+  "percentage": 100.0,
+  "message": "50MA Pure 30D Backtest (No ML) completed in 6.7s: 1,008 1Y triggered setups | 291 Target / 680 SL / 37 Neutral(30D) | 8-Slot Gain -3.40% (MaxDD -15.36%) | All-Trades Net -90.2R.",
+  "phase": "Done",
+  "current_index": 207,
+  "total_stocks": 207,
+  "error": "",
+  "updated_at": "2026-12-01 22:30:31",
+  "elapsed_seconds": 6.72,
+  "last_run_date": "2026-12-01"
+}

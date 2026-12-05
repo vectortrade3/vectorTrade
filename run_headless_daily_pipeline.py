@@ -21,11 +21,21 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
-from offline import json_manager
-from offline.daily_analyzer import run_daily_analysis_pipeline, get_market_schedule_info
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env", override=False)
+except Exception:
+    pass
 
 
 def main() -> int:
+    if str(os.environ.get("AUTO_ANALYSIS_ENABLED", "true")).strip().lower() in ("0", "false", "no", "off"):
+        print("[DISABLED] Headless auto-analysis pipeline is switched off (AUTO_ANALYSIS_ENABLED=false). Exiting.")
+        return 0
+
+    from offline import json_manager
+    from offline.daily_analyzer import run_daily_analysis_pipeline, get_market_schedule_info
+
     parser = argparse.ArgumentParser(
         description="VectorTrade Headless Daily Pipeline (Download -> Analyse -> Upload -> Update Logs)"
     )

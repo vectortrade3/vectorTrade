@@ -1,0 +1,67 @@
+//@version=6
+strategy("Trend Filter + MACD Cross Template", shorttitle="EMA200 MACD", overlay=true,
+     initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10,
+     commission_type=strategy.commission.percent, commission_value=0.06, slippage=2,
+     pyramiding=0, calc_on_every_tick=false, process_orders_on_close=false)
+
+// -- Inputs --
+grpT = "Trend filter"
+trendLen  = input.int(200, "Trend EMA length", minval=2, group=grpT)
+
+grpM = "MACD"
+fastLen   = input.int(12, "Fast length", minval=1, group=grpM)
+slowLen   = input.int(26, "Slow length", minval=2, group=grpM)
+sigLen    = input.int(9,  "Signal length", minval=1, group=grpM)
+needBelow = input.bool(false, "Optional: enter only while MACD is below zero", group=grpM)
+
+grpR = "Risk"
+atrLen    = input.int(14, "ATR length", minval=1, group=grpR)
+stopMult  = input.float(2.5, "Stop = ATR x", minval=0.1, step=0.1, group=grpR)
+useTime   = input.bool(false, "Time exit", group=grpR)
+maxBars   = input.int(30, "Time exit after N bars", minval=1, group=grpR)
+
+// -- Calculations --
+trendEma = ta.ema(close, trendLen)
+[macdLine, sigLine, histLine] = ta.macd(close, fastLen, slowLen, sigLen)
+atrVal   = ta.atr(atrLen)
+
+inTrend   = close > trendEma
+crossUp   = ta.crossover(macdLine, sigLine)
+crossDown = ta.crossunder(macdLine, sigLine)
+belowZero = not needBelow or macdLine < 0
+
+entrySignal = inTrend and crossUp and belowZero and strategy.position_size == 0
+
+// -- Orders (fill at the next bar's open) --
+var float stopLevel = na
+var int   entryBar  = na
+
+if entrySignal
+    stopLevel := close - stopMult * atrVal
+    strategy.entry("Long", strategy.long)
+
+if strategy.position_size > 0 and na(entryBar)
+    entryBar := bar_index
+
+if strategy.position_size > 0
+    strategy.exit("Stop", "Long", stop=stopLevel)
+    barsIn = bar_index - entryBar + 1
+    if crossDown
+        strategy.close("Long", comment="MACD cross down")
+    else if useTime and barsIn >= maxBars
+        strategy.close("Long", comment="Time exit")
+
+if strategy.position_size == 0 and not entrySignal
+    entryBar  := na
+
+// -- Chart --
+plot(trendEma, "Trend EMA", color=color.new(color.orange, 0), linewidth=2)
+plot(strategy.position_size > 0 ? stopLevel : na, "Stop", color=color.new(color.red, 0), style=plot.style_linebr)
+plotshape(entrySignal, "Entry signal", shape.triangleup, location.belowbar, color.new(color.green, 0), size=size.small)
+
+var table info = table.new(position.top_right, 2, 2, bgcolor=color.new(color.black, 85), border_width=1)
+if barstate.islast
+    table.cell(info, 0, 0, "Closed trades", text_color=color.white)
+    table.cell(info, 1, 0, str.tostring(strategy.closedtrades), text_color=color.white)
+    table.cell(info, 0, 1, "Open", text_color=color.white)
+    table.cell(info, 1, 1, strategy.position_size > 0 ? "Long" : "Flat", text_color=color.white)

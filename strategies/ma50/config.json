@@ -1,0 +1,61 @@
+{
+  "strategy_id": "ma50",
+  "name": "50MA Strategy",
+  "display_name": "50MA Strategy (3 Setups \u00b7 1:2 R:R \u00b7 14D Outcome)",
+  "enabled": false,
+  "version": "1.0.0",
+  "description": "Rising 50MA (>=7 days), Lower BB near Low (-10 to 20), Green candle (Close > Open), separated into Setups 1/2/3 with Buy=High+1, SL=Low-1, Target=Buy+2*Risk, Day-1 Trigger vs SL tie-breaker, and 14-day outcome & hold-days horizon.",
+  "base_strategy": {
+    "ma50_period": 50,
+    "ma50_trend_up_min_days": 7,
+    "strict_consecutive_7d": true,
+    "bb_period": 20,
+    "bb_lower_diff_min": -10.0,
+    "bb_lower_diff_max": 20.0,
+    "candle_green_required": true
+  },
+  "setups": {
+    "setup_1": {
+      "id": 1,
+      "name": "Setup 1: 50MA Near BB & Low",
+      "formula": "low - ma50",
+      "min_diff": -10.0,
+      "max_diff": 30.0
+    },
+    "setup_2": {
+      "id": 2,
+      "name": "Setup 2: 50MA Below BB / Low",
+      "formula": "low - ma50",
+      "min_diff_exclusive": 30.0
+    },
+    "setup_3": {
+      "id": 3,
+      "name": "Setup 3: 50MA Above Candle",
+      "formula": "low - ma50",
+      "max_diff_exclusive": -10.0
+    }
+  },
+  "order_rules": {
+    "buy_buffer_inr": 1.0,
+    "sl_buffer_inr": 1.0,
+    "target_rr_multiple": 2.0,
+    "next_day_trigger_rule": "d1_low <= buy_price <= d1_high",
+    "day1_tie_breaker": "Buy then SL (Open >= Buy or Red Day-1) => SL_HIT; SL then Buy (Green Day-1 starting below Buy) => enter Buy and watch remaining days",
+    "horizon_days": 14,
+    "neutral_hold_days": 14,
+    "round_trip_cost_pct": 0.15
+  },
+  "split": {
+    "mode": "exact_one_year_holdout",
+    "test_window_years": 1,
+    "keep_only_setup_trades": true
+  },
+  "training": {
+    "separate_models_by_setup": true,
+    "top_k_features": 40,
+    "sub_train_ratio": 0.75,
+    "risk_per_trade_pct": 1.0,
+    "max_concurrent_positions": 8,
+    "max_slot_allocation_pct": 25.0
+  }
+}

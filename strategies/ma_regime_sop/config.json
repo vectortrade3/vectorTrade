@@ -1,0 +1,30 @@
+{
+  "strategy_id": "ma_regime_sop",
+  "name": "MA Regime SOP",
+  "short_title": "MA Regime SOP",
+  "pine_title": "QQQ SOP Backtest (NSE 200 Adaptation)",
+  "version": "1.0.0",
+  "enabled": false,
+  "source_script": "strategies/ma_regime_sop/QQQ_SOP.txt",
+  "data_dir": "strategies/ma_regime_sop/data",
+  "parameters": {
+    "sma_fast": 20,
+    "sma_mid": 50,
+    "sma_slow": 100,
+    "sma_bull": 200,
+    "sma_macro": 300,
+    "warmup_bars": 300,
+    "leverage": 1.0,
+    "strip_us_leverage_drag": true
+  },
+  "portfolio": {
+    "primary_mode": "nse_cash_long_only",
+    "compare_mode": "nse_fno_short_enabled",
+    "position_alloc_pct": 10.0,
+    "max_concurrent_positions": 10,
+    "cost_pct": 0.30,
+    "initial_capital": 100.0,
+    "reference_portfolio_inr": 100000.0,
+    "execution_timing": "next_bar_open"
+  }
+}

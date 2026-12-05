@@ -471,6 +471,49 @@ async def get_stats():
     }
 
 
+@app.get("/api/signals/latest-sync")
+async def get_latest_synced_signals():
+    """
+    Fetches the latest Home analysis snapshot (Global BUY + Pair Trading S1 setups)
+    and scheduled next-working-day `execution_date` from MongoDB Atlas (`daily_analysis_signals`).
+    """
+    from core.schedule_utils import get_ist_today, get_next_working_date, is_execution_date_due
+
+    today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+    doc = None
+    try:
+        db = db_manager.db
+        if db is not None:
+            doc = db["daily_analysis_signals"].find_one({"_id": "LATEST_HOME_SIGNALS"})
+    except Exception:
+        doc = None
+
+    if not doc:
+        try:
+            from offline import json_manager
+            local = json_manager.read_json_file(orders_service._daily_analysis_path if hasattr(orders_service, "_daily_analysis_path") else (Path(__file__).resolve().parent.parent / "data_store" / "daily_analysis.json"), {})
+            if local:
+                doc = local
+        except Exception:
+            doc = {}
+
+    doc = dict(doc or {})
+    doc.pop("_id", None)
+    exec_date = str(doc.get("execution_date") or doc.get("market_session_date") or get_next_working_date().strftime("%Y-%m-%d"))
+    return {
+        "status": "SUCCESS",
+        "today_ist": today_ist_str,
+        "execution_date": exec_date,
+        "is_execution_due_today": is_execution_date_due(exec_date),
+        "signal_date": doc.get("signal_date", "--"),
+        "global_count": doc.get("global_count", len(doc.get("global_signals", []))),
+        "pair_count": doc.get("pair_count", len(doc.get("pair_signals", []))),
+        "global_signals": doc.get("global_signals", []),
+        "pair_signals": doc.get("pair_signals", []),
+        "synced_at": doc.get("synced_at", ""),
+    }
+
+
 @app.get("/api/orders")
 async def get_orders_api(
     status: Optional[str] = Query(None, description="Filter by status: ARMED, ACTIVE, TARGET_HIT, SL_HIT, ALL"),
@@ -852,13 +895,20 @@ async def execute_confirmed_orders_api():
     confirmed = plan.get("confirmed_orders", [])
     col_staged = db_manager.staged_orders
     today_tag = datetime.now().strftime("%Y%m%d")
+    sched_exec_date = plan.get("scheduled_execution_date") or datetime.now().strftime("%Y-%m-%d")
+    due_today = bool(plan.get("is_execution_due_today", True))
 
     details = []
     for o in confirmed:
         sym = o["symbol"]
-        doc = col_staged.find_one({"_id": f"STAGED_{sym}_{today_tag}"}) if col_staged is not None else None
+        o_exec = str(o.get("execution_date") or o.get("valid_for_date") or sched_exec_date).replace("-", "") or today_tag
+        doc = col_staged.find_one({"_id": f"STAGED_{sym}_{o_exec}"}) if col_staged is not None else None
+        if doc is None and col_staged is not None:
+            doc = col_staged.find_one({"_id": f"STAGED_{sym}_{today_tag}"})
         details.append({
             "symbol": sym,
+            "action": o.get("action", "BUY"),
+            "execution_date": o.get("execution_date") or sched_exec_date,
             "status": doc.get("status", "STAGED_OFFMARKET") if doc else "STAGED_OFFMARKET",
             "quantity": o.get("quantity"),
             "entry_price": o.get("entry_price"),
@@ -866,11 +916,16 @@ async def execute_confirmed_orders_api():
         })
 
     mkt_open = megabull_service.is_market_open()
-    status_msg = "submitted to MegaBull" if mkt_open else "staged in MongoDB Atlas for 09:15 AM execution"
+    if mkt_open and due_today:
+        status_msg = "submitted to MegaBull"
+    else:
+        status_msg = f"staged in MongoDB Atlas for scheduled execution date {sched_exec_date}"
     return JSONResponse({
         "status": "SUCCESS",
         "message": f"Successfully processed {len(confirmed)} confirmed orders ({status_msg}).",
         "market_status": "OPEN" if mkt_open else "CLOSED",
+        "scheduled_execution_date": sched_exec_date,
+        "is_execution_due_today": due_today,
         "total_confirmed": len(confirmed),
         "details": details,
         "plan": plan
@@ -1133,11 +1188,8 @@ async def toggle_strategy_online_api(request: Request):
     })
 
 
-@app.get("/strategies", response_class=HTMLResponse)
-@app.get("/pairs", response_class=HTMLResponse)
-@app.get("/strategy/pairs", response_class=HTMLResponse)
-async def strategies_online_page(request: Request):
-    """Renders the Strategies management page with 3 strategies and Pair Trading views."""
+async def _render_strategies_online_page(request: Request, default_strategy_view: Optional[str] = None, active_pair_strategy: str = "pairs"):
+    """Shared renderer for /strategies, /pairs, and /pairs/{s1|s2|s3|s4}."""
     pairs_file = PROJECT_ROOT / "data_store" / "curated_pairs.json"
     pairs = []
     total_pairs = 0
@@ -1160,7 +1212,27 @@ async def strategies_online_page(request: Request):
         **live_stats,
         "strategies_breakdown": breakdown,
     }
-    default_strategy_view = "pairs" if str(request.url.path).startswith(("/pairs", "/strategy/pairs")) else "ma50"
+    if not default_strategy_view:
+        default_strategy_view = "pairs" if str(request.url.path).startswith(("/pairs", "/strategy/pairs")) else "ma50"
+
+    validated_pairs_bundle: Dict[str, Any] = {}
+    pair_s1_1y: Dict[str, Any] = {}
+    pair_s1_3y: Dict[str, Any] = {}
+    pair_s1_5y: Dict[str, Any] = {}
+    pair_v4_1y: Dict[str, Any] = {}
+    pair_v4_3y: Dict[str, Any] = {}
+    pair_v4_5y: Dict[str, Any] = {}
+    pair_suite_bundle: Dict[str, Any] = {}
+    pair_suite_meta: Dict[str, Any] = {}
+    try:
+        from offline.pair_scanner import load_validated_pairs_with_meta
+        from core.strategies.pair_backtest_suite import get_pair_strategy_backtest
+        validated_pairs_bundle = load_validated_pairs_with_meta()
+        pair_s1_1y = get_pair_strategy_backtest("s1", "1y")
+        pair_s1_3y = get_pair_strategy_backtest("s1", "3y")
+        pair_s1_5y = get_pair_strategy_backtest("s1", "5y")
+    except Exception as exc:
+        logger.debug(f"Could not load validated pairs/s1 bundle: {exc}")
 
     # Load Phase 3 Model Metrics & Phase 2 Analytics if available
     pair_model_metrics = {}
@@ -1195,9 +1267,159 @@ async def strategies_online_page(request: Request):
             "pair_model_metrics": pair_model_metrics,
             "pair_analytics_report": pair_analytics_report,
             "default_strategy_view": default_strategy_view,
+            "active_pair_strategy": active_pair_strategy,
+            "validated_pairs_bundle": validated_pairs_bundle,
+            "pair_s1_1y": pair_s1_1y,
+            "pair_s1_3y": pair_s1_3y,
+            "pair_s1_5y": pair_s1_5y,
+            "pair_v4_1y": pair_v4_1y,
+            "pair_v4_3y": pair_v4_3y,
+            "pair_v4_5y": pair_v4_5y,
+            "pair_suite_bundle": pair_suite_bundle,
+            "pair_suite_meta": pair_suite_meta,
             **nav_ctx
         }
     )
+
+
+@app.get("/strategies", response_class=HTMLResponse)
+@app.get("/pairs", response_class=HTMLResponse)
+@app.get("/strategy/pairs", response_class=HTMLResponse)
+async def strategies_online_page(request: Request):
+    """Renders the Strategies management page with 3 strategies and Pair Trading views."""
+    return await _render_strategies_online_page(request)
+
+
+@app.get("/failed-strategies/pairs", response_class=HTMLResponse)
+async def failed_pairs_online_page(request: Request):
+    """Archived Strategy Hub: Pair Trading S2, S3, S4."""
+    from core.strategies.pair_backtest_suite import get_pair_suite_bundle, STRATEGY_METADATA
+    user = request.session.get("user") or "root"
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+    return templates.TemplateResponse(
+        request=request,
+        name="failed_pairs.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "active_pair_strategy": "overview",
+            "pair_suite_bundle": get_pair_suite_bundle(),
+            "pair_suite_meta": STRATEGY_METADATA,
+            **nav_ctx,
+        },
+    )
+
+
+@app.get("/failed-strategies/pairs/{strategy_key}", response_class=HTMLResponse)
+@app.get("/pairs/{strategy_key}", response_class=HTMLResponse)
+async def pairs_strategy_online_page(request: Request, strategy_key: str):
+    """Routes S2/S3/S4 to Archived Pair Trading (`failed_pairs.html`) and S1 cleanly to normal Pair Trading."""
+    sk = str(strategy_key or "").strip().lower()
+    if sk == "s1":
+        return await _render_strategies_online_page(request, default_strategy_view="pairs", active_pair_strategy="pair_1y")
+    if sk not in ("s2", "s3", "s4"):
+        return JSONResponse({"status": "ERROR", "message": f"Unknown pair strategy '{strategy_key}'"}, status_code=404)
+    from core.strategies.pair_backtest_suite import get_pair_suite_bundle, STRATEGY_METADATA
+    user = request.session.get("user") or "root"
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+    return templates.TemplateResponse(
+        request=request,
+        name="failed_pairs.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "active_pair_strategy": sk,
+            "pair_suite_bundle": get_pair_suite_bundle(),
+            "pair_suite_meta": STRATEGY_METADATA,
+            **nav_ctx,
+        },
+    )
+
+
+@app.get("/api/pairs/v4/summary")
+async def get_pair_v4_summary_online_api():
+    """Returns Pair Stat-Arb v4 1Y / 3Y / 5Y summary metrics."""
+    from core.strategies.pair_stat_arb_v4 import _read_json, SUMMARY_PATH, run_all_v4_pair_backtests
+    data = _read_json(SUMMARY_PATH, default=None)
+    if not data:
+        data = await asyncio.to_thread(run_all_v4_pair_backtests)
+    return JSONResponse({"status": "SUCCESS", "data": data})
+
+
+@app.get("/api/pairs/v4/backtest/{horizon}")
+async def get_pair_v4_backtest_online_api(horizon: str):
+    """Returns Pair Stat-Arb v4 horizon backtest (`1y`, `3y`, or `5y`)."""
+    from core.strategies.pair_stat_arb_v4 import get_v4_pair_backtest, HORIZON_TRADING_DAYS
+    h = str(horizon or "").strip().lower()
+    if h not in HORIZON_TRADING_DAYS:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}, status_code=400)
+    data = await asyncio.to_thread(get_v4_pair_backtest, h)
+    return JSONResponse({"status": "SUCCESS", "horizon": h, "data": data})
+
+
+@app.post("/api/pairs/v4/run-backtest")
+async def run_pair_v4_backtest_online_api():
+    """Triggers fresh Pair Stat-Arb v4 multi-horizon backtest run."""
+    from core.strategies.pair_stat_arb_v4 import run_all_v4_pair_backtests
+    res = await asyncio.to_thread(run_all_v4_pair_backtests)
+    return JSONResponse(res)
+
+
+@app.get("/api/pairs/suite/summary")
+async def get_pair_suite_summary_online_api():
+    """Returns S1..S4 multi-horizon comparison summary."""
+    from core.strategies.pair_backtest_suite import _read_json, SUITE_SUMMARY_PATH, run_all_suite_backtests
+    data = _read_json(SUITE_SUMMARY_PATH, default=None)
+    if not data:
+        data = await asyncio.to_thread(run_all_suite_backtests)
+    return JSONResponse({"status": "SUCCESS", "data": data})
+
+
+@app.get("/api/pairs/{strategy_key}/backtest/{horizon}")
+async def get_pair_suite_backtest_online_api(strategy_key: str, horizon: str):
+    """Returns S1..S4 horizon backtest (`1y`, `3y`, or `5y`)."""
+    from core.strategies.pair_backtest_suite import (
+        STRATEGY_METADATA,
+        HORIZON_TRADING_DAYS,
+        get_pair_strategy_backtest,
+    )
+    sk = str(strategy_key or "").strip().lower()
+    h = str(horizon or "").strip().lower()
+    if sk not in STRATEGY_METADATA:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid strategy '{strategy_key}'"}, status_code=404)
+    if h not in HORIZON_TRADING_DAYS:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid horizon '{horizon}'"}, status_code=400)
+    data = await asyncio.to_thread(get_pair_strategy_backtest, sk, h)
+    return JSONResponse({"status": "SUCCESS", "strategy": sk, "horizon": h, "data": data})
+
+
+@app.post("/api/pairs/suite/run-backtest")
+async def run_pair_suite_backtest_online_api():
+    """Triggers fresh S1..S4 multi-horizon backtest run."""
+    from core.strategies.pair_backtest_suite import run_all_suite_backtests
+    res = await asyncio.to_thread(run_all_suite_backtests)
+    return JSONResponse(res)
+
+
+@app.get("/api/pairs/validated")
+async def get_validated_pairs_online_api():
+    """Returns statistically validated cointegrated pairs & discovery window metadata."""
+    from offline.pair_scanner import load_validated_pairs_with_meta
+    return JSONResponse({"status": "SUCCESS", **load_validated_pairs_with_meta()})
+
+
+@app.get("/api/pairs/validated/{pair_id}/chart")
+async def get_validated_pair_chart_online_api(pair_id: str):
+    """Returns aligned formation-window dual-stock trajectory, spread, and 20D Z-score."""
+    from offline.pair_scanner import get_validated_pair_chart_data
+    payload = await asyncio.to_thread(get_validated_pair_chart_data, pair_id)
+    if not payload:
+        return JSONResponse({"status": "ERROR", "message": f"Validated pair '{pair_id}' not found."}, status_code=404)
+    return JSONResponse(payload)
 
 
 @app.get("/api/stocks/{symbol}/chart")
@@ -1269,6 +1491,217 @@ async def get_pair_trades_history_online_api(split: str = "ALL", limit: int = 10
         "trades": trades
     })
 
+
+
+@app.get("/weekly-snapback", response_class=HTMLResponse)
+@app.get("/failed-strategies/weekly-snapback", response_class=HTMLResponse)
+@app.get("/1pw", response_class=HTMLResponse)
+@app.get("/one-percent-week", response_class=HTMLResponse)
+async def weekly_snapback_page(request: Request, tab: str = "overview"):
+    """Renders the TASC 2026.03 One Percent A Week (1%/W) strategy page with Overview, 1Y, 3Y, and 5Y sub-tabs."""
+    from core.strategies.weekly_snapback import (
+        get_weekly_snapback_summary,
+        get_weekly_snapback_backtest,
+        get_weekly_snapback_live_setups,
+    )
+
+    user = request.session.get("user") or "root"
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+
+    valid_tabs = {"overview", "1y", "3y", "5y"}
+    active_tab = tab.lower().strip() if tab and tab.lower().strip() in valid_tabs else "overview"
+
+    summary = get_weekly_snapback_summary()
+    live_setups = get_weekly_snapback_live_setups()
+    bt_1y = get_weekly_snapback_backtest("1y")
+    bt_3y = get_weekly_snapback_backtest("3y")
+    bt_5y = get_weekly_snapback_backtest("5y")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="weekly_snapback.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "active_tab": active_tab,
+            "summary": summary,
+            "live_setups": live_setups,
+            "bt_1y": bt_1y,
+            "bt_3y": bt_3y,
+            "bt_5y": bt_5y,
+            **nav_ctx,
+        },
+    )
+
+
+@app.get("/api/weekly-snapback/summary")
+async def get_weekly_snapback_summary_api():
+    from core.strategies.weekly_snapback import get_weekly_snapback_summary
+    return JSONResponse({"status": "SUCCESS", "data": get_weekly_snapback_summary()})
+
+
+@app.get("/api/weekly-snapback/live-setups")
+async def get_weekly_snapback_live_api():
+    from core.strategies.weekly_snapback import get_weekly_snapback_live_setups
+    return JSONResponse({"status": "SUCCESS", "data": get_weekly_snapback_live_setups()})
+
+
+@app.get("/api/weekly-snapback/backtest/{horizon}")
+async def get_weekly_snapback_horizon_api(horizon: str):
+    from core.strategies.weekly_snapback import get_weekly_snapback_backtest, HORIZON_TRADING_DAYS
+    h = horizon.lower().strip()
+    if h not in HORIZON_TRADING_DAYS:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid horizon '{horizon}'. Expected 1y, 3y, or 5y."}, status_code=400)
+    return JSONResponse({"status": "SUCCESS", "horizon": h, "data": get_weekly_snapback_backtest(h)})
+
+
+@app.post("/api/weekly-snapback/run-backtest")
+async def run_weekly_snapback_backtest_api():
+    from core.strategies.weekly_snapback import run_all_weekly_snapback_backtests
+    res = await asyncio.to_thread(run_all_weekly_snapback_backtests)
+    return JSONResponse(res)
+
+
+@app.get("/ema200-macd", response_class=HTMLResponse)
+@app.get("/failed-strategies/ema200-macd", response_class=HTMLResponse)
+@app.get("/strategy/ema200-macd", response_class=HTMLResponse)
+async def ema200_macd_page(request: Request, tab: str = "overview"):
+    """Renders the Trend Filter + MACD Cross (EMA200 MACD) strategy page with Overview, 1Y, 3Y, and 5Y sub-tabs."""
+    from core.strategies.ema200_macd import (
+        get_ema200_macd_summary,
+        get_ema200_macd_live_setups,
+        get_ema200_macd_backtest,
+    )
+
+    user = request.session.get("user") or "root"
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+
+    valid_tabs = {"overview", "1y", "3y", "5y"}
+    active_tab = tab.lower().strip() if tab and tab.lower().strip() in valid_tabs else "overview"
+
+    summary = get_ema200_macd_summary()
+    live_setups = get_ema200_macd_live_setups()
+    bt_1y = get_ema200_macd_backtest("1y")
+    bt_3y = get_ema200_macd_backtest("3y")
+    bt_5y = get_ema200_macd_backtest("5y")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="ema200_macd.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "active_tab": active_tab,
+            "summary": summary,
+            "live_setups": live_setups,
+            "bt_1y": bt_1y,
+            "bt_3y": bt_3y,
+            "bt_5y": bt_5y,
+            **nav_ctx,
+        },
+    )
+
+
+@app.get("/api/ema200-macd/summary")
+async def get_ema200_macd_summary_api():
+    from core.strategies.ema200_macd import get_ema200_macd_summary
+    return JSONResponse({"status": "SUCCESS", "data": get_ema200_macd_summary()})
+
+
+@app.get("/api/ema200-macd/live-setups")
+async def get_ema200_macd_live_api():
+    from core.strategies.ema200_macd import get_ema200_macd_live_setups
+    return JSONResponse({"status": "SUCCESS", "data": get_ema200_macd_live_setups()})
+
+
+@app.get("/api/ema200-macd/backtest/{horizon}")
+async def get_ema200_macd_horizon_api(horizon: str):
+    from core.strategies.ema200_macd import get_ema200_macd_backtest, HORIZON_TRADING_DAYS
+    h = horizon.lower().strip()
+    if h not in HORIZON_TRADING_DAYS:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid horizon '{horizon}'. Expected 1y, 3y, or 5y."}, status_code=400)
+    return JSONResponse({"status": "SUCCESS", "horizon": h, "data": get_ema200_macd_backtest(h)})
+
+
+@app.post("/api/ema200-macd/run-backtest")
+async def run_ema200_macd_backtest_api():
+    from core.strategies.ema200_macd import run_all_ema200_macd_backtests
+    res = await asyncio.to_thread(run_all_ema200_macd_backtests)
+    return JSONResponse(res)
+
+
+@app.get("/ma-regime-sop", response_class=HTMLResponse)
+@app.get("/failed-strategies/ma-regime-sop", response_class=HTMLResponse)
+@app.get("/strategy/ma-regime-sop", response_class=HTMLResponse)
+async def ma_regime_sop_page(request: Request, tab: str = "overview"):
+    """Renders the MA Regime SOP (QQQ 5-SMA NSE adaptation) page with Overview, 1Y, 3Y, and 5Y sub-tabs."""
+    from core.strategies.ma_regime_sop import (
+        get_ma_regime_sop_summary,
+        get_ma_regime_sop_live_setups,
+        get_ma_regime_sop_backtest,
+    )
+
+    user = request.session.get("user") or "root"
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+
+    valid_tabs = {"overview", "1y", "3y", "5y"}
+    active_tab = tab.lower().strip() if tab and tab.lower().strip() in valid_tabs else "overview"
+
+    summary = get_ma_regime_sop_summary()
+    live_setups = get_ma_regime_sop_live_setups()
+    bt_1y = get_ma_regime_sop_backtest("1y")
+    bt_3y = get_ma_regime_sop_backtest("3y")
+    bt_5y = get_ma_regime_sop_backtest("5y")
+
+    return templates.TemplateResponse(
+        request=request,
+        name="ma_regime_sop.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "active_tab": active_tab,
+            "summary": summary,
+            "live_setups": live_setups,
+            "bt_1y": bt_1y,
+            "bt_3y": bt_3y,
+            "bt_5y": bt_5y,
+            **nav_ctx,
+        },
+    )
+
+
+@app.get("/api/ma-regime-sop/summary")
+async def get_ma_regime_sop_summary_api():
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_summary
+    return JSONResponse({"status": "SUCCESS", "data": get_ma_regime_sop_summary()})
+
+
+@app.get("/api/ma-regime-sop/live-setups")
+async def get_ma_regime_sop_live_api():
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_live_setups
+    return JSONResponse({"status": "SUCCESS", "data": get_ma_regime_sop_live_setups()})
+
+
+@app.get("/api/ma-regime-sop/backtest/{horizon}")
+async def get_ma_regime_sop_horizon_api(horizon: str):
+    from core.strategies.ma_regime_sop import get_ma_regime_sop_backtest, HORIZON_TRADING_DAYS
+    h = horizon.lower().strip()
+    if h not in HORIZON_TRADING_DAYS:
+        return JSONResponse({"status": "ERROR", "message": f"Invalid horizon '{horizon}'. Expected 1y, 3y, or 5y."}, status_code=400)
+    return JSONResponse({"status": "SUCCESS", "horizon": h, "data": get_ma_regime_sop_backtest(h)})
+
+
+@app.post("/api/ma-regime-sop/run-backtest")
+async def run_ma_regime_sop_backtest_api():
+    from core.strategies.ma_regime_sop import run_all_ma_regime_sop_backtests
+    res = await asyncio.to_thread(run_all_ma_regime_sop_backtests)
+    return JSONResponse(res)
 
 
 # ==============================================================================

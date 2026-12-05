@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETED",
+  "percentage": 100.0,
+  "message": "Global Strategy 2 XGB-Top80 V4 (10Y) trained into models/global2_models/: 1Y Gain +13.78% | Max DD -8.68% (R/DD 1.59x) | UP Win Rate 63.6% | Avg Target +5.19% vs Avg SL -2.58% (2.01x R:R).",
+  "phase": "Done",
+  "elapsed_seconds": 300.95,
+  "error": "",
+  "updated_at": "2026-12-02 11:19:36",
+  "last_trained_date": "2026-12-02"
+}

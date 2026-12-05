@@ -30,7 +30,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 DATA_STORE_DIR = BASE_DIR / "data_store"
-RAW_DATA_DIR = BASE_DIR / "5_year_data" / "raw"
+RAW_DATA_DIR = BASE_DIR / "stocks_past_data" / "raw"
 MODELS_DIR = BASE_DIR / "models"
 PAIR_STRATEGY_DIR = DATA_STORE_DIR / "pair_strategy"
 CURATED_PAIRS_FILE = DATA_STORE_DIR / "curated_pairs.json"

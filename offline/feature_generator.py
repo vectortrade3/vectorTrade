@@ -38,7 +38,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from offline import json_manager
 
-RAW_DIR = BASE_DIR / "5_year_data" / "raw"
+RAW_DIR = BASE_DIR / "stocks_past_data" / "raw"
 GENERATED_DIR = BASE_DIR / "5_year_data" / "generated"
 GENERATED_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -412,7 +412,7 @@ def run_feature_generation_pipeline(force: bool = False) -> Dict[str, Any]:
     total_files = len(raw_files)
 
     if total_files == 0:
-        err_msg = "No raw stock CSV files found in 5_year_data/raw"
+        err_msg = "No raw stock CSV files found in stocks_past_data/raw"
         json_manager.update_feature_gen_progress(
             status="ERROR",
             heading="Features Generating",
