@@ -69,10 +69,10 @@ class OrdersService:
                 setup_subclass = "Global ML Signal" if "Global" in strategy else f"Setup {setup_num}"
 
         action = str(doc.get("action", "BUY")).strip().upper()
-        if "STRONG" in action:
-            action = "STRONG BUY"
-        elif "BUY" in action:
-            action = "BUY"
+        if "SELL" in action or "SHORT" in action:
+            action = "STRONG SELL" if "STRONG" in action else "SELL"
+        elif "STRONG" in action or "BUY" in action:
+            action = "STRONG BUY" if "STRONG" in action else "BUY"
 
         # Price levels
         entry_price = float(doc.get("entry_price", doc.get("buy_trigger", 0.0)))
@@ -104,19 +104,27 @@ class OrdersService:
         profit_at_target = float(doc.get("profit_at_target", round(abs(target_price - entry_price) * quantity, 2)))
 
         # Capital Affordability Check against Allocated Remaining Capital
+        is_exit_action = ("SQUARE" in action) or ("COVER" in action)
         cap_check = risk_calculator.check_capital_for_trade(
             quantity=quantity,
             entry_price=entry_price,
             action=action,
-            trading_settings=trading_settings
+            trading_settings=trading_settings,
+            is_exit=is_exit_action,
         )
         is_affordable = bool(cap_check.get("allowed", True))
         allocated_remaining = float(cap_check.get("allocated_remaining_capital", 0.0))
         capital_shortfall = float(cap_check.get("shortfall", 0.0))
         capital_reason = str(cap_check.get("reason", ""))
 
+        is_short_order = ("SELL" in action or "SHORT" in action)
         loss_pct = float(doc.get("loss_pct", round((risk_per_share / entry_price * 100), 2) if entry_price > 0 else 0.0))
-        profit_pct = float(doc.get("profit_pct", round(((target_price - entry_price) / entry_price * 100), 2) if entry_price > 0 else 0.0))
+        calc_prof_pct = (
+            round((entry_price - target_price) / entry_price * 100, 2)
+            if is_short_order and entry_price > 0
+            else (round((target_price - entry_price) / entry_price * 100, 2) if entry_price > 0 else 0.0)
+        )
+        profit_pct = float(doc.get("profit_pct", calc_prof_pct))
         risk_reward = str(doc.get("risk_reward", "1 : 2.00"))
         risk_reward_num = float(doc.get("risk_reward_num", 2.0))
 
@@ -147,9 +155,12 @@ class OrdersService:
             "setup_subclass": setup_subclass,
             "setup_num": setup_num,
             "action": action,
+            "pair_id": doc.get("pair_id"),
+            "leg_num": doc.get("leg_num"),
+            "execution_date": str(doc.get("execution_date") or date),
             "buy_trigger": round(entry_price, 2),
             "entry_price": round(entry_price, 2),
-            "sl_price": round(sl_price, 2),
+            "sl_price": round(sl_price if sl_price > 0 else calc["sl_price"], 2),
             "target_price": round(target_price, 2),
             "target_1_1": calc["target_1_1"],
             "target_1_2": calc["target_1_2"],
@@ -321,7 +332,9 @@ class OrdersService:
         """Returns true queued/scheduled orders count for the navbar badge."""
         try:
             from online.services.megabull_service import megabull_service
-            if megabull_service.is_buying_halted_by_liquidation():
+            halted, _, liq_data = megabull_service.is_buying_halted_by_liquidation()
+            liq_mode = str((liq_data or {}).get("mode", "LIQUIDATE_ONLY")).upper()
+            if halted and liq_mode == "LIQUIDATE_ONLY":
                 staged_col = db_manager.staged_orders
                 if staged_col is not None:
                     cnt = staged_col.count_documents({
@@ -363,6 +376,12 @@ class OrdersService:
         try:
             all_docs = list(col.find({}))
             if not all_docs:
+                t_settings = {}
+                try:
+                    from online.services.risk_calculator import risk_calculator
+                    t_settings = risk_calculator.get_trading_settings()
+                except Exception:
+                    pass
                 empty_res = {
                     "total_orders": 0,
                     "armed_orders_count": 0,
@@ -373,6 +392,19 @@ class OrdersService:
                     "avg_loss_pct": 0.0,
                     "total_capital_required": 0.0,
                     "total_risk_budget": 0.0,
+                    "effective_capital": t_settings.get("effective_capital", 0.0),
+                    "custom_capital_limit": t_settings.get("custom_capital_limit"),
+                    "broker_total_capital": t_settings.get("broker_total_capital", 0.0),
+                    "broker_available_balance": t_settings.get("broker_available_balance", 0.0),
+                    "broker_used_capital": t_settings.get("broker_used_capital", 0.0),
+                    "allocated_used_capital": t_settings.get("allocated_used_capital", 0.0),
+                    "allocated_used_pct": t_settings.get("allocated_used_pct", 0.0),
+                    "allocated_remaining_capital": t_settings.get("allocated_remaining_capital", 0.0),
+                    "can_trade": t_settings.get("can_trade", False),
+                    "risk_per_trade_inr": t_settings.get("risk_per_trade_inr", 0.0),
+                    "risk_pct_per_trade": t_settings.get("risk_pct_per_trade", 0.0),
+                    "is_custom_limit_active": t_settings.get("is_custom_limit_active", False),
+                    "limit_status": t_settings.get("limit_status", "DEFAULT"),
                     "strategies_breakdown": {},
                     "setups_breakdown": {},
                     "latest_date": "",
@@ -433,9 +465,11 @@ class OrdersService:
                 entry = float(d.get("entry_price", d.get("buy_trigger", 0.0)))
                 sl = float(d.get("sl_price", 0.0))
                 tgt = float(d.get("target_price", 0.0))
+                act_s = str(d.get("action", "BUY")).upper()
+                is_s_short = ("SELL" in act_s or "SHORT" in act_s)
                 sl_diff = abs(entry - sl) if entry > 0 and sl > 0 else 0.0
                 if tgt <= 0 and entry > 0 and sl_diff > 0:
-                    tgt = entry + (2.0 * sl_diff)
+                    tgt = (entry - 2.0 * sl_diff) if is_s_short else (entry + 2.0 * sl_diff)
 
                 raw_qty = d.get("quantity")
                 if raw_qty is not None and int(raw_qty) > 0:
@@ -450,7 +484,8 @@ class OrdersService:
                     pred_r_vals.append(pr_r)
 
                 if entry > 0:
-                    p_pct = float(d.get("profit_pct", round(((tgt - entry) / entry * 100), 2)))
+                    raw_pp = round(((entry - tgt) / entry * 100), 2) if is_s_short else round(((tgt - entry) / entry * 100), 2)
+                    p_pct = float(d.get("profit_pct", raw_pp))
                     l_pct = float(d.get("loss_pct", round((sl_diff / entry * 100), 2)))
                     if p_pct > 0:
                         profit_pct_vals.append(p_pct)
@@ -560,12 +595,15 @@ class OrdersService:
 
         # 5. QTY
         raw_qty = trade.get("quantity", trade.get("qty", 0))
+        signed_qty = 0
         try:
-            qty = abs(int(raw_qty))
+            signed_qty = int(raw_qty)
+            qty = abs(signed_qty)
         except (ValueError, TypeError):
             qty = 0
 
-        is_short = int(raw_qty) < 0 or "SHORT" in str(trade.get("action", "")).upper() or str(trade.get("action", "")).upper() == "SELL"
+        act_upper = str(trade.get("action", "")).upper()
+        is_short = signed_qty < 0 or ("SHORT" in act_upper) or ("SELL" in act_upper)
 
         # 6. Entry
         try:
@@ -822,6 +860,8 @@ class OrdersService:
                 continue
             trade_raw = {
                 "symbol": sym,
+                "action": s.get("action", "BUY"),
+                "pair_id": s.get("pair_id"),
                 "buy_date": str(s.get("created_at", ""))[:10],
                 "strategy": s.get("strategy", "Global Strategy"),
                 "tf": "Daily",

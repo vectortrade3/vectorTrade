@@ -2595,20 +2595,45 @@ def get_offline_portfolio_symbols_api():
 
 @app.route("/api/megabull/liquidate-all", methods=["POST"])
 def offline_liquidate_all_api():
-    """Triggers emergency portfolio square off from the offline app."""
+    """Triggers emergency portfolio square off (or Square Off /w Trade) from the offline app."""
     from online.services.megabull_service import megabull_service
+    from online.services.risk_calculator import risk_calculator
+    from online.services.live_sync_worker import live_sync_worker
     data = request.get_json(silent=True) or {}
     force_mo = data.get("force_market_open")
-    result = megabull_service.liquidate_all_positions(force_market_open=force_mo)
-    return jsonify({"status": "SUCCESS", "data": result})
+    liq_mode = str(data.get("mode") or "LIQUIDATE_ONLY")
+    with live_sync_worker._tick_lock:
+        result = megabull_service.liquidate_all_positions(force_market_open=force_mo, mode=liq_mode)
+        try:
+            megabull_service._invalidate_caches()
+        except Exception:
+            pass
+        risk_calculator._cached_trading_settings = None
+        risk_calculator._settings_cache_time = 0.0
+        risk_calculator._cached_broker_capital = None
+        risk_calculator._broker_cache_time = 0.0
+        plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+    return jsonify({"status": "SUCCESS", "data": result, "plan": plan})
 
 
 @app.route("/api/megabull/cancel-liquidation", methods=["POST"])
 def offline_cancel_liquidation_api():
-    """Cancels scheduled emergency liquidation from the offline app."""
+    """Cancels scheduled emergency liquidation from the offline app and recalculates allocation plan."""
     from online.services.megabull_service import megabull_service
-    result = megabull_service.cancel_scheduled_liquidation()
-    return jsonify({"status": "SUCCESS", "data": result})
+    from online.services.risk_calculator import risk_calculator
+    from online.services.live_sync_worker import live_sync_worker
+    with live_sync_worker._tick_lock:
+        result = megabull_service.cancel_scheduled_liquidation()
+        try:
+            megabull_service._invalidate_caches()
+        except Exception:
+            pass
+        risk_calculator._cached_trading_settings = None
+        risk_calculator._settings_cache_time = 0.0
+        risk_calculator._cached_broker_capital = None
+        risk_calculator._broker_cache_time = 0.0
+        plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+    return jsonify({"status": "SUCCESS", "data": result, "plan": plan})
 
 
 @app.route("/api/megabull/orders/place", methods=["POST"])
@@ -2767,56 +2792,33 @@ def offline_reset_filter_pipeline_api():
 
 @app.route("/api/trading/execute-confirmed", methods=["POST"])
 def offline_trading_execute_confirmed_api():
-    """Evaluates and immediately executes all confirmed orders from the capital allocation plan on MegaBull."""
+    """Stages confirmed orders and, if market is open and liquidation is clear, triggers atomic execution."""
     from online.services.risk_calculator import risk_calculator
     from online.services.megabull_service import megabull_service
-    from online.db import db_manager
+    from online.services.live_sync_worker import live_sync_worker
 
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
-    results = []
-    col_staged = db_manager.staged_orders
-    timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with live_sync_worker._tick_lock:
+        halted, halt_reason, liq_info = megabull_service.is_buying_halted_by_liquidation()
+        if halted or (isinstance(liq_info, dict) and liq_info.get("armed")):
+            return jsonify({
+                "status": "ERROR",
+                "code": "LIQUIDATION_ACTIVE",
+                "message": halt_reason or "New entries are halted while liquidation is active/scheduled.",
+            }), 400
 
-    for ord_doc in plan.get("confirmed_orders", []):
-        sym = ord_doc["symbol"]
-        qty = ord_doc["quantity"]
-        px = ord_doc["entry_price"]
-        act = ord_doc["action"]
-        tgt = ord_doc.get("target_1_2")
-        sl = ord_doc.get("sl_price")
-        strat = ord_doc.get("strategy", "50 MA Setup")
+        plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+        confirmed = plan.get("confirmed_orders", [])
+        executed_count = 0
+        if megabull_service.is_market_open() and plan.get("is_execution_due_today", True):
+            sync_res = live_sync_worker.sync_orders_lifecycle()
+            executed_count = int(sync_res.get("amo_fired_count", 0) or 0)
 
-        res = megabull_service.place_order(
-            symbol=sym,
-            action=act,
-            quantity=qty,
-            price=px,
-            target_price=tgt,
-            sl_price=sl,
-            strategy=strat,
-            order_type="MKT" if megabull_service.is_market_open() else "LIMIT",
-            enforce_duplicate_check=False
-        )
-        results.append({"symbol": sym, "result": res})
-        if col_staged is not None and res.get("status") == "SUCCESS":
-            is_filled = res.get("case") == "FILLED" or res.get("order", {}).get("status") == "FILLED"
-            col_staged.update_one(
-                {"symbol": sym, "is_auto_allocated": True},
-                {"$set": {
-                    "status": "RUNNING" if is_filled else "PENDING",
-                    "broker_order_id": res.get("order_id") or res.get("order", {}).get("order_id"),
-                    "fill_price": res.get("fill_price") or res.get("order", {}).get("fill_price", px),
-                    "executed_at": timestamp_str
-                }}
-            )
-
-    executed_count = len([r for r in results if r["result"].get("status") == "SUCCESS"])
     return jsonify({
         "status": "SUCCESS",
-        "message": f"Executed {executed_count} of {len(plan.get('confirmed_orders', []))} confirmed orders on MegaBull.",
+        "message": f"Processed {len(confirmed)} confirmed orders (executed: {executed_count}).",
         "executed_count": executed_count,
-        "total_confirmed": len(plan.get("confirmed_orders", [])),
-        "details": results
+        "total_confirmed": len(confirmed),
+        "plan": plan,
     })
 
 

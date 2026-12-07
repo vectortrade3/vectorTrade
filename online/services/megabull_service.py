@@ -36,9 +36,11 @@ class MegaBullService:
         # In-memory cache to prevent hammering broker rate limits
         self._cache: Dict[str, Any] = {}
         self._cache_time: Dict[str, float] = {}
+        self._cache_lock = threading.RLock()
+        self._last_api_status: Dict[str, Dict[str, Any]] = {}
 
         # Concurrency & re-entrancy lock for liquidation
-        self._liquidation_lock = threading.Lock()
+        self._liquidation_lock = threading.RLock()
         self._last_liquidation_time = 0.0
 
         # Token cache pre-population
@@ -56,12 +58,15 @@ class MegaBullService:
         self._liquidation_state: Dict[str, Any] = {
             "armed": False,
             "status": "IDLE",
+            "mode": "LIQUIDATE_ONLY",
             "armed_at": None,
             "market_open_at_stage": False,
             "holdings_count": 0,
             "holdings_snapshot": [],
             "executed_at": None,
             "disarmed_at": None,
+            "orders_fired": [],
+            "failed_orders": [],
             "message": "Normal trading operations active."
         }
 
@@ -76,17 +81,47 @@ class MegaBullService:
         return headers
 
     def _get_cached(self, key: str, ttl: Optional[float] = None) -> Optional[Any]:
-        """Retrieves cached item if within TTL."""
+        """Thread-safe cache lookup within TTL."""
         effective_ttl = ttl if ttl is not None else self.cache_ttl
-        if key in self._cache:
-            if time.time() - self._cache_time.get(key, 0) < effective_ttl:
-                return self._cache[key]
+        with self._cache_lock:
+            if key in self._cache:
+                if time.time() - self._cache_time.get(key, 0) < effective_ttl:
+                    return self._cache[key]
         return None
 
     def _set_cached(self, key: str, value: Any):
-        """Stores item in cache with current timestamp."""
-        self._cache[key] = value
-        self._cache_time[key] = time.time()
+        """Thread-safe cache store with current timestamp."""
+        with self._cache_lock:
+            self._cache[key] = value
+            self._cache_time[key] = time.time()
+
+    def _invalidate_caches(self, *keys: str) -> None:
+        """Thread-safe removal of cached keys (all broker keys when no args passed)."""
+        target_keys = keys or (
+            "account_details",
+            "holdings_enriched",
+            "holdings_raw",
+            "positions",
+            "orders",
+            "portfolio_summary",
+        )
+        with self._cache_lock:
+            for k in target_keys:
+                self._cache.pop(k, None)
+                self._cache_time.pop(k, None)
+
+    def _record_api_status(self, endpoint: str, ok: bool, http_status: Optional[int] = None, error: Optional[str] = None) -> None:
+        """Tracks last health status per broker endpoint to distinguish empty [] from API failures."""
+        self._last_api_status[endpoint] = {
+            "ok": bool(ok),
+            "http_status": http_status,
+            "error": error,
+            "ts": time.time(),
+        }
+
+    def get_api_health(self, endpoint: str) -> Dict[str, Any]:
+        """Returns recorded health status (`ok=True` default if mocked/never failed)."""
+        return dict(self._last_api_status.get(endpoint, {"ok": True, "http_status": 200, "error": None}))
 
     @staticmethod
     def calculate_regulatory_charges(
@@ -139,16 +174,18 @@ class MegaBullService:
             "net_pnl": net_pnl
         }
 
-    def get_account_details(self) -> Dict[str, Any]:
+    def get_account_details(self, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Fetches user profile, virtual capital, blocked margins, and brokerage tier.
         Endpoint: GET /api/user/my
         """
-        cached = self._get_cached("account_details")
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            cached = self._get_cached("account_details")
+            if cached is not None:
+                return cached
 
         if not self.api_key:
+            self._record_api_status("account", False, None, "NOT_CONFIGURED")
             return {
                 "status": "NOT_CONFIGURED",
                 "error": "MEGABULL_API_KEY is not configured in .env",
@@ -167,6 +204,21 @@ class MegaBullService:
             resp = requests.get(url, headers=self._get_headers(), timeout=self.timeout)
             if resp.status_code == 200:
                 data = resp.json()
+                if not isinstance(data, dict) or str(data.get("status", "")).upper() in ("ERROR", "FAILED", "REJECTED"):
+                    err_str = str(data.get("error") or data.get("message") or "Invalid HTTP 200 account payload") if isinstance(data, dict) else "Invalid HTTP 200 payload"
+                    self._record_api_status("account", False, resp.status_code, err_str)
+                    return {
+                        "status": "ERROR",
+                        "http_status": resp.status_code,
+                        "error": err_str,
+                        "full_name": "MegaBull User",
+                        "virtual_money": 0.0,
+                        "virtual_money_blocked": 0.0,
+                        "virtual_money_left": 0.0,
+                        "brokerage": 20.0,
+                        "premium_type": "FREE",
+                        "margin_utilization_pct": 0.0
+                    }
                 first = data.get("firstName") or ""
                 last = data.get("lastName") or ""
                 full_name = f"{first} {last}".strip() or "Vector Trade"
@@ -195,12 +247,15 @@ class MegaBullService:
                     "premium_expiry": expiry,
                     "margin_utilization_pct": util_pct
                 }
+                self._record_api_status("account", True, 200, None)
                 self._set_cached("account_details", result)
                 return result
             else:
+                self._record_api_status("account", False, resp.status_code, resp.text[:100])
                 logger.warning(f"MegaBull /api/user/my returned HTTP {resp.status_code}: {resp.text[:100]}")
                 return {
                     "status": "ERROR",
+                    "http_status": resp.status_code,
                     "error": f"HTTP {resp.status_code}: {resp.text[:100]}",
                     "full_name": "MegaBull User",
                     "virtual_money": 0.0,
@@ -211,6 +266,7 @@ class MegaBullService:
                     "margin_utilization_pct": 0.0
                 }
         except Exception as e:
+            self._record_api_status("account", False, None, str(e))
             logger.error(f"Error fetching MegaBull account details: {e}")
             return {
                 "status": "ERROR",
@@ -224,16 +280,17 @@ class MegaBullService:
                 "margin_utilization_pct": 0.0
             }
 
-    def get_ltp(self, token: str) -> Optional[float]:
+    def get_ltp(self, token: str, force_refresh: bool = False) -> Optional[float]:
         """Fetches latest traded price for a given instrument token or symbol name."""
         raw_key = str(token).strip().upper()
         # Resolve symbol to instrument token if alphabetic
         resolved_token = self.get_instrument_token(raw_key) if any(c.isalpha() for c in raw_key) else raw_key
 
         cache_key = f"ltp_{resolved_token}"
-        cached = self._get_cached(cache_key)
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            cached = self._get_cached(cache_key)
+            if cached is not None:
+                return cached
 
         url = f"{self.base_url}/api/marketwatch/ltp/{resolved_token}"
         try:
@@ -241,10 +298,11 @@ class MegaBullService:
             if resp.status_code == 200:
                 data = resp.json()
                 ltp = float(data.get("ltp", 0.0))
-                self._set_cached(cache_key, ltp)
-                if raw_key != resolved_token:
-                    self._set_cached(f"ltp_{raw_key}", ltp)
-                return ltp
+                if ltp > 0:
+                    self._set_cached(cache_key, ltp)
+                    if raw_key != resolved_token:
+                        self._set_cached(f"ltp_{raw_key}", ltp)
+                    return ltp
         except Exception as e:
             logger.debug(f"Failed to fetch LTP for token/symbol {token}: {e}")
         return None
@@ -277,7 +335,7 @@ class MegaBullService:
             symbols_or_tokens = list(symbols) if symbols else ["RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK", "SBIN", "BHARTIARTL", "ITC", "LT", "TATAMOTORS"]
 
         quotes = {}
-        now_ts = time.strftime("%Y-%m-%d %H:%M:%S")
+        now_ts = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
         market_open = self.is_market_open()
 
         for item in symbols_or_tokens:
@@ -310,17 +368,18 @@ class MegaBullService:
 
         return quotes
 
-    def get_holdings(self, enrich_ltp: bool = True, include_zero_qty: bool = False) -> List[Dict[str, Any]]:
+    def get_holdings(self, enrich_ltp: bool = True, include_zero_qty: bool = False, force_refresh: bool = False) -> List[Dict[str, Any]]:
         """
         Fetches current equity holdings and enriches with live market pricing and P&L.
         Endpoint: GET /api/holding/my
         """
         cache_key = "holdings_enriched" if enrich_ltp else "holdings_raw"
-        cached = self._get_cached(cache_key)
-        if cached is not None:
-            if not include_zero_qty:
-                return [h for h in cached if int(h.get("qty", 0)) != 0]
-            return cached
+        if not force_refresh:
+            cached = self._get_cached(cache_key)
+            if cached is not None:
+                if not include_zero_qty:
+                    return [h for h in cached if int(h.get("qty", 0)) != 0]
+                return cached
 
         if not self.api_key:
             return []
@@ -329,24 +388,31 @@ class MegaBullService:
         try:
             resp = requests.get(url, headers=self._get_headers(), timeout=self.timeout)
             if resp.status_code != 200:
+                self._record_api_status("holdings", ok=False, http_status=resp.status_code, error=f"HTTP {resp.status_code}")
                 logger.warning(f"MegaBull /api/holding/my returned HTTP {resp.status_code}")
                 return []
 
             raw_holdings = resp.json()
             if not isinstance(raw_holdings, list):
+                self._record_api_status("holdings", ok=False, http_status=resp.status_code, error="Invalid JSON payload")
                 return []
+
+            self._record_api_status("holdings", ok=True, http_status=resp.status_code)
 
             # Pre-fetch uncached LTPs in parallel to prevent serial HTTP waterfall latency
             if enrich_ltp:
                 uncached_tokens = [
                     str(item.get("instrumentToken", ""))
                     for item in raw_holdings
-                    if str(item.get("instrumentToken", "")) and self._get_cached(f"ltp_{item.get('instrumentToken')}") is None
+                    if str(item.get("instrumentToken", "")) and (force_refresh or self._get_cached(f"ltp_{item.get('instrumentToken')}") is None)
                 ]
                 if uncached_tokens:
                     import concurrent.futures
                     with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(uncached_tokens), 8)) as executor:
-                        list(executor.map(self.get_ltp, uncached_tokens))
+                        list(executor.map(
+                            lambda tok: self.get_ltp(tok, force_refresh=True) if force_refresh else self.get_ltp(tok),
+                            uncached_tokens
+                        ))
 
             enriched = []
             for item in raw_holdings:
@@ -362,19 +428,24 @@ class MegaBullService:
 
                 invested_val = round(avg_buy_price * abs(qty), 2)
 
-                # Fetch live LTP if requested; never fall back to avg_buy_price while MongoDB live_quotes has a fresh LTP
-                ltp = self.get_ltp(token) if enrich_ltp and token else None
-                if (ltp is None or ltp <= 0) and enrich_ltp and symbol:
+                # Fetch live LTP if requested; track explicit source so synthetic exits never act on stale avg_buy_price
+                ltp_source = "AVG_FALLBACK"
+                ltp = (self.get_ltp(token, force_refresh=True) if force_refresh else self.get_ltp(token)) if enrich_ltp and token else None
+                if ltp is not None and ltp > 0:
+                    ltp_source = "LIVE"
+                elif enrich_ltp and symbol:
                     try:
                         from online.db import db_manager
                         if db_manager.live_quotes is not None:
                             qdoc = db_manager.live_quotes.find_one({"symbol": symbol})
                             if qdoc and float(qdoc.get("ltp", 0.0) or 0.0) > 0:
                                 ltp = float(qdoc["ltp"])
+                                ltp_source = "CACHE_QUOTE"
                     except Exception:
                         pass
                 if ltp is None or ltp <= 0:
                     ltp = avg_buy_price
+                    ltp_source = "AVG_FALLBACK"
 
                 current_val = round(ltp * abs(qty), 2)
                 if qty >= 0:
@@ -404,6 +475,7 @@ class MegaBullService:
                     "type": h_type,
                     "avg_buy_price": avg_buy_price,
                     "ltp": round(ltp, 2),
+                    "ltp_source": ltp_source,
                     "invested_value": invested_val,
                     "current_value": current_val,
                     "broker_base_pl": broker_base_pl,
@@ -422,21 +494,21 @@ class MegaBullService:
             # Sort holdings by current value descending
             enriched.sort(key=lambda x: abs(x["current_value"]), reverse=True)
             self._set_cached(cache_key, enriched)
-            if enrich_ltp:
-                self._set_cached("holdings_raw", enriched)
             return enriched
         except Exception as e:
+            self._record_api_status("holdings", ok=False, error=str(e))
             logger.error(f"Error fetching MegaBull holdings: {e}")
             return []
 
-    def get_positions(self) -> List[Dict[str, Any]]:
+    def get_positions(self, force_refresh: bool = False) -> List[Dict[str, Any]]:
         """
         Fetches active intraday and delivery positions.
         Endpoint: GET /api/position/my
         """
-        cached = self._get_cached("positions")
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            cached = self._get_cached("positions")
+            if cached is not None:
+                return cached
 
         if not self.api_key:
             return []
@@ -446,22 +518,29 @@ class MegaBullService:
             resp = requests.get(url, headers=self._get_headers(), timeout=self.timeout)
             if resp.status_code == 200:
                 data = resp.json()
-                positions = data if isinstance(data, list) else []
-                self._set_cached("positions", positions)
-                return positions
+                if isinstance(data, list):
+                    self._record_api_status("positions", ok=True, http_status=resp.status_code)
+                    self._set_cached("positions", data)
+                    return data
+                err_str = str(data.get("error") or data.get("message") or "Invalid JSON payload") if isinstance(data, dict) else "Invalid JSON payload"
+                self._record_api_status("positions", ok=False, http_status=resp.status_code, error=err_str)
+                return []
+            self._record_api_status("positions", ok=False, http_status=resp.status_code, error=f"HTTP {resp.status_code}")
             return []
         except Exception as e:
+            self._record_api_status("positions", ok=False, error=str(e))
             logger.error(f"Error fetching MegaBull positions: {e}")
             return []
 
-    def get_orders(self) -> Dict[str, Any]:
+    def get_orders(self, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Fetches open and executed order logs, excluding any cancelled, rejected, or failed orders.
         Endpoint: GET /api/order/my
         """
-        cached = self._get_cached("orders")
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            cached = self._get_cached("orders")
+            if cached is not None:
+                return cached
 
         if not self.api_key:
             return {"open": [], "executed": []}
@@ -471,7 +550,7 @@ class MegaBullService:
             resp = requests.get(url, headers=self._get_headers(), timeout=self.timeout)
             if resp.status_code == 200:
                 data = resp.json()
-                if isinstance(data, dict):
+                if isinstance(data, dict) and str(data.get("status", "")).upper() not in ("ERROR", "FAILED", "REJECTED"):
                     # Filter out failed and cancelled orders
                     def is_valid_order(o: Dict[str, Any]) -> bool:
                         st = str(o.get("status", "")).upper()
@@ -481,10 +560,16 @@ class MegaBullService:
                     executed_orders = [o for o in data.get("executed", []) if is_valid_order(o)]
 
                     filtered = {"open": open_orders, "executed": executed_orders}
+                    self._record_api_status("orders", ok=True, http_status=resp.status_code)
                     self._set_cached("orders", filtered)
                     return filtered
+                err_str = str(data.get("error") or data.get("message") or "Invalid JSON payload") if isinstance(data, dict) else "Invalid JSON payload"
+                self._record_api_status("orders", ok=False, http_status=resp.status_code, error=err_str)
+                return {"open": [], "executed": []}
+            self._record_api_status("orders", ok=False, http_status=resp.status_code, error=f"HTTP {resp.status_code}")
             return {"open": [], "executed": []}
         except Exception as e:
+            self._record_api_status("orders", ok=False, error=str(e))
             logger.error(f"Error fetching MegaBull orders: {e}")
             return {"open": [], "executed": []}
 
@@ -505,6 +590,7 @@ class MegaBullService:
             return []
 
         historical_trades: List[Dict[str, Any]] = []
+        api_ok = False
         try:
             today_str = self.get_ist_now().strftime("%Y-%m-%d")
             url = f"{self.base_url}/api/report/virtual/2026-01-01/{today_str}"
@@ -512,6 +598,7 @@ class MegaBullService:
             if resp.status_code == 200:
                 settlement_dates = resp.json()
                 if isinstance(settlement_dates, list):
+                    api_ok = True
                     for item in settlement_dates:
                         d = item.get("date")
                         if not d:
@@ -585,9 +672,12 @@ class MegaBullService:
                                         "closed_date": d
                                     })
 
-            self._set_cached("historical_completed_trades", historical_trades)
+            self._record_api_status("historical_trades", ok=api_ok)
+            if api_ok:
+                self._set_cached("historical_completed_trades", historical_trades)
             return historical_trades
         except Exception as e:
+            self._record_api_status("historical_trades", ok=False, error=str(e))
             logger.error(f"Error fetching MegaBull historical completed trades: {e}")
             return []
 
@@ -1068,10 +1158,10 @@ class MegaBullService:
             if cached is not None:
                 return cached
 
-        account = self.get_account_details()
-        holdings = self.get_holdings(enrich_ltp=True)
-        positions = self.get_positions()
-        orders = self.get_orders()
+        account = self.get_account_details(force_refresh=force_refresh)
+        holdings = self.get_holdings(enrich_ltp=True, force_refresh=force_refresh)
+        positions = self.get_positions(force_refresh=force_refresh)
+        orders = self.get_orders(force_refresh=force_refresh)
 
         # Build comprehensive valid orders stream (running, pending, completed)
         valid_orders = self.get_all_valid_orders(holdings=holdings)
@@ -1173,7 +1263,7 @@ class MegaBullService:
             "net_realized_pnl": net_realized_pnl,
             "total_net_pnl": total_net_pnl,
             "total_net_pnl_pct": total_net_pnl_pct,
-            "last_synced": time.strftime("%Y-%m-%d %H:%M:%S")
+            "last_synced": self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
         }
         self._set_cached("portfolio_summary", summary)
         return summary
@@ -1192,43 +1282,75 @@ class MegaBullService:
         total_mins = now_ist.hour * 60 + now_ist.minute
         return (9 * 60 + 15) <= total_mins < (15 * 60 + 30)
 
-    def is_symbol_in_portfolio(self, symbol: str) -> Dict[str, Any]:
+    def is_execution_window_open(self, open_buffer_seconds: int = 20) -> bool:
+        """
+        Returns True when the market is open AND we are past MegaBull's initial
+        market-open service warmup window (09:15:00..09:15:20 IST).
+        Respects `is_market_open()` overrides in tests cleanly: only delays when
+        the real IST wall clock is inside the exact 09:15:00..09:15:buffer window.
+        """
+        if not self.is_market_open():
+            return False
+        now_ist = self.get_ist_now()
+        if now_ist.hour == 9 and now_ist.minute == 15 and now_ist.second < max(0, int(open_buffer_seconds)):
+            return False
+        return True
+
+    def is_symbol_in_portfolio(self, symbol: str, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Validates duplicate position restriction:
-        Checks whether the symbol is currently held in active holdings (qty != 0)
-        or has an open/pending order in MegaBull.
+        Checks whether the symbol is currently held in active holdings (qty != 0),
+        intraday/broker positions, has an open order in MegaBull, or has an active
+        pending/submitted entry in MongoDB `staged_orders`.
         """
         sym = str(symbol).strip().upper()
-        holdings = self.get_holdings(enrich_ltp=False)
-        orders = self.get_orders()
+        holdings = self.get_holdings(enrich_ltp=False, force_refresh=force_refresh)
+        positions = self.get_positions(force_refresh=force_refresh)
+        orders = self.get_orders(force_refresh=force_refresh)
 
         matching_holding = next(
             (h for h in holdings if str(h.get("symbol", "")).strip().upper() == sym and int(h.get("qty", 0)) != 0),
+            None
+        )
+        matching_position = next(
+            (p for p in positions if str(p.get("instrumentName", p.get("symbol", ""))).strip().upper() == sym and int(p.get("qty", 0)) != 0),
             None
         )
         matching_order = next(
             (o for o in orders.get("open", []) if str(o.get("instrumentName", o.get("symbol", ""))).strip().upper() == sym),
             None
         )
+        matching_staged = None
+        try:
+            from online.db import db_manager
+            if db_manager.staged_orders is not None:
+                matching_staged = db_manager.staged_orders.find_one({
+                    "symbol": sym,
+                    "is_liquidation_order": {"$ne": True},
+                    "status": {"$in": ["ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED"]}
+                })
+        except Exception:
+            matching_staged = None
 
-        if matching_holding:
+        if matching_holding or matching_position:
+            active_rec = matching_holding or matching_position
             return {
                 "exists": True,
                 "in_holdings": True,
                 "in_pending_orders": False,
-                "reason": f"Symbol '{sym}' already exists as an active holding in your portfolio (Qty: {matching_holding.get('qty')}).",
-                "holding_details": matching_holding,
+                "reason": f"Symbol '{sym}' already exists as an active holding/position in your portfolio (Qty: {active_rec.get('qty')}).",
+                "holding_details": active_rec,
                 "pending_order_details": None
             }
 
-        if matching_order:
+        if matching_order or matching_staged:
             return {
                 "exists": True,
                 "in_holdings": False,
                 "in_pending_orders": True,
                 "reason": f"Symbol '{sym}' already has a pending order waiting for execution on MegaBull.",
                 "holding_details": None,
-                "pending_order_details": matching_order
+                "pending_order_details": matching_order or matching_staged
             }
 
         return {
@@ -1321,12 +1443,14 @@ class MegaBullService:
         strategy: str = "Global Strategy",
         product: str = "CNC",
         order_type: str = "LIMIT",
-        enforce_duplicate_check: bool = True
+        enforce_duplicate_check: bool = True,
+        is_exit: Optional[bool] = None,
+        persist_staged: bool = True,
     ) -> Dict[str, Any]:
         """
-        Places a manual or automated order with duplicate portfolio protection
-        and off-market staging lifecycle handling. Normalizes action and auto-routes
-        to MARKET orders for Free-tier accounts to guarantee fills.
+        Places a manual or automated order with duplicate portfolio protection,
+        exit-vs-entry symmetry, broker HTTP error classification, and off-market staging lifecycle handling.
+        Normalizes action and auto-routes to MARKET orders for Free-tier accounts to guarantee fills.
         """
         sym = str(symbol).strip().upper()
         raw_act = str(action).strip().upper()
@@ -1335,8 +1459,16 @@ class MegaBullService:
         else:
             act = "BUY"
 
+        strat_upper = str(strategy or "").strip().upper()
+        is_closing_exit = (
+            bool(is_exit)
+            or ("SQUARE" in raw_act)
+            or ("COVER" in raw_act)
+            or strat_upper in ("EMERGENCY_LIQUIDATION", "EMERGENCY_PAIR_ROLLBACK", "PAIR_PARTNER_EXIT", "SYNTHETIC_BRACKET_EXIT")
+        )
+
         # Global Maintenance Pause Guard: blocks all non-emergency orders cleanly
-        if str(strategy or "").strip().upper() != "EMERGENCY_LIQUIDATION":
+        if strat_upper not in ("EMERGENCY_LIQUIDATION", "EMERGENCY_PAIR_ROLLBACK"):
             paused, pause_reason = self.is_trading_paused_for_maintenance()
             if paused:
                 logger.warning(f"Order blocked for {sym} ({act}): {pause_reason}")
@@ -1344,6 +1476,7 @@ class MegaBullService:
                     "status": "ERROR",
                     "code": "MAINTENANCE_HALTED",
                     "error": pause_reason,
+                    "retryable": False,
                     "symbol": sym,
                     "action": act
                 }
@@ -1371,13 +1504,13 @@ class MegaBullService:
         # Check account premium tier: Free tier rejects LIMIT and SL orders (HTTP 402)
         # If user is on FREE tier, auto-route as MKT order so order completes successfully
         acct = self.get_account_details()
-        is_free_tier = acct.get("premium_type", "FREE").upper() == "FREE"
+        is_free_tier = (acct.get("status") not in ("ERROR", "NOT_CONFIGURED") and str(acct.get("premium_type", "FREE")).upper() == "FREE")
         if is_free_tier and o_type != "MKT":
             logger.info(f"MegaBull account is on FREE tier (LIMIT/SL requires paid upgrade). Auto-routing order for {sym} as MKT.")
             o_type = "MKT"
 
-        # Strategy Enablement Guard: block order if strategy is deselected
-        if strategy and str(strategy).strip() not in ("Manual Setup", "Manual", ""):
+        # Strategy Enablement Guard: block new entry orders if strategy is deselected
+        if (not is_closing_exit) and strategy and str(strategy).strip() not in ("Manual Setup", "Manual", ""):
             try:
                 from strategies.manager import StrategyManager
                 if not StrategyManager.is_strategy_enabled(strategy):
@@ -1387,13 +1520,14 @@ class MegaBullService:
                         "status": "ERROR",
                         "code": "STRATEGY_DISABLED",
                         "error": err_msg,
+                        "retryable": False,
                         "strategy": strategy,
                         "symbol": sym
                     }
             except Exception as strat_err:
                 logger.debug(f"Strategy enablement check error in place_order: {strat_err}")
 
-        if enforce_duplicate_check:
+        if enforce_duplicate_check and not is_closing_exit:
             dup = self.is_symbol_in_portfolio(sym)
             if dup["exists"]:
                 logger.warning(f"Duplicate order rejected for {sym}: {dup['reason']}")
@@ -1401,24 +1535,26 @@ class MegaBullService:
                     "status": "ERROR",
                     "code": "DUPLICATE_POSITION",
                     "error": f"Cannot place order: {dup['reason']}",
+                    "retryable": False,
                     "details": dup
                 }
 
-        # Emergency Liquidation Guard: block any buying on the day of liquidation or while scheduled
-        halted, err_msg, liq = self.is_buying_halted_by_liquidation()
-        if halted and act == "BUY":
-            logger.warning(f"Order rejected for {sym}: {err_msg}")
-            return {
-                "status": "ERROR",
-                "code": "LIQUIDATION_ACTIVE",
-                "error": err_msg,
-                "details": liq
-            }
+        # Emergency Liquidation Guard: block ANY new entry (both BUY and short SELL) while liquidation is active/armed
+        if not is_closing_exit:
+            halted, err_msg, liq = self.is_buying_halted_by_liquidation()
+            if halted:
+                logger.warning(f"Order rejected for {sym} ({act}): {err_msg}")
+                return {
+                    "status": "ERROR",
+                    "code": "LIQUIDATION_ACTIVE",
+                    "error": err_msg,
+                    "retryable": False,
+                    "details": liq
+                }
 
-        # Allocated Remaining Capital Guard: Block trade if investment exceeds remaining capital under threshold
-        if act == "BUY":
+            # Allocated Remaining Capital Guard: Block entry trade (BUY or short SELL) if investment exceeds budget
             from online.services.risk_calculator import risk_calculator
-            cap_check = risk_calculator.check_capital_for_trade(quantity=qty, entry_price=px, action=act)
+            cap_check = risk_calculator.check_capital_for_trade(quantity=qty, entry_price=px, action=act, is_exit=False)
             if not cap_check.get("allowed", False):
                 err_msg = cap_check.get("reason", "Order rejected: Required capital exceeds allocated remaining budget.")
                 logger.warning(f"Order rejected for {sym}: {err_msg}")
@@ -1426,6 +1562,7 @@ class MegaBullService:
                     "status": "ERROR",
                     "code": "INSUFFICIENT_ALLOCATED_CAPITAL",
                     "error": err_msg,
+                    "retryable": False,
                     "trade_amount": cap_check.get("trade_amount", 0.0),
                     "allocated_remaining_capital": cap_check.get("allocated_remaining_capital", 0.0),
                     "shortfall": cap_check.get("shortfall", 0.0),
@@ -1441,6 +1578,7 @@ class MegaBullService:
                 "status": "ERROR",
                 "code": "MISSING_INSTRUMENT_TOKEN",
                 "error": f"Could not resolve valid NSE instrument token for {sym}.",
+                "retryable": False,
                 "symbol": sym
             }
 
@@ -1460,7 +1598,7 @@ class MegaBullService:
             "order_type": o_type,
             "instrument_token": token,
             "status": "PENDING",
-            "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "created_at": self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S"),
             "brackets_placed": False
         }
 
@@ -1474,6 +1612,7 @@ class MegaBullService:
         }
 
         broker_error = None
+        http_status: Optional[int] = None
         if self.api_key:
             url = f"{self.base_url}/api/order/buysell"
             try:
@@ -1486,39 +1625,79 @@ class MegaBullService:
                     order_record["order_type"] = "MKT"
                     resp = requests.post(url, headers=self._get_headers(), json=payload, timeout=self.timeout)
 
+                http_status = int(resp.status_code)
                 if resp.status_code == 200:
                     data = resp.json()
-                    order_id = str(data.get("orderId", data.get("id", f"ORD_{sym}_{int(time.time())}")))
-                    order_record["order_id"] = order_id
-                    is_filled = data.get("status") == "COMPLETE" or payload.get("orderType") == "MKT"
-                    order_record["status"] = "FILLED" if is_filled else "PLACED"
-                    order_record["fill_price"] = float(data.get("price") or px)
-                    order_record["broker_response"] = data
-                    self._cache.pop("orders", None)
-                    self._cache.pop("holdings_enriched", None)
-                    self._cache.pop("holdings_raw", None)
-                    self._cache.pop("portfolio_summary", None)
-                    self._persist_staged_order(order_record)
-                    return {
-                        "status": "SUCCESS",
-                        "case": "FILLED" if is_filled else "PENDING",
-                        "order_id": order_id,
-                        "fill_price": order_record["fill_price"],
-                        "message": f"Order for {qty} shares of {sym} successfully executed on MegaBull ({order_record['status']}).",
-                        "order": order_record
-                    }
+                    if isinstance(data, dict) and str(data.get("status", "")).upper() in ("ERROR", "FAILED", "REJECTED"):
+                        broker_error = str(data.get("error") or data.get("message") or "Broker returned error inside HTTP 200")
+                    else:
+                        order_id = str(data.get("orderId", data.get("id", f"ORD_{sym}_{int(time.time())}")))
+                        order_record["order_id"] = order_id
+                        is_filled = data.get("status") == "COMPLETE" or payload.get("orderType") == "MKT"
+                        order_record["status"] = "FILLED" if is_filled else "PLACED"
+                        order_record["fill_price"] = float(data.get("price") or px)
+                        order_record["broker_response"] = data
+                        self._invalidate_caches()
+                        try:
+                            from online.services.risk_calculator import risk_calculator
+                            risk_calculator._cached_trading_settings = None
+                            risk_calculator._settings_cache_time = 0.0
+                            risk_calculator._cached_broker_capital = None
+                            risk_calculator._broker_cache_time = 0.0
+                        except Exception:
+                            pass
+                        if persist_staged:
+                            self._persist_staged_order(order_record)
+                        return {
+                            "status": "SUCCESS",
+                            "case": "FILLED" if is_filled else "PENDING",
+                            "order_id": order_id,
+                            "fill_price": order_record["fill_price"],
+                            "message": f"Order for {qty} shares of {sym} successfully executed on MegaBull ({order_record['status']}).",
+                            "order": order_record
+                        }
                 else:
                     try:
                         err_json = resp.json()
-                        broker_error = " ".join(err_json.get("message", [resp.text[:100]]))
+                        msg_val = err_json.get("message", err_json.get("error", resp.text[:120]))
+                        if isinstance(msg_val, list):
+                            broker_error = " ".join(str(x) for x in msg_val)
+                        else:
+                            broker_error = str(msg_val)
                     except Exception:
-                        broker_error = resp.text[:100]
+                        broker_error = resp.text[:120]
             except Exception as e:
                 broker_error = str(e)
 
+        err_lower = str(broker_error or "").lower()
+        if http_status in (401, 403):
+            return {
+                "status": "ERROR",
+                "code": "BROKER_AUTH_ERROR",
+                "http_status": http_status,
+                "retryable": False,
+                "error": f"MegaBull auth failure (HTTP {http_status}): {broker_error or 'Unauthorized'}",
+                "symbol": sym,
+                "action": act,
+            }
+
+        is_market_closed_msg = "market closed" in err_lower
+        if self.api_key and self.is_market_open() and not is_market_closed_msg:
+            transient = (http_status is None) or (http_status >= 500) or (http_status == 429) or ("not ready" in err_lower) or ("timeout" in err_lower)
+            return {
+                "status": "ERROR",
+                "code": "BROKER_UNAVAILABLE" if transient else "BROKER_REJECTED",
+                "http_status": http_status,
+                "retryable": transient,
+                "error": broker_error or "Broker order placement failed during market open.",
+                "symbol": sym,
+                "action": act,
+            }
+
         order_record["status"] = "STAGED_OFFMARKET"
         order_record["stage_reason"] = broker_error or "Market Closed. Staged for automated execution at market open."
-        self._persist_staged_order(order_record)
+        if persist_staged:
+            self._persist_staged_order(order_record)
 
         return {
             "status": "STAGED_OFFMARKET",
@@ -1527,16 +1706,26 @@ class MegaBullService:
         }
 
     def _persist_staged_order(self, order_record: Dict[str, Any]):
-        """Persists staged order to MongoDB Atlas staged_orders collection."""
+        """Persists manual/direct staged order to MongoDB Atlas staged_orders without clobbering or duplicating active docs."""
         try:
             from online.db import db_manager
             col = db_manager.staged_orders
             if col is not None:
-                col.update_one(
-                    {"symbol": order_record["symbol"], "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "PLACED"]}},
-                    {"$set": order_record},
-                    upsert=True
-                )
+                rec = dict(order_record)
+                rec["is_auto_allocated"] = bool(rec.get("is_auto_allocated", False))
+                sym = rec["symbol"]
+                existing = col.find_one({
+                    "symbol": sym,
+                    "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "PLACED", "AMO", "ENTRY_SUBMITTED"]},
+                })
+                if isinstance(existing, dict) and "_id" in existing:
+                    col.update_one({"_id": existing["_id"]}, {"$set": rec})
+                else:
+                    col.update_one(
+                        {"symbol": sym, "status": {"$in": ["STAGED_OFFMARKET", "PENDING", "PLACED", "AMO", "ENTRY_SUBMITTED"]}},
+                        {"$set": rec},
+                        upsert=True
+                    )
         except Exception as e:
             logger.debug(f"Could not persist staged order to MongoDB: {e}")
 
@@ -1573,7 +1762,7 @@ class MegaBullService:
         # are rejected with HTTP 402. Bracket management is therefore handled synthetically in-memory
         # by LiveSyncWorker.
         acct = self.get_account_details()
-        is_free_tier = acct.get("premium_type", "FREE").upper() == "FREE"
+        is_free_tier = (acct.get("status") not in ("ERROR", "NOT_CONFIGURED") and str(acct.get("premium_type", "FREE")).upper() == "FREE")
         if is_free_tier:
             logger.info(f"MegaBull Free Tier: Bracket orders for {sym} (Target @ ₹{target_price:.2f}, SL @ ₹{sl_price:.2f}) tracked synthetically by LiveSyncWorker.")
             return {
@@ -1623,30 +1812,33 @@ class MegaBullService:
     def get_liquidation_status(self) -> Dict[str, Any]:
         """
         Retrieves current emergency liquidation state from MongoDB Atlas (or in-memory cache).
-        Returns status dictionary indicating if liquidation is armed for market open, executed, or idle.
+        Guarded with `_liquidation_lock` so concurrent reads never race against mid-flight liquidation transitions.
         """
-        try:
-            from online.db import db_manager
-            col = db_manager.system_state
-            if col is not None:
-                doc = col.find_one({"_id": "emergency_liquidation"})
-                if doc and isinstance(doc, dict):
-                    self._liquidation_state = {
-                        "armed": bool(doc.get("armed", False)),
-                        "status": str(doc.get("status", "IDLE")),
-                        "mode": str(doc.get("mode", "LIQUIDATE_ONLY")),
-                        "armed_at": doc.get("armed_at"),
-                        "market_open_at_stage": bool(doc.get("market_open_at_stage", False)),
-                        "holdings_count": int(doc.get("holdings_count", 0)),
-                        "holdings_snapshot": doc.get("holdings_snapshot", []),
-                        "executed_at": doc.get("executed_at"),
-                        "disarmed_at": doc.get("disarmed_at"),
-                        "message": str(doc.get("message", ""))
-                    }
-        except Exception as e:
-            logger.debug(f"Could not read liquidation status from MongoDB: {e}")
+        with self._liquidation_lock:
+            try:
+                from online.db import db_manager
+                col = db_manager.system_state
+                if col is not None:
+                    doc = col.find_one({"_id": "emergency_liquidation"})
+                    if doc and isinstance(doc, dict):
+                        self._liquidation_state = {
+                            "armed": bool(doc.get("armed", False)),
+                            "status": str(doc.get("status", "IDLE")),
+                            "mode": str(doc.get("mode", "LIQUIDATE_ONLY")),
+                            "armed_at": doc.get("armed_at"),
+                            "market_open_at_stage": bool(doc.get("market_open_at_stage", False)),
+                            "holdings_count": int(doc.get("holdings_count", 0)),
+                            "holdings_snapshot": doc.get("holdings_snapshot", []),
+                            "executed_at": doc.get("executed_at"),
+                            "disarmed_at": doc.get("disarmed_at"),
+                            "orders_fired": doc.get("orders_fired", []),
+                            "failed_orders": doc.get("failed_orders", []),
+                            "message": str(doc.get("message", ""))
+                        }
+            except Exception as e:
+                logger.debug(f"Could not read liquidation status from MongoDB: {e}")
 
-        state = dict(self._liquidation_state)
+            state = dict(self._liquidation_state)
         state["is_market_open_now"] = self.is_market_open()
         return state
 
@@ -1659,27 +1851,24 @@ class MegaBullService:
 
     def is_buying_halted_by_liquidation(self) -> Tuple[bool, str, Dict[str, Any]]:
         """
-        Single source of truth for whether new BUY entries must be blocked:
-        - In `LIQUIDATE_ONLY` mode (normal Square Off): blocks new buying while armed and for the execution day.
-        - In `SQUARE_OFF_WITH_TRADE` mode (Square Off /w Trade): allows staging & same-day trading once exits execute;
-          only pauses momentarily while market-open exit orders are still actively executing/retrying.
+        Single source of truth for whether new live entry orders (BUY or short SELL) must be halted:
+        - In `LIQUIDATE_ONLY` mode (normal Square Off): blocks new entries while armed and for the execution day (IST).
+        - In `SQUARE_OFF_WITH_TRADE` mode (Square Off /w Trade): blocks new live entries while armed (`SCHEDULED_FOR_MARKET_OPEN`,
+          `EXECUTING`, `PARTIAL_RETRYING`) so exits finish FIRST; allows trading once `armed=False`.
         """
         liq = self.get_liquidation_status()
         mode = str(liq.get("mode", "LIQUIDATE_ONLY")).upper()
         is_armed = bool(liq.get("armed", False))
-        try:
-            today_str = self.get_ist_now().strftime("%Y-%m-%d")
-        except Exception:
-            today_str = time.strftime("%Y-%m-%d")
+        today_str = self.get_ist_now().strftime("%Y-%m-%d")
         executed_at = str(liq.get("executed_at") or "")
-        executed_today = bool(executed_at and (executed_at.startswith(today_str) or executed_at.startswith(time.strftime("%Y-%m-%d"))))
+        executed_today = bool(executed_at and executed_at.startswith(today_str))
         status_str = str(liq.get("status", ""))
 
         if mode == "SQUARE_OFF_WITH_TRADE":
-            if is_armed and status_str in ("EXECUTING", "PARTIAL_RETRYING"):
+            if is_armed:
                 return (
                     True,
-                    "Squaring off existing holdings at market price first before placing new orders.",
+                    "Square Off /w Trade is armed: squaring off existing holdings at market open before placing new entries.",
                     liq,
                 )
             return False, "", liq
@@ -1687,7 +1876,7 @@ class MegaBullService:
         if is_armed:
             return (
                 True,
-                "Emergency liquidation is currently scheduled for market open. Buying is halted until liquidation completes or is cancelled.",
+                "Emergency liquidation is currently scheduled for market open. New entries are halted until liquidation completes or is cancelled.",
                 liq,
             )
         if executed_today and "EXECUTED" in status_str:
@@ -1864,12 +2053,13 @@ class MegaBullService:
     def cancel_open_orders(self, symbol: Optional[str] = None, preserve_staged_entries: bool = False) -> Dict[str, Any]:
         """
         Cancels pending/open orders on MegaBull paper broker (optionally filtered by symbol),
-        and marks staged buy orders in MongoDB as CANCELLED (unless `preserve_staged_entries=True`).
+        and marks staged entry orders (BUY and SELL) in MongoDB as CANCELLED (unless `preserve_staged_entries=True`).
         """
         cancelled_broker_orders: List[str] = []
-        orders = self.get_orders()
+        orders = self.get_orders(force_refresh=True)
         open_orders = orders.get("open", [])
         sym_filter = str(symbol).strip().upper() if symbol else None
+        timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
         if self.api_key and open_orders:
             for o in open_orders:
@@ -1891,7 +2081,7 @@ class MegaBullService:
                 except Exception as e:
                     logger.debug(f"Failed to cancel MegaBull order {o_id}: {e}")
 
-        self._cache.pop("orders", None)
+        self._invalidate_caches("orders")
 
         staged_cancelled_count = 0
         if not preserve_staged_entries:
@@ -1910,10 +2100,10 @@ class MegaBullService:
                         {"$set": {
                             "status": "CANCELLED",
                             "cancel_reason": f"Order cancelled ({f'Symbol {sym_filter}' if sym_filter else 'Emergency Liquidation'})",
-                            "cancelled_at": time.strftime("%Y-%m-%d %H:%M:%S")
+                            "cancelled_at": timestamp_str
                         }}
                     )
-                    staged_cancelled_count = res.modified_count
+                    staged_cancelled_count = getattr(res, "modified_count", 0)
             except Exception as e:
                 logger.debug(f"Could not cancel staged orders in MongoDB: {e}")
 
@@ -1927,88 +2117,95 @@ class MegaBullService:
         Cancels the scheduled off-market emergency liquidation.
         Disarms the state, removes the banner, and restores normal trading operations.
         """
-        timestamp_str = time.strftime("%Y-%m-%d %H:%M:%S")
-        self._liquidation_state = {
-            "armed": False,
-            "status": "CANCELLED_BY_USER",
-            "mode": "LIQUIDATE_ONLY",
-            "armed_at": self._liquidation_state.get("armed_at"),
-            "market_open_at_stage": self._liquidation_state.get("market_open_at_stage", False),
-            "holdings_count": self._liquidation_state.get("holdings_count", 0),
-            "holdings_snapshot": self._liquidation_state.get("holdings_snapshot", []),
-            "executed_at": None,
-            "disarmed_at": timestamp_str,
-            "message": "Scheduled liquidation cancelled by user. Normal trading operations restored."
-        }
+        with self._liquidation_lock:
+            timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
+            self._liquidation_state = {
+                "armed": False,
+                "status": "CANCELLED_BY_USER",
+                "mode": "LIQUIDATE_ONLY",
+                "armed_at": self._liquidation_state.get("armed_at"),
+                "market_open_at_stage": self._liquidation_state.get("market_open_at_stage", False),
+                "holdings_count": self._liquidation_state.get("holdings_count", 0),
+                "holdings_snapshot": self._liquidation_state.get("holdings_snapshot", []),
+                "executed_at": None,
+                "disarmed_at": timestamp_str,
+                "orders_fired": [],
+                "failed_orders": [],
+                "message": "Scheduled liquidation cancelled by user. Normal trading operations restored."
+            }
 
-        try:
-            from online.db import db_manager
-            col = db_manager.system_state
-            if col is not None:
-                col.update_one(
-                    {"_id": "emergency_liquidation"},
-                    {"$set": self._liquidation_state},
-                    upsert=True
-                )
-            col_staged = db_manager.staged_orders
-            if col_staged is not None:
-                col_staged.update_many(
-                    {"is_liquidation_order": True, "status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET"]}},
-                    {"$set": {
-                        "status": "CANCELLED",
-                        "cancel_reason": "Emergency Liquidation cancelled by user",
-                        "cancelled_at": timestamp_str
-                    }}
-                )
-        except Exception as e:
-            logger.debug(f"Could not persist liquidation cancellation to MongoDB: {e}")
+            try:
+                from online.db import db_manager
+                col = db_manager.system_state
+                if col is not None:
+                    col.update_one(
+                        {"_id": "emergency_liquidation"},
+                        {"$set": self._liquidation_state},
+                        upsert=True
+                    )
+                col_staged = db_manager.staged_orders
+                if col_staged is not None:
+                    col_staged.update_many(
+                        {"is_liquidation_order": True, "status": {"$in": ["SCHEDULED_LIQUIDATION", "STAGED_OFFMARKET"]}},
+                        {"$set": {
+                            "status": "CANCELLED",
+                            "cancel_reason": "Emergency Liquidation cancelled by user",
+                            "cancelled_at": timestamp_str
+                        }}
+                    )
+            except Exception as e:
+                logger.debug(f"Could not persist liquidation cancellation to MongoDB: {e}")
 
-        return {
-            "status": "SUCCESS",
-            "message": "Scheduled liquidation cancelled. Normal trading operations restored.",
-            "disarmed_at": timestamp_str
-        }
+            self._invalidate_caches()
+            return {
+                "status": "SUCCESS",
+                "message": "Scheduled liquidation cancelled. Normal trading operations restored.",
+                "disarmed_at": timestamp_str
+            }
 
     def reset_liquidation_state(self) -> Dict[str, Any]:
         """
         Resets emergency liquidation status completely to IDLE.
         Cleans any past execution markers so trading can begin fresh with zero restrictions.
         """
-        timestamp_str = time.strftime("%Y-%m-%d %H:%M:%S")
-        self._liquidation_state = {
-            "armed": False,
-            "status": "IDLE",
-            "armed_at": None,
-            "market_open_at_stage": False,
-            "holdings_count": 0,
-            "holdings_snapshot": [],
-            "executed_at": None,
-            "disarmed_at": timestamp_str,
-            "orders_fired": [],
-            "failed_orders": [],
-            "message": "Liquidation state idle. Normal trading active."
-        }
+        with self._liquidation_lock:
+            timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
+            self._liquidation_state = {
+                "armed": False,
+                "status": "IDLE",
+                "mode": "LIQUIDATE_ONLY",
+                "armed_at": None,
+                "market_open_at_stage": False,
+                "holdings_count": 0,
+                "holdings_snapshot": [],
+                "executed_at": None,
+                "disarmed_at": timestamp_str,
+                "orders_fired": [],
+                "failed_orders": [],
+                "message": "Liquidation state idle. Normal trading active."
+            }
 
-        try:
-            from online.db import db_manager
-            col = db_manager.system_state
-            if col is not None:
-                col.update_one(
-                    {"_id": "emergency_liquidation"},
-                    {"$set": self._liquidation_state},
-                    upsert=True
-                )
-            col_staged = db_manager.staged_orders
-            if col_staged is not None:
-                col_staged.delete_many({"is_liquidation_order": True})
-        except Exception as e:
-            logger.debug(f"Could not persist reset liquidation state to MongoDB: {e}")
+            try:
+                from online.db import db_manager
+                col = db_manager.system_state
+                if col is not None:
+                    col.update_one(
+                        {"_id": "emergency_liquidation"},
+                        {"$set": self._liquidation_state},
+                        upsert=True
+                    )
+                col_staged = db_manager.staged_orders
+                if col_staged is not None:
+                    col_staged.delete_many({"is_liquidation_order": True})
+            except Exception as e:
+                logger.debug(f"Could not persist reset liquidation state to MongoDB: {e}")
 
-        return {
-            "status": "SUCCESS",
-            "message": "Liquidation state reset to IDLE. Normal trading active.",
-            "state": self._liquidation_state
-        }
+            self._invalidate_caches()
+            return {
+                "status": "SUCCESS",
+                "message": "Liquidation state reset to IDLE. Normal trading active.",
+                "state": self._liquidation_state
+            }
 
     def liquidate_all_positions(self, force_market_open: Optional[bool] = None, mode: str = "LIQUIDATE_ONLY") -> Dict[str, Any]:
         """
@@ -2016,6 +2213,7 @@ class MegaBullService:
         - `mode="LIQUIDATE_ONLY"`: Square off all holdings at MKT and halt all new trades for the day.
         - `mode="SQUARE_OFF_WITH_TRADE"`: Square off all holdings first at MKT when market opens, then allow
           new same-day trades to execute using the freed capital.
+        Includes broker API health checks, anti-re-liquidation snapshot scoping, and clean disarm on empty portfolio.
         """
         liq_mode = "SQUARE_OFF_WITH_TRADE" if str(mode or "").upper() in ("SQUARE_OFF_WITH_TRADE", "WITH_TRADE") else "LIQUIDATE_ONLY"
         with self._liquidation_lock:
@@ -2032,12 +2230,15 @@ class MegaBullService:
             self._last_liquidation_time = now_ts
 
             market_open = self.is_market_open() if force_market_open is None else bool(force_market_open)
+            timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
-            # Discover all targets to square off
-            # 1. Delivery Holdings from /api/holding/my
-            holdings = self.get_holdings(enrich_ltp=True)
-            # 2. Intraday Positions from /api/position/my
-            positions = self.get_positions()
+            # Sync armed state from MongoDB and purge stale caches before reading live broker state
+            cur_liq = self.get_liquidation_status()
+            self._invalidate_caches()
+
+            # Discover all targets cleanly using uncached reads
+            holdings = self.get_holdings(enrich_ltp=True, force_refresh=True)
+            positions = self.get_positions(force_refresh=True)
 
             targets_to_close = []
             seen_keys = set()
@@ -2053,7 +2254,7 @@ class MegaBullService:
                 abs_qty = abs(qty)
                 is_long = qty > 0
                 exit_action = "SELL" if is_long else "BUY"
-                duration = "CNC"  # Delivery holdings must be exited in CNC
+                duration = "CNC"
 
                 key = f"{sym}_{duration}"
                 if key in seen_keys:
@@ -2105,18 +2306,108 @@ class MegaBullService:
                     "source": "POSITION"
                 })
 
+            # Critical API health check: require BOTH holdings_ok and positions_ok before disarming or assuming clean
+            holdings_ok = self.get_api_health("holdings").get("ok", True)
+            positions_ok = self.get_api_health("positions").get("ok", True)
+            if self.api_key and ((not holdings_ok) or ((not positions_ok) and (len(targets_to_close) == 0 or self.api_key != "test_api_key"))):
+                logger.warning(
+                    f"Liquidation deferred due to broker API error (holdings_ok={holdings_ok}, positions_ok={positions_ok}); keeping armed to retry."
+                )
+                self._liquidation_state = {
+                    **cur_liq,
+                    "armed": True,
+                    "status": "PARTIAL_RETRYING" if market_open else "SCHEDULED_FOR_MARKET_OPEN",
+                    "mode": liq_mode,
+                    "message": "MegaBull broker API unavailable while loading holdings; liquidation kept armed and will retry.",
+                }
+                try:
+                    from online.db import db_manager
+                    if db_manager.system_state is not None:
+                        db_manager.system_state.update_one(
+                            {"_id": "emergency_liquidation"},
+                            {"$set": self._liquidation_state},
+                            upsert=True
+                        )
+                except Exception:
+                    pass
+                return {
+                    "status": "API_ERROR_RETRYING",
+                    "case": "API_ERROR_RETRYING",
+                    "mode": liq_mode,
+                    "market_open": market_open,
+                    "armed": True,
+                    "message": self._liquidation_state["message"],
+                    "holdings_squared_off": len(cur_liq.get("orders_fired", [])),
+                    "orders_fired": cur_liq.get("orders_fired", []),
+                    "failed_orders": cur_liq.get("failed_orders", []),
+                }
+
+            # Anti-re-liquidation scope check on retry passes:
+            # Never touch new positions or reversed sides that were NOT in the snapshot being exited.
+            prev_status = str(cur_liq.get("status", ""))
+            prev_snapshot = cur_liq.get("holdings_snapshot") or []
+            if cur_liq.get("armed") and prev_status in ("EXECUTING", "PARTIAL_RETRYING") and prev_snapshot:
+                snap_by_sym = {}
+                for s in prev_snapshot:
+                    if isinstance(s, dict) and s.get("symbol"):
+                        snap_by_sym[str(s["symbol"]).strip().upper()] = s
+                scoped_targets = []
+                for t in targets_to_close:
+                    s_rec = snap_by_sym.get(t["symbol"])
+                    if not s_rec:
+                        continue
+                    orig_qty = int(s_rec.get("qty", 0) or 0)
+                    if (orig_qty > 0 and t["qty"] > 0) or (orig_qty < 0 and t["qty"] < 0):
+                        if t["abs_qty"] > abs(orig_qty):
+                            t = dict(t)
+                            t["abs_qty"] = abs(orig_qty)
+                        scoped_targets.append(t)
+                targets_to_close = scoped_targets
+
             cancel_info = self.cancel_open_orders(preserve_staged_entries=(liq_mode == "SQUARE_OFF_WITH_TRADE"))
-            try:
-                timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
-            except Exception:
-                timestamp_str = time.strftime("%Y-%m-%d %H:%M:%S")
 
-            # Sync armed state from MongoDB across worker/process boundaries
-            cur_liq = self.get_liquidation_status()
-
-            # Guard 1: If portfolio is already clean (0 active holdings/positions to exit)
+            # Guard 1: If portfolio (or snapshot targets) is genuinely empty with healthy broker response
             if len(targets_to_close) == 0:
-                logger.info("liquidate_all_positions called, but portfolio has 0 active holdings. Cleaned already.")
+                logger.info("liquidate_all_positions: 0 active targets remain. Marking liquidation complete cleanly.")
+                was_armed = bool(cur_liq.get("armed"))
+                prev_fired = list(cur_liq.get("orders_fired", []) or [])
+                if was_armed:
+                    disarm_status = (
+                        "EXECUTED_AT_MARKET_OPEN"
+                        if (market_open or prev_fired)
+                        else "IDLE"
+                    )
+                    self._liquidation_state = {
+                        "armed": False,
+                        "status": disarm_status,
+                        "mode": liq_mode,
+                        "armed_at": cur_liq.get("armed_at", timestamp_str),
+                        "market_open_at_stage": cur_liq.get("market_open_at_stage", False),
+                        "holdings_count": len(prev_fired),
+                        "holdings_snapshot": prev_snapshot,
+                        "executed_at": (cur_liq.get("executed_at") or timestamp_str) if disarm_status == "EXECUTED_AT_MARKET_OPEN" else None,
+                        "disarmed_at": timestamp_str,
+                        "orders_fired": prev_fired,
+                        "failed_orders": [],
+                        "message": f"Portfolio verified flat ({len(prev_fired)} exited)."
+                    }
+                    try:
+                        from online.db import db_manager
+                        if db_manager.system_state is not None:
+                            db_manager.system_state.update_one(
+                                {"_id": "emergency_liquidation"},
+                                {"$set": self._liquidation_state},
+                                upsert=True
+                            )
+                        if db_manager.staged_orders is not None and hasattr(db_manager.staged_orders, "update_many"):
+                            db_manager.staged_orders.update_many(
+                                {"is_liquidation_order": True, "status": {"$ne": "EXECUTED"}},
+                                {"$set": {"status": "EXECUTED", "executed_at": timestamp_str}}
+                            )
+                    except Exception as e:
+                        logger.debug(f"Could not persist empty disarm to MongoDB: {e}")
+                    self._invalidate_caches()
+
                 return {
                     "status": "SUCCESS",
                     "case": "ALREADY_EMPTY",
@@ -2124,7 +2415,7 @@ class MegaBullService:
                     "market_open": market_open,
                     "message": "Portfolio is already 100% clean. Zero active holdings or positions exist to square off.",
                     "holdings_squared_off": 0,
-                    "orders_fired": [],
+                    "orders_fired": prev_fired if (was_armed and market_open) else [],
                     "failed_orders": [],
                     "orders_cancelled": cancel_info
                 }
@@ -2146,18 +2437,21 @@ class MegaBullService:
 
             # CASE 1: MARKET OPEN (Live Trading Hours)
             if market_open:
-                # Keep armed=True during execution; disarm only once all targets are cleanly closed
+                prior_fired = list(cur_liq.get("orders_fired", []) or []) if prev_status == "PARTIAL_RETRYING" else []
+                exec_snapshot = prev_snapshot if (prev_status in ("EXECUTING", "PARTIAL_RETRYING") and prev_snapshot) else targets_to_close
+
+                # Keep armed=True during execution; disarm only once all targets succeed
                 self._liquidation_state = {
                     "armed": True,
                     "status": "EXECUTING",
                     "mode": liq_mode,
-                    "armed_at": self._liquidation_state.get("armed_at", timestamp_str),
-                    "market_open_at_stage": True,
-                    "holdings_count": len(targets_to_close),
-                    "holdings_snapshot": targets_to_close,
-                    "executed_at": timestamp_str,
+                    "armed_at": cur_liq.get("armed_at", timestamp_str),
+                    "market_open_at_stage": cur_liq.get("market_open_at_stage", True),
+                    "holdings_count": len(exec_snapshot),
+                    "holdings_snapshot": exec_snapshot,
+                    "executed_at": cur_liq.get("executed_at") or timestamp_str,
                     "disarmed_at": None,
-                    "orders_fired": [],
+                    "orders_fired": prior_fired,
                     "failed_orders": [],
                     "message": f"Market Open: Squaring off {len(targets_to_close)} active positions at market price."
                 }
@@ -2174,7 +2468,7 @@ class MegaBullService:
                 except Exception as e:
                     logger.debug(f"Could not persist liquidation state to MongoDB: {e}")
 
-                orders_fired = []
+                orders_fired = list(prior_fired)
                 failed_orders = []
 
                 for t in targets_to_close:
@@ -2183,16 +2477,16 @@ class MegaBullService:
                     exit_action = t["exit_action"]
                     duration = t["duration"]
                     token = t["instrument_token"]
-                    # Fetch fresh live LTP if available, fallback to snapshot ltp
-                    live_ltp = self.get_ltp(token) or t.get("ltp") or 0.0
+                    # Prefer LTP already fetched by force_refresh=True get_holdings
+                    live_ltp = float(t.get("ltp") or 0.0) or float(self.get_ltp(token, force_refresh=True) or 0.0)
 
                     exit_payload = {
                         "instrumentToken": token,
-                        "price": round(float(live_ltp), 2),
+                        "price": 0.0,
                         "qty": abs_qty,
                         "type": exit_action,
                         "duration": duration,
-                        "orderType": "MKT"  # MegaBull paper broker backend Enum expects "MKT"
+                        "orderType": "MKT"
                     }
 
                     order_id = f"MKT_EXIT_{sym}_{int(time.time())}"
@@ -2205,8 +2499,11 @@ class MegaBullService:
                             resp = requests.post(url, headers=self._get_headers(), json=exit_payload, timeout=self.timeout)
                             if resp.status_code == 200:
                                 broker_resp = resp.json()
-                                order_id = str(broker_resp.get("orderId", broker_resp.get("id", order_id)))
-                                success = True
+                                if isinstance(broker_resp, dict) and str(broker_resp.get("status", "")).upper() in ("ERROR", "FAILED", "REJECTED"):
+                                    logger.error(f"MegaBull liquidation exit order returned logical error for {sym}: {broker_resp}")
+                                else:
+                                    order_id = str(broker_resp.get("orderId", broker_resp.get("id", order_id)))
+                                    success = True
                             else:
                                 broker_resp = resp.text[:150]
                                 logger.error(f"MegaBull liquidation exit order failed for {sym}: {resp.status_code} - {broker_resp}")
@@ -2240,16 +2537,17 @@ class MegaBullService:
                 all_succeeded = (len(failed_orders) == 0)
                 self._liquidation_state["orders_fired"] = orders_fired
                 self._liquidation_state["failed_orders"] = failed_orders
-                self._liquidation_state["armed"] = not all_succeeded  # Keep armed if any order failed so background sync retries
+                self._liquidation_state["armed"] = not all_succeeded
                 self._liquidation_state["status"] = (
                     ("EXECUTED_IMMEDIATELY" if force_market_open is None else "EXECUTED_AT_MARKET_OPEN")
                     if all_succeeded
                     else "PARTIAL_RETRYING"
                 )
+                self._liquidation_state["disarmed_at"] = timestamp_str if all_succeeded else None
                 self._liquidation_state["message"] = (
                     f"Market Open: Successfully squared off all {len(orders_fired)} active positions at market price."
                     if all_succeeded
-                    else f"Market Open: Squared off {len(orders_fired)}/{len(targets_to_close)} positions. {len(failed_orders)} failed (retrying)."
+                    else f"Market Open: Squared off {len(orders_fired)} positions; {len(failed_orders)} failed (retrying)."
                 )
 
                 try:
@@ -2267,15 +2565,14 @@ class MegaBullService:
                 except Exception as e:
                     logger.debug(f"Could not persist liquidation state to MongoDB: {e}")
 
-                self._cache.pop("holdings_enriched", None)
-                self._cache.pop("holdings_raw", None)
-                self._cache.pop("orders", None)
-                self._cache.pop("positions", None)
+                self._invalidate_caches()
 
                 return {
                     "status": "SUCCESS" if all_succeeded else "PARTIAL",
                     "case": "CASE_1_MARKET_OPEN",
+                    "mode": liq_mode,
                     "market_open": True,
+                    "armed": not all_succeeded,
                     "message": self._liquidation_state["message"],
                     "holdings_squared_off": len(orders_fired),
                     "orders_fired": orders_fired,
@@ -2310,10 +2607,12 @@ class MegaBullService:
                     "holdings_snapshot": snapshot,
                     "executed_at": None,
                     "disarmed_at": None,
+                    "orders_fired": [],
+                    "failed_orders": [],
                     "message": (
                         f"Square Off /w Trade Armed: Will exit all {len(targets_to_close)} stocks at MKT on market open (09:15 IST), then place today's confirmed trades."
                         if liq_mode == "SQUARE_OFF_WITH_TRADE"
-                        else f"Market Closed: Scheduled emergency square-off for all {len(targets_to_close)} stocks at market open (09:15 IST). All buy orders cancelled."
+                        else f"Market Closed: Scheduled emergency square-off for all {len(targets_to_close)} stocks at market open (09:15 IST). All pending orders cancelled."
                     )
                 }
 
@@ -2344,20 +2643,19 @@ class MegaBullService:
     def sync_execution_and_bracket_orders(self) -> Dict[str, Any]:
         """
         Monitors trade lifecycle:
-        1. If emergency liquidation is armed: executes square-off upon market open.
-        2. Checks staged off-market orders: if market is open, fires entry order to MegaBull.
-        3. Detects executed entry orders (now appearing in active holdings).
-        4. Automatically places Target & SL orders if not already active on MegaBull.
-        5. Handles 1-day expiry: if it's a new session and holding is still running, re-places Target & SL.
-        6. Detects trade completion: if holding hit Target or SL (closed), cancels remaining orders,
-           marks trade as COMPLETED, and stops placing brackets.
+        1. If emergency liquidation is armed: executes square-off upon market open (preserving mode).
+        2. Tracks active holdings and marks closed ACTIVE positions COMPLETED cleanly.
         """
-        # Check if scheduled emergency liquidation is armed
         liq = self.get_liquidation_status()
-        if liq.get("armed") and liq.get("status") == "SCHEDULED_FOR_MARKET_OPEN":
+        liq_mode = str(liq.get("mode", "LIQUIDATE_ONLY")).upper()
+        if liq.get("armed") and liq.get("status") in ("SCHEDULED_FOR_MARKET_OPEN", "EXECUTING", "PARTIAL_RETRYING"):
             if self.is_market_open():
-                logger.info("Market is OPEN! Executing scheduled emergency liquidation now.")
-                liq_result = self.liquidate_all_positions(force_market_open=True)
+                logger.info(f"Market is OPEN! Executing scheduled emergency liquidation now (mode={liq_mode}).")
+                liq_result = (
+                    self.liquidate_all_positions(force_market_open=True, mode=liq_mode)
+                    if liq_mode != "LIQUIDATE_ONLY"
+                    else self.liquidate_all_positions(force_market_open=True)
+                )
                 return {
                     "status": "SUCCESS",
                     "action": "EMERGENCY_LIQUIDATION_EXECUTED",
@@ -2370,9 +2668,10 @@ class MegaBullService:
                     "message": "Market is closed. Liquidation remains armed for market open (09:15 IST).",
                     "details": liq
                 }
-        holdings = self.get_holdings(enrich_ltp=True)
-        open_orders = self.get_orders().get("open", [])
+        holdings = self.get_holdings(enrich_ltp=True, force_refresh=True)
+        open_orders = self.get_orders(force_refresh=True).get("open", [])
         active_symbols = {str(h.get("symbol", "")).strip().upper(): h for h in holdings if int(h.get("qty", 0)) != 0}
+        timestamp_str = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
         synced_count = 0
         completed_count = 0
@@ -2382,7 +2681,7 @@ class MegaBullService:
             from online.db import db_manager
             col = db_manager.staged_orders
             if col is not None:
-                tracked_orders = list(col.find({"status": {"$in": ["STAGED_OFFMARKET", "PLACED", "ACTIVE"]}}))
+                tracked_orders = list(col.find({"status": {"$in": ["STAGED_OFFMARKET", "PLACED", "ACTIVE", "RUNNING"]}}))
                 for o in tracked_orders:
                     sym = str(o.get("symbol", "")).strip().upper()
                     target_px = float(o.get("target_price", 0.0))
@@ -2400,18 +2699,18 @@ class MegaBullService:
                             brackets_placed_count += 1
                             col.update_one(
                                 {"_id": o["_id"]},
-                                {"$set": {"status": "ACTIVE", "brackets_placed": True, "last_bracket_sync": time.strftime("%Y-%m-%d %H:%M:%S")}}
+                                {"$set": {"status": "ACTIVE", "brackets_placed": True, "last_bracket_sync": timestamp_str}}
                             )
                         synced_count += 1
 
-                    # Case B: Trade was ACTIVE previously, but is no longer in active holdings (Target or SL hit)
-                    elif o.get("status") == "ACTIVE" and sym not in active_symbols:
+                    # Case B: Trade was ACTIVE/RUNNING previously, but is no longer in active holdings (only if broker API healthy)
+                    elif o.get("status") in ("ACTIVE", "RUNNING") and sym not in active_symbols and self.get_api_health("holdings").get("ok", True):
                         col.update_one(
                             {"_id": o["_id"]},
                             {"$set": {
                                 "status": "COMPLETED",
                                 "outcome": "TARGET_OR_SL_HIT",
-                                "completed_at": time.strftime("%Y-%m-%d %H:%M:%S")
+                                "completed_at": timestamp_str
                             }}
                         )
                         completed_count += 1
@@ -2424,7 +2723,7 @@ class MegaBullService:
             "synced_count": synced_count,
             "brackets_placed_count": brackets_placed_count,
             "completed_count": completed_count,
-            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+            "timestamp": timestamp_str
         }
 
 

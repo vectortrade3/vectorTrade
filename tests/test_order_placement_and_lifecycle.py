@@ -100,7 +100,7 @@ class TestOrderPlacementAndLifecycle(unittest.TestCase):
                 price=3800.0,
                 target_price=3950.0,
                 sl_price=3725.0,
-                strategy="50 MA Setup"
+                strategy="Global Strategy"
             )
 
             self.assertEqual(res["status"], "STAGED_OFFMARKET")
@@ -127,7 +127,7 @@ class TestOrderPlacementAndLifecycle(unittest.TestCase):
                 action="BUY",
                 quantity=15,
                 price=820.0,
-                strategy="50 MA Setup"
+                strategy="Global Strategy"
             )
 
             self.assertEqual(res["status"], "SUCCESS")

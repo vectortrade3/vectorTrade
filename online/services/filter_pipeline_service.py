@@ -22,9 +22,10 @@ import json
 import time
 import logging
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 from online.db import db_manager
+from core.schedule_utils import get_ist_now
 
 logger = logging.getLogger("VectorTrade.FilterPipeline")
 logger.setLevel(logging.INFO)
@@ -315,7 +316,7 @@ class FilterPipelineService:
                         }
                         for s in cleaned_stages
                     ],
-                    "updated_at": time.strftime("%Y-%m-%d %H:%M:%S")
+                    "updated_at": get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
                 }
                 col.update_one({"_id": SETTINGS_PIPELINE_ID}, {"$set": doc}, upsert=True)
                 logger.info(f"Filter pipeline persisted to MongoDB: {[s['id'] for s in cleaned_stages]}")

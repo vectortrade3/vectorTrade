@@ -13,10 +13,10 @@ import math
 import time
 import logging
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 from online.db import db_manager
-from core.schedule_utils import get_ist_today, is_execution_date_due
+from core.schedule_utils import get_ist_now, get_ist_today, is_execution_date_due
 
 logger = logging.getLogger("VectorTrade.RiskCalculator")
 logger.setLevel(logging.INFO)
@@ -69,7 +69,7 @@ class RiskCalculator:
 
         custom_capital_limit: Optional[float] = DEFAULT_CLEAN_CAPITAL_LIMIT
         risk_pct_per_trade: float = DEFAULT_RISK_PCT
-        updated_at: str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        updated_at: str = get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
         # 1. Fetch saved preference from MongoDB
         try:
@@ -93,13 +93,13 @@ class RiskCalculator:
         broker_blocked = 0.0
         try:
             from online.services.megabull_service import megabull_service
-            acc = megabull_service.get_account_details()
-            vm_left = float(acc.get("virtual_money_left", 0.0))
-            vm_blocked = float(acc.get("virtual_money_blocked", 0.0))
-            if vm_left > 0:
-                broker_available = round(vm_left, 2)
-            if vm_blocked > 0:
-                broker_blocked = round(vm_blocked, 2)
+            acc = megabull_service.get_account_details(force_refresh=force_refresh)
+            vm_raw = acc.get("virtual_money_left")
+            vb_raw = acc.get("virtual_money_blocked")
+            if acc.get("status") != "ERROR" and vm_raw is not None:
+                broker_available = round(max(0.0, float(vm_raw)), 2)
+            if acc.get("status") != "ERROR" and vb_raw is not None:
+                broker_blocked = round(max(0.0, float(vb_raw)), 2)
         except Exception:
             pass
 
@@ -171,7 +171,7 @@ class RiskCalculator:
         Updates and persists trading capital settings in MongoDB Atlas.
         Passing custom_capital_limit <= 0 or None resets to full broker paper account balance.
         """
-        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        now_str = get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
         cleaned_limit: Optional[float] = None
         if custom_capital_limit is not None and float(custom_capital_limit) > 0:
@@ -200,6 +200,10 @@ class RiskCalculator:
                 )
         except Exception as e:
             logger.error(f"Failed to persist trading settings to MongoDB: {e}")
+
+        # Invalidate cached settings BEFORE evaluating allocation so new capital limits apply immediately
+        self._cached_trading_settings = None
+        self._settings_cache_time = 0.0
 
         # Automatically evaluate and allocate candidate orders with the updated capital limit
         try:
@@ -230,20 +234,20 @@ class RiskCalculator:
         quantity: int,
         entry_price: float,
         action: str = "BUY",
-        trading_settings: Optional[Dict[str, Any]] = None
+        trading_settings: Optional[Dict[str, Any]] = None,
+        is_exit: Optional[bool] = None,
+        pair_legs: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
-        Validates whether a trade is affordable under the active capital threshold.
-        Rule:
-        - If overall broker capital = 5 Lakh, remaining free cash = 4.10 Lakh (Used = 90k).
-        - If threshold = 1 Lakh -> Allocated Remaining Capital = 1 Lakh - 90k = 10k only!
-        - If trade amount (quantity * entry_price) exceeds allocated remaining capital,
-          WE DO NOT PUT THAT TRADE.
-        - Exits / Square offs (selling existing long holding or covering short) do not consume
-          buying allocation and are always allowed.
+        Validates whether a trade (or combined 2-leg pair trade) is affordable under the active capital threshold.
+        - `is_exit=True` (or SQUARE/COVER, or legacy bare SELL when `is_exit is None`) releases capital and is allowed.
+        - `is_exit=False` explicitly enforces capital validation for BOTH BUY and SHORT SELL entry legs.
         """
         act = str(action).strip().upper()
-        is_closing_or_exit = (act == "SELL" or "SQUARE" in act or "COVER" in act)
+        if is_exit is not None:
+            is_closing_or_exit = bool(is_exit) or ("SQUARE" in act) or ("COVER" in act)
+        else:
+            is_closing_or_exit = (act == "SELL" or "SQUARE" in act or "COVER" in act) and not act.startswith("SHORT")
 
         try:
             qty = abs(int(quantity))
@@ -255,14 +259,20 @@ class RiskCalculator:
         except (ValueError, TypeError):
             px = 0.0
 
-        trade_amount = round(qty * px, 2)
+        if pair_legs:
+            trade_amount = round(
+                sum(abs(int(l.get("quantity", 0) or 0)) * max(0.0, float(l.get("entry_price", l.get("price", 0.0)) or 0.0)) for l in pair_legs),
+                2,
+            )
+        else:
+            trade_amount = round(qty * px, 2)
         settings = trading_settings if trading_settings is not None else self.get_trading_settings()
         allocated_remaining = float(settings.get("allocated_remaining_capital", 0.0))
         effective_capital = float(settings.get("effective_capital", 0.0))
         broker_used = float(settings.get("broker_used_capital", 0.0))
 
-        # Exits and standard long square-offs always permitted since they release capital
-        if is_closing_or_exit and not act.startswith("SHORT"):
+        # Exits / square-offs release capital and are always permitted
+        if is_closing_or_exit:
             return {
                 "allowed": True,
                 "trade_amount": trade_amount,
@@ -273,7 +283,7 @@ class RiskCalculator:
                 "reason": "Square off / exit order does not consume capital allocation."
             }
 
-        # New trade entry: verify affordability
+        # New trade entry (BUY or short SELL): verify affordability
         if trade_amount <= allocated_remaining:
             return {
                 "allowed": True,
@@ -337,7 +347,7 @@ class RiskCalculator:
             sl = 0.0
 
         act = str(action).strip().upper()
-        is_short = ("SHORT" in act) or (act == "SELL")
+        is_short = ("SHORT" in act) or ("SELL" in act)
 
         # 1. Determine Portfolio Base Capital
         if custom_portfolio is not None and float(custom_portfolio) > 0:
@@ -452,19 +462,17 @@ class RiskCalculator:
         """
         candidates: List[Dict[str, Any]] = []
 
-        # 1. Try reading from db_manager.signals_watchlist
+        # 1. Try reading ONLY live ARMED/READY candidates from db_manager.signals_watchlist
         try:
             col = db_manager.signals_watchlist
             if col is not None:
-                docs = list(col.find({"$or": [{"status": {"$in": ["ARMED", "ACTIVE", "READY"]}}, {"status": {"$exists": False}}]}))
-                if not docs:
-                    docs = list(col.find({}))
+                docs = list(col.find({"$or": [{"status": {"$in": ["ARMED", "READY"]}}, {"status": {"$exists": False}}]}))
                 for d in docs:
                     candidates.append(d)
         except Exception as e:
             logger.debug(f"Could not load candidates from MongoDB signals_watchlist: {e}")
 
-        # 2. Fallback to local daily_analysis.json if candidates empty
+        # 2. Fallback to local daily_analysis.json if MongoDB is empty/unavailable
         if not candidates:
             try:
                 from offline import json_manager
@@ -499,13 +507,35 @@ class RiskCalculator:
         except Exception as e:
             logger.debug(f"Could not filter candidates by enabled strategies: {e}")
 
-        # 4. Filter out active holdings (unless Square Off /w Trade will exit all holdings at open)
+        # 4. Filter out active holdings, positions, broker open orders & active staged entries
         if not include_held_symbols:
             try:
                 from online.services.megabull_service import megabull_service
                 holdings = megabull_service.get_holdings(enrich_ltp=False)
-                held_symbols = {str(h.get("symbol", "")).strip().upper() for h in holdings if int(h.get("qty", 0)) != 0}
-                candidates = [c for c in candidates if str(c.get("symbol", "")).strip().upper() not in held_symbols]
+                positions = megabull_service.get_positions()
+                open_orders = megabull_service.get_orders().get("open", [])
+                blocked_symbols = (
+                    {str(h.get("symbol", "")).strip().upper() for h in holdings if int(h.get("qty", 0)) != 0}
+                    | {str(p.get("instrumentName", p.get("symbol", ""))).strip().upper() for p in positions if int(p.get("qty", 0)) != 0}
+                    | {str(o.get("instrumentName", o.get("symbol", ""))).strip().upper() for o in open_orders}
+                )
+                if db_manager.staged_orders is not None:
+                    active_staged = db_manager.staged_orders.find({
+                        "is_liquidation_order": {"$ne": True},
+                        "status": {"$in": ["ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED"]}
+                    })
+                    for sdoc in active_staged:
+                        if isinstance(sdoc, dict) and sdoc.get("symbol"):
+                            blocked_symbols.add(str(sdoc["symbol"]).strip().upper())
+                    manual_staged = db_manager.staged_orders.find({
+                        "is_auto_allocated": False,
+                        "is_liquidation_order": {"$ne": True},
+                        "status": "STAGED_OFFMARKET"
+                    })
+                    for mdoc in manual_staged:
+                        if isinstance(mdoc, dict) and mdoc.get("symbol"):
+                            blocked_symbols.add(str(mdoc["symbol"]).strip().upper())
+                candidates = [c for c in candidates if str(c.get("symbol", "")).strip().upper() not in blocked_symbols]
             except Exception as e:
                 logger.debug(f"Could not filter active holdings from candidates: {e}")
 
@@ -533,20 +563,27 @@ class RiskCalculator:
         liquidation_halt_reason = ""
         liquidation_mode = "LIQUIDATE_ONLY"
         is_sq_with_trade = False
+        is_liq_armed = False
         try:
             from online.services.megabull_service import megabull_service
             liq_state = megabull_service.get_liquidation_status()
             liquidation_mode = str(liq_state.get("mode", "LIQUIDATE_ONLY")).upper()
+            is_liq_armed = bool(liq_state.get("armed", False))
+            # Post-square-off planning/After-Square-Off badge ONLY applies while Square Off /w Trade is armed;
+            # once disarmed (armed=False), real broker cash already reflects cleared holdings.
             is_sq_with_trade = bool(
-                liq_state.get("armed")
-                and liquidation_mode == "SQUARE_OFF_WITH_TRADE"
+                liquidation_mode == "SQUARE_OFF_WITH_TRADE"
+                and is_liq_armed
             )
             paused, pause_reason = megabull_service.is_trading_paused_for_maintenance()
             if paused:
                 liquidation_halted = True
                 liquidation_halt_reason = pause_reason
             else:
-                liquidation_halted, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+                halted_raw, liquidation_halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
+                # Allow Square Off /w Trade planning (`After Square Off`) when liquidation is armed/executed today,
+                # while keeping live execution halted until armed=False.
+                liquidation_halted = bool(halted_raw and not is_sq_with_trade)
         except Exception:
             pass
 
@@ -565,7 +602,7 @@ class RiskCalculator:
             leg_n = int(c.get("leg_num") or 0)
             if is_conf:
                 return (0, 0, sym_str, pair_str, leg_n, -pred_r)
-            return (1, -is_armed, "", pair_str, -pred_r if not pair_str else leg_n, -prof_pct, -ml_conf, sym_str)
+            return (1, -is_armed, -pred_r, -prof_pct, -ml_conf, pair_str, leg_n, sym_str)
 
         sorted_candidates = sorted(candidates, key=_cand_sort_key)
 
@@ -586,12 +623,22 @@ class RiskCalculator:
         # REAL current remaining capital available right now
         real_allocated_remaining = round(max(0.0, min(effective_cap - broker_used, broker_avail)), 2)
 
-        # When Square Off /w Trade is armed, post-square-off proceeds unlock up to effective_cap internally
-        post_square_off_budget = (
-            round(min(effective_cap, broker_avail + broker_used), 2)
-            if is_sq_with_trade
-            else real_allocated_remaining
-        )
+        # When Square Off /w Trade is armed, estimate freed proceeds accurately from holdings liquidation value
+        post_square_off_budget = real_allocated_remaining
+        if is_sq_with_trade:
+            freed_estimate = broker_used
+            try:
+                from online.services.megabull_service import megabull_service
+                live_h = megabull_service.get_holdings(enrich_ltp=False)
+                val_sum = sum(
+                    max(0.0, float(h.get("current_value", 0.0) or 0.0) - float(h.get("total_charges", 0.0) or 0.0))
+                    for h in live_h if int(h.get("qty", 0) or 0) != 0
+                )
+                if val_sum > 0:
+                    freed_estimate = val_sum
+            except Exception:
+                pass
+            post_square_off_budget = round(min(effective_cap, broker_avail + freed_estimate), 2)
 
         risk_pct_clean = max(0.1, min(10.0, float(risk_pct or settings.get("risk_pct_per_trade", 1.0))))
         risk_per_trade = round(effective_cap * (risk_pct_clean / 100.0), 2)
@@ -657,6 +704,9 @@ class RiskCalculator:
                     continue
                 seen_symbols.add(sym)
                 execution_units.append({"is_pair": False, "pair_id": None, "legs": [cand]})
+
+        # Sort atomic units consistently by their strongest leg priority
+        execution_units.sort(key=lambda u: min(_cand_sort_key(l) for l in u["legs"]))
 
         priority_counter = 0
         confirmed_symbols_set: set = set()
@@ -757,25 +807,31 @@ class RiskCalculator:
                     skipped_orders.append(_make_skipped(m, "REMOVED_BY_USER", "UNCONFIRMED", msg, is_dismissed=True))
                 continue
 
-            # Guard 3: Incomplete pair (must always have both legs!)
-            if is_pair and len(leg_metrics) < 2:
+            # Guard 3: Incomplete pair or non-opposite sides (must always have both BUY & SELL legs!)
+            leg_actions = {str(m["act"]).upper() for m in leg_metrics}
+            if is_pair and (len(leg_metrics) != 2 or leg_actions != {"BUY", "SELL"}):
                 for m in leg_metrics:
                     skipped_orders.append(_make_skipped(
                         m,
                         "SKIPPED_PAIR_INCOMPLETE",
                         "UNCONFIRMED",
-                        f"Pair {pid} requires both legs; partner leg unavailable or already held.",
+                        f"Pair {pid} requires both opposite legs (BUY + SELL); partner leg unavailable or invalid.",
                     ))
                 continue
 
-            # Guard 4: Pair leg duplicate conflict with already-confirmed earlier position
-            if is_pair and any(m["symbol"] in confirmed_symbols_set for m in leg_metrics):
+            # Guard 4: Symbol conflict with already-confirmed earlier position (applies to pairs AND singletons)
+            if any(m["symbol"] in confirmed_symbols_set for m in leg_metrics):
+                conflict_msg = (
+                    f"Pair {pid} skipped atomically because one leg symbol is already committed in another trade."
+                    if is_pair
+                    else "Symbol already committed in a higher-priority confirmed pair/trade."
+                )
                 for m in leg_metrics:
                     skipped_orders.append(_make_skipped(
                         m,
-                        "SKIPPED_PAIR_SYMBOL_CONFLICT",
+                        "SKIPPED_PAIR_SYMBOL_CONFLICT" if is_pair else "SKIPPED_SYMBOL_CONFLICT",
                         "UNCONFIRMED",
-                        f"Pair {pid} skipped atomically because one leg symbol is already committed in another trade.",
+                        conflict_msg,
                     ))
                 continue
 
@@ -895,7 +951,24 @@ class RiskCalculator:
                     "is_auto_allocated": True,
                     "status": "STAGED_OFFMARKET"
                 })
-                now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                protected_ids: set = set()
+                try:
+                    existing_cursor = db_manager.staged_orders.find(
+                        {"status": {"$in": [
+                            "ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED",
+                            "EXIT_SUBMITTED", "COMPLETED", "CANCELLED", "REJECTED_BY_BROKER",
+                            "SKIPPED_INSUFFICIENT_CAPITAL", "EXPIRED",
+                            "NEEDS_RECONCILIATION", "AMO", "SKIPPED_PAIR_INCOMPLETE"
+                        ]}},
+                        {"_id": 1}
+                    )
+                    for row in existing_cursor:
+                        if isinstance(row, dict) and row.get("_id"):
+                            protected_ids.add(row["_id"])
+                except Exception:
+                    pass
+
+                now_ts = get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
                 today_ist_dt = get_ist_today()
                 today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
                 staged_docs = []
@@ -905,10 +978,13 @@ class RiskCalculator:
                     sym = o["symbol"]
                     exec_dt = str(o.get("execution_date") or o.get("valid_for_date") or "").strip()[:10] or today_ist_str
                     date_tag = exec_dt.replace("-", "")
+                    doc_id = f"STAGED_{sym}_{date_tag}"
+                    if doc_id in protected_ids:
+                        continue
                     tok = megabull_service.get_instrument_token(sym)
                     staged_docs.append({
-                        "_id": f"STAGED_{sym}_{date_tag}",
-                        "order_id": f"STAGED_{sym}_{date_tag}",
+                        "_id": doc_id,
+                        "order_id": doc_id,
                         "symbol": sym,
                         "name": o["name"],
                         "action": norm_act,
@@ -940,48 +1016,21 @@ class RiskCalculator:
                         "is_auto_allocated": True,
                         "created_at": now_ts
                     })
+
+                # Atomically strip incomplete pair staged docs (never leave half of a pair staged)
+                staged_pairs: Dict[str, List[Dict[str, Any]]] = {}
+                for sd in staged_docs:
+                    sp = str(sd.get("pair_id") or "").strip().upper()
+                    if sp:
+                        staged_pairs.setdefault(sp, []).append(sd)
+                incomplete_pair_ids = {sp for sp, legs in staged_pairs.items() if len(legs) != 2}
+                if incomplete_pair_ids:
+                    staged_docs = [sd for sd in staged_docs if str(sd.get("pair_id") or "").strip().upper() not in incomplete_pair_ids]
+
                 if staged_docs:
                     for doc in staged_docs:
                         db_manager.staged_orders.update_one({"_id": doc["_id"]}, {"$set": doc}, upsert=True)
-                    logger.info(f"Auto-staged {len(staged_docs)} confirmed orders in MongoDB staged_orders.")
-
-                    # Submit immediately ONLY if market is open, not halted/armed-before-open, AND execution_date == today IST
-                    if is_mkt_open and not liquidation_halted:
-                        for doc in staged_docs:
-                            if not is_execution_date_due(doc.get("execution_date"), ref_date=today_ist_dt):
-                                logger.info(
-                                    f"Deferred execution for {doc['symbol']}: scheduled execution_date={doc.get('execution_date')} != today ({today_ist_str})."
-                                )
-                                continue
-                            logger.info(f"Market is OPEN on execution_date={doc.get('execution_date')}: Auto-submitting {doc['symbol']} to MegaBull.")
-                            try:
-                                o_res = megabull_service.place_order(
-                                    symbol=doc["symbol"],
-                                    action=doc["action"],
-                                    quantity=doc["quantity"],
-                                    price=doc["entry_price"],
-                                    target_price=doc["target_price"],
-                                    sl_price=doc["sl_price"],
-                                    strategy=doc["strategy"],
-                                    product="CNC",
-                                    order_type="MKT" if is_free_tier else "LIMIT",
-                                    enforce_duplicate_check=False
-                                )
-                                if o_res.get("status") == "SUCCESS":
-                                    is_filled = o_res.get("case") == "FILLED" or o_res.get("order", {}).get("status") == "FILLED"
-                                    db_manager.staged_orders.update_one(
-                                        {"_id": doc["_id"]},
-                                        {"$set": {
-                                            "status": "RUNNING" if is_filled else "PENDING",
-                                            "broker_order_id": o_res.get("order_id") or o_res.get("order", {}).get("order_id"),
-                                            "submitted_at": now_ts,
-                                            "fill_price": o_res.get("fill_price") or o_res.get("order", {}).get("fill_price", doc["entry_price"]),
-                                            "order_response": o_res
-                                        }}
-                                    )
-                                    logger.info(f"Instant market execution for {doc['symbol']}: {o_res.get('message')}")
-                            except Exception as exec_err:
-                                logger.error(f"Error executing auto-staged order for {doc['symbol']}: {exec_err}")
+                    logger.info(f"Auto-staged {len(staged_docs)} confirmed orders in MongoDB staged_orders (live execution handled atomically by LiveSyncWorker).")
 
                     try:
                         from online.services.orders_service import orders_service
@@ -1011,8 +1060,14 @@ class RiskCalculator:
         )
 
         exec_dates = sorted({str(o.get("execution_date", "")).strip() for o in confirmed_orders if o.get("execution_date")})
-        sched_exec_date = exec_dates[0] if exec_dates else ""
-        today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+        today_ist_dt = get_ist_today()
+        today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
+        valid_exec_dates = [d for d in exec_dates if d >= today_ist_str]
+        sched_exec_date = valid_exec_dates[0] if valid_exec_dates else (exec_dates[-1] if exec_dates else "")
+        is_due_today = any(
+            is_execution_date_due(str(o.get("execution_date") or "").strip(), ref_date=today_ist_dt)
+            for o in confirmed_orders
+        ) if confirmed_orders else False
 
         plan_summary = {
             "effective_capital": effective_cap,
@@ -1035,12 +1090,12 @@ class RiskCalculator:
             "all_orders": all_candidate_orders,
             "today_ist": today_ist_str,
             "scheduled_execution_date": sched_exec_date or today_ist_str,
-            "is_execution_due_today": is_execution_date_due(sched_exec_date),
+            "is_execution_due_today": is_due_today,
             "liquidation_halted": liquidation_halted,
             "liquidation_halt_reason": liquidation_halt_reason,
             "liquidation_mode": liquidation_mode,
             "square_off_with_trade": is_sq_with_trade,
-            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            "updated_at": get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
         }
 
         # Persist plan in system_state
@@ -1056,21 +1111,49 @@ class RiskCalculator:
 
         return plan_summary
 
+    def _resolve_pair_symbols(self, sym_clean: str) -> List[str]:
+        """Resolves active/staged leg symbols sharing a pair_id with `sym_clean` so pair dismiss/restore stays atomic."""
+        syms = {sym_clean}
+        pair_ids: set = set()
+        active_statuses = ["ARMED", "READY", "STAGED_OFFMARKET", "AMO", "PENDING"]
+        try:
+            for col in (db_manager.staged_orders, db_manager.signals_watchlist):
+                if col is None:
+                    continue
+                for doc in col.find({"symbol": sym_clean, "status": {"$in": active_statuses}}):
+                    if isinstance(doc, dict) and doc.get("pair_id"):
+                        pair_ids.add(str(doc["pair_id"]).strip().upper())
+            if pair_ids:
+                for col in (db_manager.staged_orders, db_manager.signals_watchlist):
+                    if col is None:
+                        continue
+                    for doc in col.find({"pair_id": {"$in": list(pair_ids)}, "status": {"$in": active_statuses}}):
+                        if isinstance(doc, dict) and doc.get("symbol"):
+                            syms.add(str(doc["symbol"]).strip().upper())
+        except Exception:
+            pass
+        return sorted(syms)
+
     def dismiss_confirmed_order(self, symbol: str) -> bool:
-        """Removes a symbol from confirmed orders and persists to MongoDB."""
+        """Removes a symbol (and its partner leg if part of a Pair Trade) from confirmed orders and persists to MongoDB."""
         sym_clean = str(symbol).strip().upper()
         if not sym_clean:
             return False
         try:
+            target_syms = self._resolve_pair_symbols(sym_clean)
             if db_manager.trading_settings is not None:
                 db_manager.trading_settings.update_one(
                     {"key": "dismissed_confirmed_symbols"},
-                    {"$addToSet": {"symbols": sym_clean}},
+                    {"$addToSet": {"symbols": {"$each": target_syms}}},
                     upsert=True
                 )
             if db_manager.staged_orders is not None:
-                db_manager.staged_orders.delete_many({"symbol": sym_clean})
-            # Recompute and persist allocation plan
+                db_manager.staged_orders.delete_many({
+                    "symbol": {"$in": target_syms},
+                    "is_auto_allocated": True,
+                    "status": "STAGED_OFFMARKET",
+                })
+            # Recompute and persist allocation plan safely
             self.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
             return True
         except Exception as e:
@@ -1078,18 +1161,19 @@ class RiskCalculator:
             return False
 
     def restore_confirmed_order(self, symbol: str) -> bool:
-        """Restores a previously dismissed symbol so it can be confirmed again."""
+        """Restores a previously dismissed symbol (and its partner leg if paired) so it can be confirmed again."""
         sym_clean = str(symbol).strip().upper()
         if not sym_clean:
             return False
         try:
+            target_syms = self._resolve_pair_symbols(sym_clean)
             if db_manager.trading_settings is not None:
                 db_manager.trading_settings.update_one(
                     {"key": "dismissed_confirmed_symbols"},
-                    {"$pull": {"symbols": sym_clean}},
+                    {"$pullAll": {"symbols": target_syms}},
                     upsert=True
                 )
-            # Recompute and persist allocation plan
+            # Recompute and persist allocation plan cleanly
             self.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
             return True
         except Exception as e:
@@ -1097,7 +1181,7 @@ class RiskCalculator:
             return False
 
     def get_allocation_plan(self) -> Dict[str, Any]:
-        """Returns the latest persisted allocation plan or computes one on the fly."""
+        """Returns the latest persisted allocation plan or computes one safely without side-effect staging."""
         try:
             if db_manager.system_state is not None:
                 doc = db_manager.system_state.find_one({"_id": "portfolio_allocation_plan"})
@@ -1106,7 +1190,7 @@ class RiskCalculator:
                     return doc
         except Exception:
             pass
-        return self.evaluate_and_allocate_candidate_orders()
+        return self.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=False)
 
 
 # Global singleton instance

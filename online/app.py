@@ -34,6 +34,7 @@ from online.db import db_manager
 from online.services.orders_service import orders_service
 from online.services.megabull_service import megabull_service
 from online.services.live_sync_worker import live_sync_worker, OrderLifecycleStage
+from core.schedule_utils import get_ist_now, get_ist_today
 
 logger = logging.getLogger("VectorTrade.OnlineApp")
 logger.setLevel(logging.INFO)
@@ -628,7 +629,7 @@ async def export_trades_csv_api(status: Optional[str] = Query(None, description=
     except Exception as e:
         logger.debug(f"Could not update trades_record.csv on disk: {e}")
 
-    filename = f"vectortrade_journal_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    filename = f"vectortrade_journal_{get_ist_now().strftime('%Y%m%d_%H%M%S')}.csv"
     from fastapi.responses import Response
     return Response(
         content=csv_content,
@@ -647,7 +648,7 @@ async def export_trades_csv_api(status: Optional[str] = Query(None, description=
 @app.get("/api/megabull/account")
 async def get_megabull_account_api():
     """Returns MegaBull user profile, virtual capital, and margin utilization."""
-    account = megabull_service.get_account_details()
+    account = await asyncio.to_thread(megabull_service.get_account_details)
     return {
         "status": "SUCCESS",
         "data": account
@@ -657,7 +658,7 @@ async def get_megabull_account_api():
 @app.get("/api/megabull/holdings")
 async def get_megabull_holdings_api():
     """Returns MegaBull equity holdings enriched with live market LTP and P&L."""
-    holdings = megabull_service.get_holdings(enrich_ltp=True)
+    holdings = await asyncio.to_thread(megabull_service.get_holdings, enrich_ltp=True)
     return {
         "status": "SUCCESS",
         "count": len(holdings),
@@ -668,7 +669,7 @@ async def get_megabull_holdings_api():
 @app.get("/api/megabull/positions")
 async def get_megabull_positions_api():
     """Returns MegaBull active positions."""
-    positions = megabull_service.get_positions()
+    positions = await asyncio.to_thread(megabull_service.get_positions)
     return {
         "status": "SUCCESS",
         "count": len(positions),
@@ -679,7 +680,7 @@ async def get_megabull_positions_api():
 @app.get("/api/megabull/orders")
 async def get_megabull_orders_api():
     """Returns MegaBull open and executed order history."""
-    orders = megabull_service.get_orders()
+    orders = await asyncio.to_thread(megabull_service.get_orders)
     return {
         "status": "SUCCESS",
         "data": orders
@@ -695,7 +696,7 @@ async def get_megabull_valid_orders_api():
     - Completed: Executed trade logs.
     Strictly excludes failed, rejected, or cancelled orders.
     """
-    valid_orders = megabull_service.get_all_valid_orders()
+    valid_orders = await asyncio.to_thread(megabull_service.get_all_valid_orders)
     return {
         "status": "SUCCESS",
         "count": len(valid_orders),
@@ -706,12 +707,18 @@ async def get_megabull_valid_orders_api():
 @app.get("/api/megabull/summary")
 async def get_megabull_summary_api():
     """Returns aggregated MegaBull account balance, portfolio valuation, and performance."""
-    summary = megabull_service.get_portfolio_summary()
     from online.services.risk_calculator import risk_calculator
-    trading_settings = risk_calculator.get_trading_settings()
-    custom_limit = trading_settings.get("custom_capital_limit")
-    summary["custom_capital_limit"] = custom_limit
-    summary["max_limit_in_stocks"] = custom_limit if custom_limit is not None else summary.get("total_capital_had", 0.0)
+
+    def _run_summary():
+        raw_summary = megabull_service.get_portfolio_summary()
+        summary = dict(raw_summary) if isinstance(raw_summary, dict) else {}
+        trading_settings = risk_calculator.get_trading_settings()
+        custom_limit = trading_settings.get("custom_capital_limit")
+        summary["custom_capital_limit"] = custom_limit
+        summary["max_limit_in_stocks"] = custom_limit if custom_limit is not None else summary.get("total_capital_had", 0.0)
+        return summary
+
+    summary = await asyncio.to_thread(_run_summary)
     return {
         "status": "SUCCESS",
         "data": summary
@@ -726,7 +733,7 @@ async def get_megabull_transactions_api():
     - Trade Realization Settlements (e.g. TVSMOTOR settlement on 2026-10-29).
     - Margin Commitments and running balances.
     """
-    transactions = megabull_service.get_account_transactions()
+    transactions = await asyncio.to_thread(megabull_service.get_account_transactions)
     settlement_txs = [t for t in transactions if t.get("type") == "TRADE_SETTLEMENT"]
     return {
         "status": "SUCCESS",
@@ -770,16 +777,20 @@ async def get_trading_settings_api():
 async def update_trading_settings_api(req: UpdateTradingSettingsRequest):
     """
     Updates user's custom trading capital limit and risk percentage in MongoDB Atlas.
-    - If custom limit < broker paper balance: custom limit is active threshold.
-    - If custom limit >= broker paper balance: ignores excess limit, trades using actual money.
-    - If custom limit is null or 0: resets to default full broker paper balance.
+    Serialized under `live_sync_worker._tick_lock` so auto-staging does not race Stage 1.
     """
     from online.services.risk_calculator import risk_calculator
-    updated = risk_calculator.update_trading_settings(
-        custom_capital_limit=req.custom_capital_limit,
-        risk_pct_per_trade=req.risk_pct_per_trade or 1.0
-    )
-    plan = risk_calculator.get_allocation_plan()
+
+    def _run_update():
+        with live_sync_worker._tick_lock:
+            updated = risk_calculator.update_trading_settings(
+                custom_capital_limit=req.custom_capital_limit,
+                risk_pct_per_trade=req.risk_pct_per_trade or 1.0
+            )
+            plan = risk_calculator.get_allocation_plan()
+            return updated, plan
+
+    updated, plan = await asyncio.to_thread(_run_update)
     return JSONResponse({
         "status": "SUCCESS",
         "message": "Trading capital settings successfully saved to MongoDB Atlas and candidate orders allocated.",
@@ -795,7 +806,7 @@ async def get_trading_allocation_plan_api():
     1% risk sizing, budget check against remaining money).
     """
     from online.services.risk_calculator import risk_calculator
-    plan = risk_calculator.get_allocation_plan()
+    plan = await asyncio.to_thread(risk_calculator.get_allocation_plan)
     return JSONResponse({
         "status": "SUCCESS",
         "plan": plan
@@ -811,11 +822,16 @@ async def trigger_trading_allocation_api(req: Optional[UpdateTradingSettingsRequ
     from online.services.risk_calculator import risk_calculator
     custom_limit = req.custom_capital_limit if req else None
     risk_pct = (req.risk_pct_per_trade or 1.0) if req else 1.0
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(
-        custom_capital_limit=custom_limit,
-        risk_pct=risk_pct,
-        auto_stage_confirmed=True
-    )
+
+    def _run_alloc():
+        with live_sync_worker._tick_lock:
+            return risk_calculator.evaluate_and_allocate_candidate_orders(
+                custom_capital_limit=custom_limit,
+                risk_pct=risk_pct,
+                auto_stage_confirmed=True
+            )
+
+    plan = await asyncio.to_thread(_run_alloc)
     return JSONResponse({
         "status": "SUCCESS",
         "message": f"Evaluated candidate setups: {plan.get('confirmed_orders_count', 0)} confirmed orders staged for execution.",
@@ -829,11 +845,18 @@ class ConfirmedOrderActionRequest(BaseModel):
 
 @app.post("/api/orders/confirmed/remove")
 async def remove_confirmed_order_api(req: ConfirmedOrderActionRequest):
-    """Removes a stock order from the confirmed execution list."""
+    """Removes a stock order (and partner leg if paired) from the confirmed execution list."""
     from online.services.risk_calculator import risk_calculator
-    ok = risk_calculator.dismiss_confirmed_order(req.symbol)
+
+    def _run():
+        with live_sync_worker._tick_lock:
+            ok = risk_calculator.dismiss_confirmed_order(req.symbol)
+            if not ok:
+                return False, None
+            return True, risk_calculator.get_allocation_plan()
+
+    ok, plan = await asyncio.to_thread(_run)
     if ok:
-        plan = risk_calculator.get_allocation_plan()
         return JSONResponse({
             "status": "SUCCESS",
             "message": f"Order for {req.symbol.upper()} removed from confirmed execution list.",
@@ -846,11 +869,18 @@ async def remove_confirmed_order_api(req: ConfirmedOrderActionRequest):
 
 @app.post("/api/orders/confirmed/restore")
 async def restore_confirmed_order_api(req: ConfirmedOrderActionRequest):
-    """Restores a stock order to the confirmed execution evaluation."""
+    """Restores a stock order (and partner leg if paired) to the confirmed execution evaluation."""
     from online.services.risk_calculator import risk_calculator
-    ok = risk_calculator.restore_confirmed_order(req.symbol)
+
+    def _run():
+        with live_sync_worker._tick_lock:
+            ok = risk_calculator.restore_confirmed_order(req.symbol)
+            if not ok:
+                return False, None
+            return True, risk_calculator.get_allocation_plan()
+
+    ok, plan = await asyncio.to_thread(_run)
     if ok:
-        plan = risk_calculator.get_allocation_plan()
         return JSONResponse({
             "status": "SUCCESS",
             "message": f"Order for {req.symbol.upper()} restored to allocation pool.",
@@ -888,9 +918,13 @@ async def update_filter_pipeline_api(req: FilterPipelineUpdateRequest):
     from online.services.filter_pipeline_service import filter_pipeline_service
     from online.services.risk_calculator import risk_calculator
 
-    updated_stages = filter_pipeline_service.update_pipeline_configuration(req.stages)
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+    def _run_fp_update():
+        with live_sync_worker._tick_lock:
+            updated_stages = filter_pipeline_service.update_pipeline_configuration(req.stages)
+            plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            return updated_stages, plan
 
+    updated_stages, plan = await asyncio.to_thread(_run_fp_update)
     return JSONResponse({
         "status": "SUCCESS",
         "message": "Filter workflow pipeline updated and candidate orders re-allocated.",
@@ -905,9 +939,13 @@ async def reset_filter_pipeline_api():
     from online.services.filter_pipeline_service import filter_pipeline_service
     from online.services.risk_calculator import risk_calculator
 
-    default_stages = filter_pipeline_service.reset_pipeline_configuration()
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+    def _run_fp_reset():
+        with live_sync_worker._tick_lock:
+            default_stages = filter_pipeline_service.reset_pipeline_configuration()
+            plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            return default_stages, plan
 
+    default_stages, plan = await asyncio.to_thread(_run_fp_reset)
     return JSONResponse({
         "status": "SUCCESS",
         "message": "Filter workflow pipeline reset to factory defaults.",
@@ -920,50 +958,75 @@ async def reset_filter_pipeline_api():
 async def execute_confirmed_orders_api():
     """
     Evaluates and stages/executes confirmed orders from the capital allocation plan on MegaBull.
-    If market is actively open: orders are submitted directly to MegaBull.
-    If off-market (after 15:30 IST): orders are safely staged in MongoDB Atlas staged_orders for 09:15 AM execution.
-    Prevents duplicate double-execution.
+    Serialized with `live_sync_worker._tick_lock` so live execution routes through atomic 2-leg Pair execution.
     """
     from online.services.risk_calculator import risk_calculator
-    halted, halt_reason, _ = megabull_service.is_buying_halted_by_liquidation()
-    if halted:
+
+    def _run_execute_confirmed():
+        with live_sync_worker._tick_lock:
+            halted, halt_reason, liq_info = megabull_service.is_buying_halted_by_liquidation()
+            if halted or (isinstance(liq_info, dict) and liq_info.get("armed")):
+                return {
+                    "error": True,
+                    "code": "LIQUIDATION_ACTIVE",
+                    "message": halt_reason or "New orders are halted while Square Off is armed/active.",
+                }
+
+            plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            mkt_open = megabull_service.is_market_open()
+            due_today = bool(plan.get("is_execution_due_today", True))
+            if mkt_open and due_today:
+                live_sync_worker.sync_orders_lifecycle()
+
+            confirmed = plan.get("confirmed_orders", [])
+            col_staged = db_manager.staged_orders
+            today_ist_dt = get_ist_today()
+            today_tag = today_ist_dt.strftime("%Y%m%d")
+            sched_exec_date = plan.get("scheduled_execution_date") or today_ist_dt.strftime("%Y-%m-%d")
+
+            details = []
+            for o in confirmed:
+                sym = o["symbol"]
+                o_exec = str(o.get("execution_date") or o.get("valid_for_date") or sched_exec_date).replace("-", "") or today_tag
+                doc = col_staged.find_one({"_id": f"STAGED_{sym}_{o_exec}"}) if col_staged is not None else None
+                if doc is None and col_staged is not None:
+                    doc = col_staged.find_one({"_id": f"STAGED_{sym}_{today_tag}"})
+                details.append({
+                    "symbol": sym,
+                    "action": o.get("action", "BUY"),
+                    "execution_date": o.get("execution_date") or sched_exec_date,
+                    "status": doc.get("status", "STAGED_OFFMARKET") if isinstance(doc, dict) else "STAGED_OFFMARKET",
+                    "quantity": o.get("quantity"),
+                    "entry_price": o.get("entry_price"),
+                    "investment_amount": o.get("investment_amount")
+                })
+
+            return {
+                "error": False,
+                "plan": plan,
+                "confirmed": confirmed,
+                "details": details,
+                "mkt_open": mkt_open,
+                "due_today": due_today,
+                "sched_exec_date": sched_exec_date,
+            }
+
+    res = await asyncio.to_thread(_run_execute_confirmed)
+    if res.get("error"):
         return JSONResponse(
             status_code=400,
             content={
                 "status": "ERROR",
-                "code": "LIQUIDATION_ACTIVE",
-                "message": halt_reason or "New buy orders are halted due to active Square Off session.",
+                "code": res.get("code", "LIQUIDATION_ACTIVE"),
+                "message": res.get("message", "New buy orders are halted due to active Square Off session."),
             }
         )
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
-    confirmed = plan.get("confirmed_orders", [])
-    col_staged = db_manager.staged_orders
-    today_tag = datetime.now().strftime("%Y%m%d")
-    sched_exec_date = plan.get("scheduled_execution_date") or datetime.now().strftime("%Y-%m-%d")
-    due_today = bool(plan.get("is_execution_due_today", True))
 
-    details = []
-    for o in confirmed:
-        sym = o["symbol"]
-        o_exec = str(o.get("execution_date") or o.get("valid_for_date") or sched_exec_date).replace("-", "") or today_tag
-        doc = col_staged.find_one({"_id": f"STAGED_{sym}_{o_exec}"}) if col_staged is not None else None
-        if doc is None and col_staged is not None:
-            doc = col_staged.find_one({"_id": f"STAGED_{sym}_{today_tag}"})
-        details.append({
-            "symbol": sym,
-            "action": o.get("action", "BUY"),
-            "execution_date": o.get("execution_date") or sched_exec_date,
-            "status": doc.get("status", "STAGED_OFFMARKET") if doc else "STAGED_OFFMARKET",
-            "quantity": o.get("quantity"),
-            "entry_price": o.get("entry_price"),
-            "investment_amount": o.get("investment_amount")
-        })
-
-    mkt_open = megabull_service.is_market_open()
-    if mkt_open and due_today:
-        status_msg = "submitted to MegaBull"
-    else:
-        status_msg = f"staged in MongoDB Atlas for scheduled execution date {sched_exec_date}"
+    mkt_open = res["mkt_open"]
+    due_today = res["due_today"]
+    sched_exec_date = res["sched_exec_date"]
+    confirmed = res["confirmed"]
+    status_msg = "submitted to MegaBull" if (mkt_open and due_today) else f"staged in MongoDB Atlas for scheduled execution date {sched_exec_date}"
     return JSONResponse({
         "status": "SUCCESS",
         "message": f"Successfully processed {len(confirmed)} confirmed orders ({status_msg}).",
@@ -971,8 +1034,8 @@ async def execute_confirmed_orders_api():
         "scheduled_execution_date": sched_exec_date,
         "is_execution_due_today": due_today,
         "total_confirmed": len(confirmed),
-        "details": details,
-        "plan": plan
+        "details": res["details"],
+        "plan": res["plan"]
     })
 
 
@@ -1015,18 +1078,22 @@ async def place_megabull_order_api(order_req: PlaceOrderRequest):
     Places an order on MegaBull or stages it off-market when market is closed.
     Strictly prevents duplicate orders for stocks already active in portfolio or pending.
     """
-    result = megabull_service.place_order(
-        symbol=order_req.symbol,
-        action=order_req.action,
-        quantity=order_req.quantity,
-        price=order_req.price,
-        target_price=order_req.target_price,
-        sl_price=order_req.sl_price,
-        strategy=order_req.strategy or "Global Strategy",
-        product=order_req.product or "CNC",
-        order_type=order_req.order_type or "LIMIT",
-        enforce_duplicate_check=order_req.enforce_duplicate_check
-    )
+    def _run_place():
+        with live_sync_worker._tick_lock:
+            return megabull_service.place_order(
+                symbol=order_req.symbol,
+                action=order_req.action,
+                quantity=order_req.quantity,
+                price=order_req.price,
+                target_price=order_req.target_price,
+                sl_price=order_req.sl_price,
+                strategy=order_req.strategy or "Global Strategy",
+                product=order_req.product or "CNC",
+                order_type=order_req.order_type or "LIMIT",
+                enforce_duplicate_check=order_req.enforce_duplicate_check
+            )
+
+    result = await asyncio.to_thread(_run_place)
 
     if result.get("status") == "ERROR":
         if result.get("code") == "DUPLICATE_POSITION":
@@ -1048,12 +1115,13 @@ async def place_megabull_order_api(order_req: PlaceOrderRequest):
 @app.post("/api/megabull/orders/sync-brackets")
 async def sync_megabull_brackets_api():
     """
-    Runs automated bracket order lifecycle check:
-    1. Detects executed entry orders and automatically places Target and SL orders.
-    2. Re-arms expired 1-day brackets for running holdings.
-    3. Detects target or SL hit, marks trades COMPLETED, and prevents further orders.
+    Runs automated bracket order lifecycle check serialized under the worker lock.
     """
-    report = megabull_service.sync_execution_and_bracket_orders()
+    def _run_sync():
+        with live_sync_worker._tick_lock:
+            return megabull_service.sync_execution_and_bracket_orders()
+
+    report = await asyncio.to_thread(_run_sync)
     return {
         "status": "SUCCESS",
         "data": report
@@ -1063,9 +1131,12 @@ async def sync_megabull_brackets_api():
 @app.get("/api/megabull/portfolio-symbols")
 async def get_portfolio_symbols_api():
     """Returns symbols currently held or pending in MegaBull to prevent duplicates."""
-    holdings = megabull_service.get_holdings(enrich_ltp=False)
-    orders = megabull_service.get_orders()
+    def _run_syms():
+        holdings = megabull_service.get_holdings(enrich_ltp=False)
+        orders = megabull_service.get_orders()
+        return holdings, orders
 
+    holdings, orders = await asyncio.to_thread(_run_syms)
     held = [str(h.get("symbol", "")).strip().upper() for h in holdings if int(h.get("qty", 0)) != 0]
     pending = [str(o.get("instrumentName", o.get("symbol", ""))).strip().upper() for o in orders.get("open", [])]
 
@@ -1085,8 +1156,12 @@ class LiquidateAllRequest(BaseModel):
 @app.get("/api/megabull/liquidation-status")
 async def get_liquidation_status_api():
     """Returns current emergency portfolio liquidation status and scheduled execution state."""
-    data = megabull_service.get_liquidation_status()
-    data["staged_orders"] = megabull_service.get_scheduled_liquidation_orders()
+    def _run_status():
+        data = megabull_service.get_liquidation_status()
+        data["staged_orders"] = megabull_service.get_scheduled_liquidation_orders()
+        return data
+
+    data = await asyncio.to_thread(_run_status)
     return {
         "status": "SUCCESS",
         "data": data
@@ -1097,17 +1172,28 @@ async def get_liquidation_status_api():
 async def liquidate_all_api(req: Optional[LiquidateAllRequest] = None):
     """
     Emergency Liquidate / Square Off All Positions (or Square Off /w Trade):
-    - `mode="LIQUIDATE_ONLY"`: Squares off all holdings at MKT and halts all new buying.
-    - `mode="SQUARE_OFF_WITH_TRADE"`: Squares off all holdings first at MKT on market open, then recalculates
-      & allows confirmed same-day orders to execute cleanly with the freed capital.
+    Serialized with `live_sync_worker._tick_lock`, invalidates stale caches, and recomputes
+    allocation plan cleanly using the post-square-off mode.
     """
     from online.services.risk_calculator import risk_calculator
     force_mo = req.force_market_open if req else None
     liq_mode = (req.mode if req and req.mode else "LIQUIDATE_ONLY")
-    result = megabull_service.liquidate_all_positions(force_market_open=force_mo, mode=liq_mode)
-    risk_calculator._cached_trading_settings = None
-    risk_calculator._cached_broker_capital = None
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+
+    def _run_liq():
+        with live_sync_worker._tick_lock:
+            result = megabull_service.liquidate_all_positions(force_market_open=force_mo, mode=liq_mode)
+            try:
+                megabull_service._invalidate_caches()
+            except Exception:
+                pass
+            risk_calculator._cached_trading_settings = None
+            risk_calculator._settings_cache_time = 0.0
+            risk_calculator._cached_broker_capital = None
+            risk_calculator._broker_cache_time = 0.0
+            plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            return result, plan
+
+    result, plan = await asyncio.to_thread(_run_liq)
     return {
         "status": "SUCCESS",
         "data": result,
@@ -1119,10 +1205,22 @@ async def liquidate_all_api(req: Optional[LiquidateAllRequest] = None):
 async def cancel_liquidation_api():
     """Cancels scheduled liquidation, restores normal operations, and recalculates confirmed orders against real cash."""
     from online.services.risk_calculator import risk_calculator
-    result = megabull_service.cancel_scheduled_liquidation()
-    risk_calculator._cached_trading_settings = None
-    risk_calculator._cached_broker_capital = None
-    plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+
+    def _run_cancel():
+        with live_sync_worker._tick_lock:
+            result = megabull_service.cancel_scheduled_liquidation()
+            try:
+                megabull_service._invalidate_caches()
+            except Exception:
+                pass
+            risk_calculator._cached_trading_settings = None
+            risk_calculator._settings_cache_time = 0.0
+            risk_calculator._cached_broker_capital = None
+            risk_calculator._broker_cache_time = 0.0
+            plan = risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            return result, plan
+
+    result, plan = await asyncio.to_thread(_run_cancel)
     return {
         "status": "SUCCESS",
         "data": result,
@@ -1155,10 +1253,14 @@ async def get_sync_live_feed():
     - Valid orders categorized across all 4 lifecycle stages (AMO, Pending, Running, Completed)
     - Portfolio metrics (Net worth, P&L, Invested capital, Cash remaining)
     """
-    summary = megabull_service.get_portfolio_summary()
+    def _run_feed():
+        summary = megabull_service.get_portfolio_summary()
+        quotes = live_sync_worker.price_cache or megabull_service.fetch_live_quotes()
+        return summary, quotes
+
+    summary, quotes = await asyncio.to_thread(_run_feed)
     valid_orders = summary.get("valid_orders", [])
-    quotes = live_sync_worker.price_cache or megabull_service.fetch_live_quotes()
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_str = get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
 
     return JSONResponse({
         "status": "SUCCESS",
@@ -1184,7 +1286,7 @@ async def get_sync_live_feed():
 async def get_live_prices(symbols: Optional[str] = Query(None, description="Comma-separated stock symbols")):
     """Returns real-time prices (LTP) for requested or monitored stocks."""
     sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()] if symbols else None
-    quotes = megabull_service.fetch_live_quotes(sym_list)
+    quotes = await asyncio.to_thread(megabull_service.fetch_live_quotes, sym_list)
     return JSONResponse({
         "status": "SUCCESS",
         "market_open": megabull_service.is_market_open(),
@@ -1776,7 +1878,7 @@ def run_online_headless(output_format: str = "text") -> Dict[str, Any]:
     diagnostics: Dict[str, Any] = {
         "app": settings.app_name,
         "environment": settings.env,
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": get_ist_now().isoformat(),
         "success": True,
         "components": {},
         "routes": []

@@ -111,7 +111,7 @@ class MongoSyncer:
         symbol = str(trade.get("symbol", "")).strip().upper()
         name = str(trade.get("name", symbol)).strip()
         sector = str(trade.get("sector", "")).strip()
-        date = str(trade.get("date", datetime.now().strftime("%Y-%m-%d")))
+        date = str(trade.get("date", get_ist_today().strftime("%Y-%m-%d")))
         strategy = str(trade.get("strategy", "50 MA Setup")).strip()
         setup_subclass = str(trade.get("setup_subclass", "")).strip()
         setup_num = int(trade.get("setup_num", 1))
@@ -135,7 +135,7 @@ class MongoSyncer:
         else:
             risk_per_share = calc["sl_rupee_per_share"]
         raw_trade_qty = trade.get("quantity")
-        if raw_trade_qty is not None and int(raw_trade_qty) > 1:
+        if raw_trade_qty is not None and int(raw_trade_qty) >= 1:
             quantity = int(raw_trade_qty)
         else:
             quantity = calc["quantity"] if calc["quantity"] > 0 else 1
@@ -175,9 +175,9 @@ class MongoSyncer:
         kolkata_tz = pytz.timezone("Asia/Kolkata")
         synced_at = datetime.now(kolkata_tz).isoformat()
 
-        pair_id = str(trade.get("pair_id", "")).strip().upper()
-        exec_date = str(trade.get("execution_date", date)).strip() or date
-        sig_date = str(trade.get("signal_date", "")).strip()
+        pair_id = str(trade.get("pair_id") or "").strip().upper()
+        exec_date = str(trade.get("execution_date") or date).strip() or date
+        sig_date = str(trade.get("signal_date") or "").strip()
 
         strat_slug = strategy.replace(" ", "_").replace("-", "_").upper()
         if pair_id:
@@ -293,7 +293,27 @@ class MongoSyncer:
 
             operations = []
             armed_count = 0
-            for trade in trades:
+            # Filter out orphan half-pairs if any Pair Trading item is missing its partner leg
+            pair_groups: Dict[str, List[Dict[str, Any]]] = {}
+            valid_trades: List[Dict[str, Any]] = []
+            for t in trades:
+                pid = str(t.get("pair_id") or "").strip().upper()
+                if pid:
+                    pair_groups.setdefault(pid, []).append(t)
+                else:
+                    valid_trades.append(t)
+            for pid, p_legs in pair_groups.items():
+                sides = {
+                    ("SELL" if ("SELL" in str(x.get("action", "")).upper() or "SHORT" in str(x.get("action", "")).upper()) else "BUY")
+                    for x in p_legs
+                }
+                syms = {str(x.get("symbol", "")).strip().upper() for x in p_legs if str(x.get("symbol", "")).strip()}
+                if len(p_legs) == 2 and len(syms) == 2 and sides == {"BUY", "SELL"}:
+                    valid_trades.extend(p_legs)
+                else:
+                    logger.warning(f"Skipping incomplete/malformed pair {pid} during MongoSyncer sync_trades.")
+
+            for trade in valid_trades:
                 doc = self.format_trade_to_signal(trade)
                 if doc["status"] == "ARMED":
                     armed_count += 1
@@ -310,7 +330,7 @@ class MongoSyncer:
                     audit_col = db["system_audit"]
                     audit_col.insert_one({
                         "event": "OFFLINE_SIGNALS_SYNC",
-                        "session_date": session_date or datetime.now().strftime("%Y-%m-%d"),
+                        "session_date": session_date or get_ist_today().strftime("%Y-%m-%d"),
                         "total_synced": total_processed,
                         "armed_count": armed_count,
                         "upserted_count": upserted,
@@ -365,15 +385,22 @@ class MongoSyncer:
         latest_signal_date = max(signal_dates) if signal_dates else get_ist_today().strftime("%Y-%m-%d")
 
         combined_trades: List[Dict[str, Any]] = []
+        valid_up_signals: List[Dict[str, Any]] = []
+        valid_pairs: List[Dict[str, Any]] = []
 
         for s in up_signals:
-            entry_px = round(float(s.get("pred_entry_price", 0.0)), 2)
-            sl_px = round(float(s.get("pred_sl_price", 0.0)), 2)
-            target_px = round(float(s.get("pred_target_price", 0.0)), 2)
+            sym_g = str(s.get("symbol", "")).strip().upper()
+            entry_px = round(float(s.get("pred_entry_price", 0.0) or 0.0), 2)
+            sl_px = round(float(s.get("pred_sl_price", 0.0) or 0.0), 2)
+            target_px = round(float(s.get("pred_target_price", 0.0) or 0.0), 2)
+            if not sym_g or entry_px <= 0 or sl_px <= 0 or target_px <= 0 or not (sl_px < entry_px < target_px):
+                logger.warning(f"Skipping invalid global signal {sym_g} (entry={entry_px}, sl={sl_px}, target={target_px}).")
+                continue
+            valid_up_signals.append(s)
             rps = round(float(s.get("risk_per_share", max(0.01, entry_px - sl_px))), 2)
             combined_trades.append({
-                "symbol": str(s.get("symbol", "")).upper(),
-                "name": str(s.get("symbol", "")).upper(),
+                "symbol": sym_g,
+                "name": sym_g,
                 "sector": str(s.get("sector", "General")),
                 "strategy": "Global Strategy",
                 "setup_subclass": "XGB-Top80 V4 (BUY)",
@@ -395,18 +422,32 @@ class MongoSyncer:
                 "rationale": f"Global ML BUY setup ({s.get('consensus_pct', 0)}% consensus) scheduled for {exec_date}.",
             })
 
+        def _geom_ok(side: str, entry: float, sl: float, tgt: float) -> bool:
+            if min(entry, sl, tgt) <= 0:
+                return False
+            return (sl < entry < tgt) if side == "BUY" else (tgt < entry < sl)
+
         for pair in pair_signals:
             pid = str(pair.get("pair_id", "")).upper()
             p_sig_date = str(pair.get("signal_date") or latest_signal_date)
             z_val = float(pair.get("zscore", 0.0))
             beta_val = float(pair.get("beta", 1.0))
             hl_val = float(pair.get("half_life_days", 12.0))
-            for leg_num, leg_key in ((1, "leg1"), (2, "leg2")):
-                leg = pair.get(leg_key) or {}
-                sym = str(leg.get("symbol", "")).upper()
-                if not sym:
-                    continue
-                side = str(leg.get("side", leg.get("action", "BUY"))).upper()
+            leg1 = pair.get("leg1") or {}
+            leg2 = pair.get("leg2") or {}
+            sym1 = str(leg1.get("symbol", "")).strip().upper()
+            sym2 = str(leg2.get("symbol", "")).strip().upper()
+            side1 = str(leg1.get("side", leg1.get("action", ""))).strip().upper()
+            side2 = str(leg2.get("side", leg2.get("action", ""))).strip().upper()
+            e1, sl1, t1 = float(leg1.get("entry_price", 0.0) or 0.0), float(leg1.get("sl_price", 0.0) or 0.0), float(leg1.get("target_price", 0.0) or 0.0)
+            e2, sl2, t2 = float(leg2.get("entry_price", 0.0) or 0.0), float(leg2.get("sl_price", 0.0) or 0.0), float(leg2.get("target_price", 0.0) or 0.0)
+            if not (pid and sym1 and sym2 and sym1 != sym2 and {side1, side2} == {"BUY", "SELL"} and _geom_ok(side1, e1, sl1, t1) and _geom_ok(side2, e2, sl2, t2)):
+                logger.warning(f"Skipping invalid/incomplete pair {pid} in sync_home_analysis_to_mongo.")
+                continue
+            valid_pairs.append(pair)
+            for leg_num, leg in ((1, leg1), (2, leg2)):
+                sym = str(leg.get("symbol", "")).strip().upper()
+                side = str(leg.get("side", leg.get("action", "BUY"))).strip().upper()
                 entry_px = round(float(leg.get("entry_price", 0.0)), 2)
                 sl_px = round(float(leg.get("sl_price", 0.0)), 2)
                 target_px = round(float(leg.get("target_price", 0.0)), 2)
@@ -436,9 +477,10 @@ class MongoSyncer:
                     "rationale": f"Pair S1 ({pid}, Z={z_val:+.2f}, β={beta_val:.2f}, HL={hl_val:.1f}d) {side} leg for {exec_date}.",
                 })
 
-        # Persist locally so offline/online fallbacks remain consistent
+        # Persist locally using filtered valid signals only
         kolkata_tz = pytz.timezone("Asia/Kolkata")
         now_ist = datetime.now(kolkata_tz).isoformat()
+        today_ist_str = get_ist_today().strftime("%Y-%m-%d")
         daily_analysis_file = PROJECT_ROOT / "data_store" / "daily_analysis.json"
         json_manager.write_json_file(daily_analysis_file, {
             "status": "COMPLETED",
@@ -446,12 +488,26 @@ class MongoSyncer:
             "market_session_date": exec_date,
             "execution_date": exec_date,
             "generated_at": now_ist,
-            "global_count": len(up_signals),
-            "pair_count": len(pair_signals),
+            "global_count": len(valid_up_signals),
+            "pair_count": len(valid_pairs),
             "total_legs": len(combined_trades),
-            "pair_signals": pair_signals,
+            "pair_signals": valid_pairs,
             "finalized_trades": combined_trades,
         })
+
+        db_pre = self.get_db()
+        if db_pre is not None:
+            try:
+                db_pre["signals_watchlist"].update_many(
+                    {"status": "ARMED", "valid_for_date": exec_date},
+                    {"$set": {"status": "SUPERSEDED", "superseded_at": now_ist}},
+                )
+                db_pre["signals_watchlist"].update_many(
+                    {"status": "ARMED", "valid_for_date": {"$lt": today_ist_str}},
+                    {"$set": {"status": "EXPIRED", "expired_at": now_ist}},
+                )
+            except Exception as sup_err:
+                logger.debug(f"Could not supersede/expire prior signals for {exec_date}: {sup_err}")
 
         signals_sync_res = (
             self.sync_trades(combined_trades, session_date=exec_date)
@@ -459,7 +515,7 @@ class MongoSyncer:
             else {"status": "SUCCESS", "synced_count": 0, "message": "0 directional/pair trades active."}
         )
 
-        # Store structured Home snapshot in daily_analysis_signals so Online always sees execution_date + tables
+        # Store structured Home snapshot in daily_analysis_signals using filtered valid lists
         db = self.get_db()
         snapshot_saved = False
         if db is not None:
@@ -470,11 +526,11 @@ class MongoSyncer:
                     "execution_date": exec_date,
                     "valid_for_date": exec_date,
                     "synced_at": now_ist,
-                    "global_count": len(up_signals),
-                    "pair_count": len(pair_signals),
+                    "global_count": len(valid_up_signals),
+                    "pair_count": len(valid_pairs),
                     "total_legs": len(combined_trades),
-                    "global_signals": up_signals,
-                    "pair_signals": pair_signals,
+                    "global_signals": valid_up_signals,
+                    "pair_signals": valid_pairs,
                     "status": "READY",
                 }
                 snap_col.update_one({"_id": f"HOME_{exec_date}"}, {"$set": snap_payload}, upsert=True)
@@ -491,12 +547,12 @@ class MongoSyncer:
             "status": sync_status,
             "execution_date": exec_date,
             "signal_date": latest_signal_date,
-            "global_count": len(up_signals),
-            "pair_count": len(pair_signals),
+            "global_count": len(valid_up_signals),
+            "pair_count": len(valid_pairs),
             "synced_count": int(signals_sync_res.get("synced_count", 0) or 0),
             "snapshot_saved": snapshot_saved,
             "message": (
-                f"Synced {len(up_signals)} Global BUY + {len(pair_signals)} Pair S1 setups to MongoDB for execution date {exec_date}."
+                f"Synced {len(valid_up_signals)} Global BUY + {len(valid_pairs)} Pair S1 setups to MongoDB for execution date {exec_date}."
                 if snapshot_saved
                 else f"Saved local Home snapshot for {exec_date}; MongoDB sync returned {sync_status}: {signals_sync_res.get('message', '')}"
             ),
