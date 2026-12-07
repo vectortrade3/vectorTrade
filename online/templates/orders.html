@@ -494,6 +494,9 @@
                                         {% endif %}
                                     </div>
                                     <div class="text-[11px] text-neutral-400 truncate max-w-[200px]">{{ order.name or order.symbol }}</div>
+                                    {% if order.execution_date or order.valid_for_date %}
+                                    <div class="text-[10px] font-mono text-sky-400/90 mt-0.5">Order Date: {{ order.execution_date or order.valid_for_date }}</div>
+                                    {% endif %}
                                 </td>
                                 <td class="py-3.5 px-3 font-mono">
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ 'bg-rose-500/15 text-rose-400 border border-rose-500/30' if (order.action or 'BUY')|upper == 'SELL' else 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' }}">
@@ -636,6 +639,9 @@
                                         {% endif %}
                                     </div>
                                     <div class="text-[11px] text-neutral-400 truncate max-w-[200px]">{{ order.name or order.symbol }}</div>
+                                    {% if order.execution_date or order.valid_for_date %}
+                                    <div class="text-[10px] font-mono text-sky-400/90 mt-0.5">Order Date: {{ order.execution_date or order.valid_for_date }}</div>
+                                    {% endif %}
                                 </td>
                                 <td class="py-3.5 px-3 font-mono">
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' if 'BUY' in order.action else 'bg-blue-500/15 text-blue-400 border border-blue-500/30' }}">

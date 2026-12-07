@@ -483,6 +483,34 @@ class RiskCalculator:
             except Exception as e:
                 logger.debug(f"Could not load fallback candidates from daily_analysis.json: {e}")
 
+        # 2b. Filter out stale past-date candidates and keep only the latest upcoming execution_date batch
+        if candidates:
+            today_str = get_ist_today().strftime("%Y-%m-%d")
+            fresh_candidates = []
+            upcoming_dates = []
+            for c in candidates:
+                exec_dt = str(
+                    c.get("execution_date")
+                    or c.get("valid_for_date")
+                    or c.get("buy_date")
+                    or c.get("date")
+                    or ""
+                ).strip()[:10]
+                if exec_dt and len(exec_dt) == 10 and exec_dt < today_str:
+                    continue
+                fresh_candidates.append(c)
+                if exec_dt and len(exec_dt) == 10:
+                    upcoming_dates.append(exec_dt)
+            if upcoming_dates:
+                latest_dt = max(upcoming_dates)
+                candidates = [
+                    c for c in fresh_candidates
+                    if not str(c.get("execution_date") or c.get("valid_for_date") or c.get("buy_date") or c.get("date") or "").strip()[:10]
+                    or str(c.get("execution_date") or c.get("valid_for_date") or c.get("buy_date") or c.get("date") or "").strip()[:10] == latest_dt
+                ]
+            else:
+                candidates = fresh_candidates
+
         # 3. Filter by enabled strategies
         try:
             from strategies.manager import StrategyManager

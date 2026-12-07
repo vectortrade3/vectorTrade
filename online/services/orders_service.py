@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 from online.db import db_manager
 from online.config import settings
+from core.schedule_utils import get_ist_today
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 logger = logging.getLogger("VectorTrade.OrdersService")
@@ -254,6 +255,8 @@ class OrdersService:
         try:
             cursor = col.find(query).limit(limit)
             raw_docs = list(cursor)
+            if not session_date:
+                raw_docs = self._filter_latest_active_signals(raw_docs)
             from online.services.risk_calculator import risk_calculator
             t_settings = risk_calculator.get_trading_settings()
             orders = [self.normalize_order(doc, trading_settings=t_settings) for doc in raw_docs]
@@ -327,6 +330,50 @@ class OrdersService:
         except Exception as e:
             logger.error(f"Error finding order {order_id}: {e}")
             return None
+
+    @staticmethod
+    def _get_doc_execution_date(doc: Dict[str, Any]) -> str:
+        """Extracts the YYYY-MM-DD execution/target date from a signal or staged order doc."""
+        return str(
+            doc.get("execution_date")
+            or doc.get("valid_for_date")
+            or doc.get("buy_date")
+            or doc.get("date")
+            or ""
+        ).strip()[:10]
+
+    @classmethod
+    def _filter_latest_active_signals(cls, docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Keeps only non-expired/non-superseded signals whose execution_date >= today (IST),
+        and if multiple upcoming dates exist, keeps only the latest execution_date batch.
+        """
+        if not docs:
+            return []
+        today_str = get_ist_today().strftime("%Y-%m-%d")
+        valid_docs: List[Dict[str, Any]] = []
+        upcoming_dates: List[str] = []
+
+        for d in docs:
+            st = str(d.get("status", d.get("outcome", "ARMED"))).strip().upper()
+            if st in ("EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED"):
+                continue
+            exec_dt = cls._get_doc_execution_date(d)
+            if exec_dt and len(exec_dt) == 10 and exec_dt < today_str and st in ("ARMED", "READY", "PENDING", "STAGED_OFFMARKET"):
+                continue
+            valid_docs.append(d)
+            if exec_dt and len(exec_dt) == 10 and st in ("ARMED", "READY"):
+                upcoming_dates.append(exec_dt)
+
+        if upcoming_dates:
+            latest_dt = max(upcoming_dates)
+            valid_docs = [
+                d for d in valid_docs
+                if str(d.get("status", d.get("outcome", "ARMED"))).strip().upper() not in ("ARMED", "READY")
+                or not cls._get_doc_execution_date(d)
+                or cls._get_doc_execution_date(d) == latest_dt
+            ]
+        return valid_docs
 
     def _get_nav_orders_count(self, armed_count: int) -> int:
         """Returns true queued/scheduled orders count for the navbar badge."""
@@ -418,6 +465,7 @@ class OrdersService:
             t_settings = risk_calculator.get_trading_settings()
             risk_per_trade_budget = float(t_settings.get("risk_per_trade_inr", 0.0))
 
+            all_docs = self._filter_latest_active_signals(all_docs)
             total_orders = len(all_docs)
             armed_count = 0
             active_count = 0
