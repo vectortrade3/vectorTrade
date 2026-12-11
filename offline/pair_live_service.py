@@ -68,6 +68,7 @@ def run_pair_s1_live_scan(
     raw_dir: Optional[Path] = None,
     progress_cb: Optional[Callable[[str, int, int, str], None]] = None,
     validated_pairs: Optional[List[Dict[str, Any]]] = None,
+    save_features_csv: bool = True,
 ) -> Dict[str, Any]:
     """
     Evaluates all validated pairs using exact Pair Strategy S1 parameters on latest raw CSVs:
@@ -240,7 +241,7 @@ def run_pair_s1_live_scan(
         except Exception:
             pass
 
-    if feature_rows:
+    if save_features_csv and feature_rows:
         pd.DataFrame(feature_rows).to_csv(PAIRS_LIVE_FEATURES_CSV, index=False)
 
     qualified_pairs.sort(key=lambda r: r["abs_zscore"], reverse=True)

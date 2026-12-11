@@ -588,7 +588,8 @@ class LiveSyncWorker:
             s_id_val = so_doc.get("_id")
             s_sym_val = str(so_doc.get("symbol", "")).strip().upper()
             code_val = str(o_res.get("code", "")).upper()
-            err_msg = str(o_res.get("error", "Rejected by broker"))
+            status_val = str(o_res.get("status", "")).upper()
+            err_msg = str(o_res.get("error") or o_res.get("message") or o_res.get("reason") or "Rejected by broker")
             if code_val == "INSUFFICIENT_ALLOCATED_CAPITAL":
                 col_staged.update_one(
                     {"_id": s_id_val},
@@ -599,6 +600,26 @@ class LiveSyncWorker:
                     }},
                 )
                 return {"status": "SKIPPED_INSUFFICIENT_CAPITAL", "terminal": True, "attempt_count": int(so_doc.get("attempt_count", 0) or 0)}
+            is_market_closed_err = (
+                "market closed" in err_msg.lower()
+                or "market not open" in err_msg.lower()
+                or code_val == "STAGED_OFFMARKET"
+                or status_val == "STAGED_OFFMARKET"
+            )
+            now_ist_dt = get_ist_now()
+            before_close = (now_ist_dt.hour < 15) or (now_ist_dt.hour == 15 and now_ist_dt.minute < 30)
+            if is_market_closed_err and before_close and not force_terminal:
+                upd_mc: Dict[str, Any] = {
+                    "attempt_count": int(so_doc.get("attempt_count", 0) or 0) + 1,
+                    "stage_reason": f"MegaBull Market Closed / Not Open ({err_msg}) — retaining in STAGED_OFFMARKET to retry until 15:30 IST.",
+                    "checked_at": timestamp_str,
+                    "status": "STAGED_OFFMARKET",
+                    "next_retry_at": time.time() + 120,
+                }
+                logger.info(f"Staged order for {s_sym_val} deferred (Market Closed / Holiday): retrying every 2m until 15:30 IST.")
+                col_staged.update_one({"_id": s_id_val}, {"$set": upd_mc})
+                return {"status": "STAGED_OFFMARKET", "terminal": False, "attempt_count": upd_mc["attempt_count"], "next_retry_at": upd_mc["next_retry_at"]}
+
             is_retryable = bool(o_res.get("retryable", False))
             curr_attempts = int(so_doc.get("attempt_count", 0) or 0) + 1
             max_attempts = 5 if is_retryable else 3
@@ -734,6 +755,8 @@ class LiveSyncWorker:
                         # Execution date check across the unit
                         due_legs_expired = False
                         due_legs_future = False
+                        now_ist_dt = get_ist_now()
+                        past_1530 = (now_ist_dt.hour > 15) or (now_ist_dt.hour == 15 and now_ist_dt.minute >= 30)
                         for so in legs:
                             exec_date = str(so.get("execution_date") or so.get("valid_for_date") or "").strip()[:10]
                             if exec_date and not is_execution_date_due(exec_date, ref_date=today_ist_dt):
@@ -741,6 +764,8 @@ class LiveSyncWorker:
                                     due_legs_expired = True
                                 else:
                                     due_legs_future = True
+                            elif exec_date == today_ist_str and past_1530 and not market_open:
+                                due_legs_expired = True
                         if due_legs_expired:
                             for so in legs:
                                 ex_dt = str(so.get("execution_date") or so.get("valid_for_date") or "").strip()[:10]

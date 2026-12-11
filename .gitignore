@@ -25,21 +25,22 @@ __pycache__/
 htmlcov/
 *.egg-info/
 
-# 4. Large Datasets & Market Data Files
+# 4. Large Datasets, Sandboxes & Market Data Files
 5_year_data/
 stocks_past_data/
 archive_1_year/
+filter_sandbox/
 *.csv
 *.parquet
 *.feather
 5_year_final_data.csv
 
-# 5. Saved ML Models & Heavy Pickle Weights
-models/
+# 5. Saved ML Models & Heavy Pickle Weights (Keep active live Global ML models tracked for Cloud)
+models/*
+!models/global_models/
+!models/global_models/**
 offline/models/*.pkl
 offline/models/*.joblib
-*.pkl
-*.joblib
 
 # 6. Runtime Logs & State Files
 logs/*

@@ -34,6 +34,8 @@ from online.db import db_manager
 from online.services.orders_service import orders_service
 from online.services.megabull_service import megabull_service
 from online.services.live_sync_worker import live_sync_worker, OrderLifecycleStage
+from online.services.cloud_pipeline_service import cloud_pipeline_service
+from online.services.market_scheduler import daily_analysis_scheduler
 from core.schedule_utils import get_ist_now, get_ist_today
 
 logger = logging.getLogger("VectorTrade.OnlineApp")
@@ -42,13 +44,15 @@ logger.setLevel(logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context manager for continuous background market & order synchronization daemon."""
-    logger.info("Starting background full-time LiveSyncWorker daemon...")
+    """Lifespan context manager for continuous background market & order synchronization + 4 PM IST auto-analysis."""
+    logger.info("Starting background full-time LiveSyncWorker & Daily4PMScheduler daemons...")
     sync_task = asyncio.create_task(live_sync_worker.run_async_loop(interval_seconds=5))
+    daily_analysis_scheduler.start()
     try:
         yield
     finally:
-        logger.info("Stopping background LiveSyncWorker daemon...")
+        logger.info("Stopping background LiveSyncWorker & Daily4PMScheduler daemons...")
+        daily_analysis_scheduler.stop()
         live_sync_worker.stop()
         sync_task.cancel()
         try:
@@ -311,6 +315,7 @@ async def home_page(request: Request):
     trading_settings = risk_calculator.get_trading_settings()
     acct = megabull_service.get_account_details()
     liquidation_status = megabull_service.get_liquidation_status()
+    home_prog = cloud_pipeline_service.get_progress()
     return templates.TemplateResponse(
         request=request,
         name="coming_soon.html",
@@ -321,10 +326,33 @@ async def home_page(request: Request):
             "trading_settings": trading_settings,
             "broker_connected": acct.get("status") != "ERROR",
             "liquidation_status": liquidation_status,
+            "home_pipeline_progress": home_prog,
             **nav_ctx,
             "env": settings.env
         }
     )
+
+
+@app.post("/api/home/pipeline/start")
+async def start_online_market_pipeline(request: Request):
+    """Triggers the Download, ML Inference, Pair S1 & MongoDB Sync pipeline from the Cloud Home page."""
+    user = request.session.get("user")
+    if not user:
+        return JSONResponse({"status": "ERROR", "message": "Authentication required"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    force = bool((body or {}).get("force", False))
+    res = cloud_pipeline_service.start_pipeline(force=force, trigger="MANUAL")
+    status_code = 409 if res.get("status") == "BUSY" else 200
+    return JSONResponse(res, status_code=status_code)
+
+
+@app.get("/api/home/pipeline/progress")
+async def get_online_market_pipeline_progress(request: Request):
+    """Returns live progress bar state & latest 1-day predictions (shared across manual & 4:00 PM IST runs)."""
+    return JSONResponse(cloud_pipeline_service.get_progress())
 
 
 @app.get("/orders", response_class=HTMLResponse)
@@ -1442,9 +1470,43 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
 @app.get("/strategies", response_class=HTMLResponse)
 @app.get("/pairs", response_class=HTMLResponse)
 @app.get("/strategy/pairs", response_class=HTMLResponse)
+@app.get("/strategies/pair-trading", response_class=HTMLResponse)
 async def strategies_online_page(request: Request):
     """Renders the Strategies management page with 3 strategies and Pair Trading views."""
-    return await _render_strategies_online_page(request)
+    default_view = "pairs" if "pair" in str(request.url.path).lower() else None
+    return await _render_strategies_online_page(request, default_strategy_view=default_view)
+
+
+@app.get("/strategies/global", response_class=HTMLResponse)
+@app.get("/strategy/global", response_class=HTMLResponse)
+async def global_strategy_online_page(request: Request):
+    """Renders the full Global Strategy ML backtest & live predictions page on Cloud."""
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url="/login?next=/strategies/global", status_code=303)
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+    global_results: Dict[str, Any] = {}
+    res_path = PROJECT_ROOT / "data_store" / "strategies" / "global" / "results.json"
+    if res_path.exists():
+        try:
+            with open(res_path, "r", encoding="utf-8") as f:
+                global_results = json.load(f)
+        except Exception:
+            pass
+    prog = cloud_pipeline_service.get_progress()
+    return templates.TemplateResponse(
+        request=request,
+        name="strategy_global_detail.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "global_results": global_results,
+            "global_live": prog.get("global_live") or {},
+            **nav_ctx,
+        },
+    )
 
 
 @app.get("/failed-strategies/pairs", response_class=HTMLResponse)

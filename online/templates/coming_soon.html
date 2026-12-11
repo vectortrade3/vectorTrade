@@ -102,13 +102,35 @@
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
             <div class="space-y-1">
                 <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">Executive Gateway</h1>
-                <p class="text-sm text-[#94A3B8]">Live order staging, risk governance, and MegaBull portfolio operations.</p>
+                <p class="text-sm text-[#94A3B8]">Live order staging, risk governance, daily 4:00 PM IST auto-analysis, and MegaBull portfolio operations.</p>
             </div>
-            <a href="/orders" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] border border-[#3B82F6] text-white text-xs font-semibold transition-colors duration-150 inline-flex items-center space-x-2 whitespace-nowrap self-start">
-                <span>Open Orders Board</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </a>
+            <div class="flex flex-wrap items-center gap-2.5 self-start">
+                <button id="runMarketBtn" onclick="startOnlinePipeline(false)" class="px-4 py-2 rounded-lg bg-[#10B981] hover:bg-[#059669] border border-[#34D399]/40 text-white text-xs font-semibold transition-colors duration-150 inline-flex items-center space-x-2 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    <span>Download, Save &amp; Analyse Market</span>
+                </button>
+                <a href="/orders" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] border border-[#3B82F6] text-white text-xs font-semibold transition-colors duration-150 inline-flex items-center space-x-2 whitespace-nowrap">
+                    <span>Open Orders Board</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
         </div>
+
+        <!-- Unified Live Progress Bar (Visible during both Manual Click & 4:00 PM IST Auto-Run) -->
+        <section id="homePipelineWrap" class="vt-card p-4 space-y-2.5 {{ '' if (home_pipeline_progress and home_pipeline_progress.status in ['RUNNING', 'COMPLETED', 'ERROR']) else 'hidden' }}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center space-x-2">
+                    <span id="pipeStatusBadge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#19202E] text-[#38BDF8] border border-white/10">{{ home_pipeline_progress.status if home_pipeline_progress else 'IDLE' }}</span>
+                    <span id="pipePhase" class="text-xs font-semibold text-[#F1F5F9]">{{ home_pipeline_progress.phase if home_pipeline_progress else 'Ready' }}</span>
+                    <span id="pipeStock" class="text-[11px] font-mono text-[#94A3B8]">{{ home_pipeline_progress.current_stock if home_pipeline_progress else '' }}</span>
+                </div>
+                <span id="pipePct" class="text-xs font-mono font-bold text-[#10B981]">{{ home_pipeline_progress.percentage if home_pipeline_progress else 0 }}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#0B0F17] overflow-hidden border border-white/[0.08]">
+                <div id="pipeBar" class="h-full bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#10B981] transition-all duration-300" style="width: {{ home_pipeline_progress.percentage if home_pipeline_progress else 0 }}%;"></div>
+            </div>
+            <p id="pipeMsg" class="text-xs text-[#94A3B8] font-mono">{{ home_pipeline_progress.message if home_pipeline_progress else '' }}</p>
+        </section>
 
         <!-- 4 Executive Summary KPIs -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -131,6 +153,68 @@
                 <span class="text-xs font-medium text-[#94A3B8] block">Active Strategy Engines</span>
                 <div class="text-xl font-semibold font-mono text-[#F1F5F9]">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Configured</div>
                 <span class="text-xs text-[#64748B]">Global Strategy &amp; Pair Trading (S1)</span>
+            </div>
+        </section>
+
+        <!-- Today's 1-Day Signals Preview (Global BUY + Pair Trading S1) -->
+        {% set g_sigs = (home_pipeline_progress.global_live.up_signals if (home_pipeline_progress and home_pipeline_progress.global_live) else []) or [] %}
+        {% set p_sigs = (home_pipeline_progress.pair_live.pair_signals if (home_pipeline_progress and home_pipeline_progress.pair_live) else []) or [] %}
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-[#F1F5F9]">Global ML BUY Setups (<span id="globalSigCount">{{ g_sigs|length }}</span>)</h3>
+                        <p class="text-[11px] text-[#64748B]">Next Working Day: <span id="globalExecDate" class="font-mono text-[#38BDF8]">{{ (home_pipeline_progress.execution_date if home_pipeline_progress else '--') or '--' }}</span></p>
+                    </div>
+                    <a href="/strategies/global" class="text-xs font-semibold text-[#38BDF8] hover:underline">Strategy Details &rarr;</a>
+                </div>
+                <div class="overflow-x-auto max-h-64">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                            <tr><th class="py-1.5">Symbol</th><th class="py-1.5">Prob</th><th class="py-1.5">Entry</th><th class="py-1.5">SL</th><th class="py-1.5">Target</th></tr>
+                        </thead>
+                        <tbody id="homeGlobalBody" class="font-mono divide-y divide-white/[0.05]">
+                            {% for s in g_sigs %}
+                            <tr><td class="py-1.5 font-bold text-white">{{ s.symbol }}</td><td class="text-emerald-400">{{ s.prob_up_pct }}%</td><td>₹{{ s.pred_entry_price }}</td><td class="text-rose-400">₹{{ s.pred_sl_price }}</td><td class="text-emerald-400">₹{{ s.pred_target_price }}</td></tr>
+                            {% else %}
+                            <tr><td colspan="5" class="py-4 text-center text-[#64748B]">No Global BUY setups generated yet for latest session.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-[#F1F5F9]">Pair Trading S1 Setups (<span id="pairSigCount">{{ p_sigs|length }}</span> Pairs)</h3>
+                        <p class="text-[11px] text-[#64748B]">2-Leg Atomic Pairs &middot; <a href="/strategies/pair-trading" class="text-[#38BDF8] hover:underline">View Pair Page &rarr;</a></p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-64">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                            <tr><th class="py-1.5">Pair</th><th class="py-1.5">Stock (Side)</th><th class="py-1.5">Entry</th><th class="py-1.5">SL</th><th class="py-1.5">Target</th><th class="py-1.5">Risk</th></tr>
+                        </thead>
+                        <tbody id="homePairBody" class="font-mono divide-y divide-white/[0.05]">
+                            {% for p in p_sigs %}
+                            {% set l1 = p.leg1 or {} %}
+                            {% set l2 = p.leg2 or {} %}
+                            <tr>
+                                <td rowspan="2" class="py-1.5 font-bold text-purple-300 align-middle border-r border-white/[0.06] pr-2">{{ p.pair_id }}<div class="text-[10px] text-[#64748B]">Z={{ p.zscore }}</div></td>
+                                <td class="py-1.5 pl-2"><span class="font-bold text-white">{{ l1.symbol }}</span> <span class="{{ 'text-emerald-400' if l1.side == 'BUY' else 'text-rose-400' }}">{{ l1.side }}</span></td>
+                                <td>₹{{ l1.entry_price }}</td><td class="text-rose-400">₹{{ l1.sl_price }}</td><td class="text-emerald-400">₹{{ l1.target_price }}</td><td>₹{{ l1.risk_per_share }}</td>
+                            </tr>
+                            <tr>
+                                <td class="py-1.5 pl-2"><span class="font-bold text-white">{{ l2.symbol }}</span> <span class="{{ 'text-emerald-400' if l2.side == 'BUY' else 'text-rose-400' }}">{{ l2.side }}</span></td>
+                                <td>₹{{ l2.entry_price }}</td><td class="text-rose-400">₹{{ l2.sl_price }}</td><td class="text-emerald-400">₹{{ l2.target_price }}</td><td>₹{{ l2.risk_per_share }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="py-4 text-center text-[#64748B]">No Pair S1 setups generated yet for latest session.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -197,6 +281,90 @@
         </div>
     </footer>
 
-    <script>lucide.createIcons();</script>
+    <script>
+        lucide.createIcons();
+        let pipePollTimer = null;
+
+        async function startOnlinePipeline(force = false) {
+            const btn = document.getElementById('runMarketBtn');
+            btn.disabled = true;
+            document.getElementById('homePipelineWrap').classList.remove('hidden');
+            try {
+                const resp = await fetch('/api/home/pipeline/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ force })
+                });
+                const json = await resp.json();
+                updateProgressDOM({ status: 'RUNNING', phase: 'Step 1/5 · Starting Pipeline', percentage: 3, message: json.message || 'Starting...' });
+                startProgressPolling();
+            } catch (e) {
+                btn.disabled = false;
+            }
+        }
+
+        function updateProgressDOM(d) {
+            if (!d) return;
+            const wrap = document.getElementById('homePipelineWrap');
+            if (d.status && d.status !== 'IDLE') wrap.classList.remove('hidden');
+            document.getElementById('pipeStatusBadge').textContent = d.status || 'IDLE';
+            document.getElementById('pipePhase').textContent = d.phase || 'Ready';
+            document.getElementById('pipeStock').textContent = d.current_stock || '';
+            const pct = Math.min(100, Math.max(0, Number(d.percentage || 0)));
+            document.getElementById('pipePct').textContent = pct.toFixed(1) + '%';
+            document.getElementById('pipeBar').style.width = pct + '%';
+            document.getElementById('pipeMsg').textContent = d.message || '';
+
+            const btn = document.getElementById('runMarketBtn');
+            if (btn) btn.disabled = (d.status === 'RUNNING');
+
+            if (d.execution_date) document.getElementById('globalExecDate').textContent = d.execution_date;
+
+            if (d.status === 'COMPLETED') {
+                const gSigs = (d.global_live && d.global_live.up_signals) ? d.global_live.up_signals : [];
+                document.getElementById('globalSigCount').textContent = gSigs.length;
+                document.getElementById('homeGlobalBody').innerHTML = gSigs.length ? gSigs.map(s =>
+                    `<tr><td class="py-1.5 font-bold text-white">${s.symbol}</td><td class="text-emerald-400">${s.prob_up_pct}%</td><td>₹${s.pred_entry_price}</td><td class="text-rose-400">₹${s.pred_sl_price}</td><td class="text-emerald-400">₹${s.pred_target_price}</td></tr>`
+                ).join('') : '<tr><td colspan="5" class="py-4 text-center text-[#64748B]">0 Global BUY setups for this session.</td></tr>';
+
+                const pSigs = (d.pair_live && d.pair_live.pair_signals) ? d.pair_live.pair_signals : [];
+                document.getElementById('pairSigCount').textContent = pSigs.length;
+                document.getElementById('homePairBody').innerHTML = pSigs.length ? pSigs.map(p => {
+                    const l1 = p.leg1 || {}, l2 = p.leg2 || {};
+                    return `
+                        <tr><td rowspan="2" class="py-1.5 font-bold text-purple-300 align-middle border-r border-white/[0.06] pr-2">${p.pair_id}<div class="text-[10px] text-[#64748B]">Z=${p.zscore}</div></td>
+                        <td class="py-1.5 pl-2"><span class="font-bold text-white">${l1.symbol}</span> <span class="${l1.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${l1.side}</span></td>
+                        <td>₹${l1.entry_price}</td><td class="text-rose-400">₹${l1.sl_price}</td><td class="text-emerald-400">₹${l1.target_price}</td><td>₹${l1.risk_per_share}</td></tr>
+                        <tr><td class="py-1.5 pl-2"><span class="font-bold text-white">${l2.symbol}</span> <span class="${l2.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${l2.side}</span></td>
+                        <td>₹${l2.entry_price}</td><td class="text-rose-400">₹${l2.sl_price}</td><td class="text-emerald-400">₹${l2.target_price}</td><td>₹${l2.risk_per_share}</td></tr>
+                    `;
+                }).join('') : '<tr><td colspan="6" class="py-4 text-center text-[#64748B]">0 Pair S1 setups for this session.</td></tr>';
+            }
+        }
+
+        function startProgressPolling() {
+            if (pipePollTimer) clearInterval(pipePollTimer);
+            pipePollTimer = setInterval(async () => {
+                try {
+                    const r = await fetch('/api/home/pipeline/progress');
+                    const d = await r.json();
+                    updateProgressDOM(d);
+                    if (d.status !== 'RUNNING') {
+                        clearInterval(pipePollTimer);
+                        pipePollTimer = null;
+                    }
+                } catch (e) {}
+            }, 1200);
+        }
+
+        (async function checkActivePipelineOnLoad() {
+            try {
+                const r = await fetch('/api/home/pipeline/progress');
+                const d = await r.json();
+                updateProgressDOM(d);
+                if (d.status === 'RUNNING') startProgressPolling();
+            } catch (e) {}
+        })();
+    </script>
 </body>
 </html>

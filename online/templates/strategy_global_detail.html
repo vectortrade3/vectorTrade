@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Strategy — VectorTrade Cloud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0B0F17; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .vt-card { background: #131924; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="border-b border-white/[0.08] bg-[#0B0F17]/95 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center space-x-6">
+                <a href="/" class="flex items-center space-x-2 text-white font-bold">
+                    <span>VectorTrade</span>
+                    <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#19202E] text-[#38BDF8] border border-white/10">CLOUD</span>
+                </a>
+                <nav class="hidden md:flex items-center space-x-1">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Orders</a>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#19202E]">Strategies</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    {% set sum = global_results.get('summary') or {} %}
+    {% set curve = global_results.get('equity_curve') or [] %}
+    {% set sigs = (global_live.get('up_signals') if global_live else []) or [] %}
+
+    <main class="max-w-[1400px] mx-auto px-6 py-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <a href="/strategies" class="text-xs font-mono text-[#38BDF8] hover:underline">&larr; Back to Strategies</a>
+                <h1 class="text-2xl font-bold text-white mt-1">{{ global_results.get('strategy_name', 'Global Strategy XGB-Top80 V4') }}</h1>
+                <p class="text-xs text-[#94A3B8]">1Y Holdout Window: {{ global_results.get('test_start_date', '--') }} &rarr; {{ global_results.get('test_end_date', '--') }} &middot; Last Trained: {{ global_results.get('last_trained_date', '--') }}</p>
+            </div>
+            <a href="/strategies/pair-trading" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#19202E] hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 self-start">Switch to Pair Trading S1 &rarr;</a>
+        </div>
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">1Y Holdout Gain</span>
+                <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">+{{ sum.get('end_of_year_gain_pct', 0) }}%</div>
+                <span class="text-[11px] font-mono text-[#64748B]">{{ sum.get('sim_total_trades', 0) }} Simulated Trades</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">1Y Max Drawdown</span>
+                <div class="text-2xl font-bold font-mono text-amber-400 mt-1">-{{ sum.get('max_drawdown_pct', 0) }}%</div>
+                <span class="text-[11px] font-mono text-[#64748B]">Return/DD: {{ sum.get('return_to_dd_ratio', 0) }}x</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">Win Rate &amp; Profit Factor</span>
+                <div class="text-2xl font-bold font-mono text-white mt-1">{{ sum.get('sim_win_rate_pct', 0) }}% <span class="text-sm text-[#38BDF8]">PF {{ sum.get('sim_profit_factor', 0) }}</span></div>
+                <span class="text-[11px] font-mono text-[#64748B]">{{ sum.get('sim_wins', 0) }}W / {{ sum.get('sim_losses', 0) }}L</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">Live BUY Setups (Today)</span>
+                <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">{{ sigs|length }}</div>
+                <span class="text-[11px] font-mono text-[#64748B]">Signal Date: {{ global_live.get('signal_date', '--') }}</span>
+            </div>
+        </section>
+
+        <section class="vt-card p-5">
+            <h2 class="text-sm font-semibold text-white mb-3">1-Year Out-of-Sample Equity Curve</h2>
+            <div class="h-64"><canvas id="globalCurve"></canvas></div>
+        </section>
+
+        <section class="vt-card p-5">
+            <h2 class="text-sm font-semibold text-white mb-3">Latest Live Global BUY Signals ({{ sigs|length }})</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                        <tr><th class="py-2">Symbol</th><th class="py-2">Consensus</th><th class="py-2">Prob Up</th><th class="py-2">Entry</th><th class="py-2">SL</th><th class="py-2">Target</th><th class="py-2">R:R</th></tr>
+                    </thead>
+                    <tbody class="font-mono divide-y divide-white/[0.05]">
+                        {% for s in sigs %}
+                        <tr>
+                            <td class="py-2 font-bold text-white">{{ s.symbol }}</td>
+                            <td class="text-[#38BDF8]">{{ s.consensus_pct }}%</td>
+                            <td class="text-emerald-400">{{ s.prob_up_pct }}%</td>
+                            <td>₹{{ s.pred_entry_price }}</td>
+                            <td class="text-rose-400">₹{{ s.pred_sl_price }}</td>
+                            <td class="text-emerald-400">₹{{ s.pred_target_price }}</td>
+                            <td>1:{{ s.rr_ratio }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="py-4 text-center text-[#64748B]">0 Global ML BUY setups qualified in the latest session.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const curve = {{ curve | tojson }};
+        if (curve && curve.length) {
+            new Chart(document.getElementById('globalCurve'), {
+                type: 'line',
+                data: {
+                    labels: curve.map(p => p.date || p.time || ''),
+                    datasets: [{ label: 'Equity % / Value', data: curve.map(p => p.equity_pct ?? p.equity ?? p.portfolio_value ?? 0), borderColor: '#10B981', borderWidth: 2, pointRadius: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1' } } }, scales: { x: { ticks: { color: '#64748B', maxTicksLimit: 8 } }, y: { ticks: { color: '#64748B' } } } }
+            });
+        }
+    </script>
+</body>
+</html>

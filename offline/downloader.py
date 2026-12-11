@@ -129,7 +129,10 @@ def run_stock_download_pipeline(
         and str(t.get("timestamp", "")).startswith(today_str)
         for t in task_logs[-25:]
     )
-    if not force and (completed_in_json or (last_append_date == today_str and completed_in_logs)):
+    raw_files_present = len(list((BASE_DIR / "stocks_past_data" / "raw").glob("*_data.csv"))) if (BASE_DIR / "stocks_past_data" / "raw").exists() else 0
+    needs_cloud_bootstrap = raw_files_present < 50
+
+    if not force and not needs_cloud_bootstrap and (completed_in_json or (last_append_date == today_str and completed_in_logs)):
         msg = f"Skipped downloading: market data already downloaded and logged today ({today_str})."
         duration = round(time.time() - start_time, 2)
         
@@ -173,11 +176,13 @@ def run_stock_download_pipeline(
 
     if backfill_years is not None and backfill_years > 0:
         from_date = today - timedelta(days=int(backfill_years * 365.25) + 75)
+    elif needs_cloud_bootstrap:
+        from_date = today - timedelta(days=430)
     else:
         from_date = last_date + timedelta(days=1)
 
     # If from_date is in the future
-    if from_date > today and not force and not backfill_years:
+    if from_date > today and not force and not backfill_years and not needs_cloud_bootstrap:
         msg = f"Dataset is already up-to-date ({today_str}). Verified across all {total_symbols} stocks."
         duration = round(time.time() - start_time, 2)
         json_manager.update_stocks_download_info(

@@ -1470,6 +1470,7 @@ def run_global_live_inference(
     raw_dir: Optional[Path] = None,
     variant: str = "global",
     progress_cb: Optional[Callable[[str, int, int, str], None]] = None,
+    save_features_csv: bool = True,
 ) -> Dict[str, Any]:
     """
     Executes LIVE daily predictions directly from saved `.pkl` ML models in isolated models_dir.
@@ -1569,7 +1570,8 @@ def run_global_live_inference(
             df_feat = df_feat.loc[:, ~df_feat.columns.duplicated(keep="first")].copy()
             df_feat.replace([np.inf, -np.inf], np.nan, inplace=True)
             df_feat = _prepare_live_feature_rows(df_feat, sl_cfg)
-            all_feature_frames.append(df_feat)
+            if save_features_csv:
+                all_feature_frames.append(df_feat)
             last_bar = df_feat.tail(1)
             if not last_bar.empty:
                 latest_rows.append(last_bar)
@@ -1586,8 +1588,11 @@ def run_global_live_inference(
             pass
 
     live_features_csv = data_dir / "live_features_dataset.csv"
-    full_features_df = pd.concat(all_feature_frames, ignore_index=True)
-    full_features_df.to_csv(live_features_csv, index=False)
+    saved_feature_rows = 0
+    if save_features_csv and all_feature_frames:
+        full_features_df = pd.concat(all_feature_frames, ignore_index=True)
+        full_features_df.to_csv(live_features_csv, index=False)
+        saved_feature_rows = int(len(full_features_df))
 
     if callable(progress_cb):
         try:
@@ -1705,8 +1710,8 @@ def run_global_live_inference(
         "source": "LIVE_ML_MODELS",
         "model_version": cfg.get("version", "4.0.0"),
         "models_dir": str(models_dir),
-        "saved_features_path": str(live_features_csv),
-        "saved_feature_rows": int(len(full_features_df)),
+        "saved_features_path": str(live_features_csv) if save_features_csv else "",
+        "saved_feature_rows": saved_feature_rows,
         "model_input_rows": int(len(live_df)),
         "signal_date": latest_date,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

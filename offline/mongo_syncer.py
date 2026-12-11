@@ -506,6 +506,15 @@ class MongoSyncer:
                     {"status": "ARMED", "valid_for_date": {"$lt": today_ist_str}},
                     {"$set": {"status": "EXPIRED", "expired_at": now_ist}},
                 )
+                # Replace auto-staged unexecuted orders for this exec_date so re-runs never duplicate stocks
+                db_pre["staged_orders"].update_many(
+                    {
+                        "status": {"$in": ["STAGED_OFFMARKET", "AMO"]},
+                        "execution_date": exec_date,
+                        "is_liquidation_order": {"$ne": True},
+                    },
+                    {"$set": {"status": "SUPERSEDED", "superseded_at": now_ist}},
+                )
             except Exception as sup_err:
                 logger.debug(f"Could not supersede/expire prior signals for {exec_date}: {sup_err}")
 
