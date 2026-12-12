@@ -1,8 +1,7 @@
 # ==============================================================================
-# VectorTrade Online Cloud Requirements (Render / Production)
+# VectorTrade Unified Cloud Requirements (Oracle / Render / Production)
 # ==============================================================================
-# Ultra-lightweight dependencies for cloud execution worker & FastAPI dashboard.
-# Zero heavy C-extensions or compilation (installs in < 10s on Render).
+# Includes web dashboard, broker sync, market downloader, Global ML & Pair S1.
 
 fastapi>=0.110.0
 uvicorn[standard]>=0.28.0
@@ -17,3 +16,13 @@ pydantic-settings>=2.2.0
 pytz>=2024.1
 itsdangerous>=2.1.2
 python-multipart>=0.0.9
+
+# Market Data, Statistical Arbitrage & Global ML Inference
+joblib>=1.3.0
+numpy>=1.26.0
+pandas>=2.1.0
+scipy>=1.11.0
+scikit-learn>=1.5.0
+xgboost>=2.1.0
+statsmodels>=0.14.0
+yfinance>=0.2.40
