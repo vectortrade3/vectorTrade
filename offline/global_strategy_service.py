@@ -1549,13 +1549,15 @@ def run_global_live_inference(
 
     for idx, fpath in enumerate(raw_files, 1):
         sym = Path(fpath).name.replace("_data.csv", "").upper()
-        if callable(progress_cb) and (idx == 1 or idx % 10 == 0 or idx == total_files):
+        if callable(progress_cb) and (idx == 1 or idx % 2 == 0 or idx == total_files):
             try:
                 progress_cb("COMPUTING_FEATURES", idx, total_files, sym)
             except Exception:
                 pass
         try:
             df = pd.read_csv(fpath)
+            if not save_features_csv and len(df) > 300:
+                df = df.tail(300).copy()
             if len(df) < 60:
                 continue
             df["Date"] = pd.to_datetime(df["Date"])

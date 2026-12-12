@@ -26,16 +26,27 @@ class CloudPipelineService:
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
         self._progress: Dict[str, Any] = {}
+        self._last_persist_ts: float = 0.0
+        self._last_persist_step: str = ""
 
-    def _write_progress(self, payload: Dict[str, Any]) -> None:
-        now_str = get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
+    def _write_progress(self, payload: Dict[str, Any], force_persist: bool = False) -> None:
+        now_dt = get_ist_now()
+        now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+        now_epoch = datetime.now().timestamp()
         data = {
             "updated_at": now_str,
-            "updated_epoch": datetime.now().timestamp(),
+            "updated_epoch": now_epoch,
             **payload,
         }
+        cur_step = f"{data.get('status')}:{data.get('step')}"
+        should_persist = force_persist or (cur_step != self._last_persist_step) or ((now_epoch - self._last_persist_ts) >= 1.5)
         with self._lock:
             self._progress = dict(data)
+            if should_persist:
+                self._last_persist_ts = now_epoch
+                self._last_persist_step = cur_step
+        if not should_persist:
+            return
         try:
             from offline import json_manager
             json_manager.write_json_file(PROGRESS_FILE, data)
