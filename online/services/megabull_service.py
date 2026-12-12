@@ -1296,7 +1296,12 @@ class MegaBullService:
             return False
         return True
 
-    def is_symbol_in_portfolio(self, symbol: str, force_refresh: bool = False) -> Dict[str, Any]:
+    def is_symbol_in_portfolio(
+        self,
+        symbol: str,
+        force_refresh: bool = False,
+        exclude_staged_id: Optional[Any] = None,
+    ) -> Dict[str, Any]:
         """
         Validates duplicate position restriction:
         Checks whether the symbol is currently held in active holdings (qty != 0),
@@ -1324,11 +1329,14 @@ class MegaBullService:
         try:
             from online.db import db_manager
             if db_manager.staged_orders is not None:
-                matching_staged = db_manager.staged_orders.find_one({
+                stg_q: Dict[str, Any] = {
                     "symbol": sym,
                     "is_liquidation_order": {"$ne": True},
                     "status": {"$in": ["ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED"]}
-                })
+                }
+                if exclude_staged_id is not None:
+                    stg_q["_id"] = {"$ne": exclude_staged_id}
+                matching_staged = db_manager.staged_orders.find_one(stg_q)
         except Exception:
             matching_staged = None
 
@@ -1446,6 +1454,7 @@ class MegaBullService:
         enforce_duplicate_check: bool = True,
         is_exit: Optional[bool] = None,
         persist_staged: bool = True,
+        exclude_staged_id: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """
         Places a manual or automated order with duplicate portfolio protection,
@@ -1528,7 +1537,7 @@ class MegaBullService:
                 logger.debug(f"Strategy enablement check error in place_order: {strat_err}")
 
         if enforce_duplicate_check and not is_closing_exit:
-            dup = self.is_symbol_in_portfolio(sym)
+            dup = self.is_symbol_in_portfolio(sym, exclude_staged_id=exclude_staged_id)
             if dup["exists"]:
                 logger.warning(f"Duplicate order rejected for {sym}: {dup['reason']}")
                 return {

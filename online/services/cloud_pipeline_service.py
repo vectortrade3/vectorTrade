@@ -310,14 +310,15 @@ class CloudPipelineService:
                 execution_date=exec_date,
             )
 
-            # Invalidate online caches so Orders page immediately reflects fresh signals
+            # Invalidate online caches & immediately auto-stage confirmed orders for next trading session
             try:
                 from online.services.orders_service import orders_service
                 from online.services.risk_calculator import risk_calculator
                 orders_service.invalidate_cache()
                 risk_calculator.invalidate_cache()
-            except Exception:
-                pass
+                risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
+            except Exception as stg_err:
+                logger.debug(f"Post-sync auto-stage skipped: {stg_err}")
 
             up_count = int(ml_res.get("up_signals_count", 0) or 0)
             eval_count = int(ml_res.get("evaluated_stocks", 0) or 0)

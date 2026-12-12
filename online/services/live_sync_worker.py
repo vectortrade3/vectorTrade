@@ -645,7 +645,14 @@ class LiveSyncWorker:
                     "status": {"$in": ["STAGED_OFFMARKET", "AMO"]},
                     "is_liquidation_order": {"$ne": True}
                 })
-                staged_count_today = col_staged.count_documents({"is_auto_allocated": True, "_id": {"$regex": f"_{today_tag}$"}})
+                staged_count_today = col_staged.count_documents({
+                    "is_auto_allocated": True,
+                    "status": {"$in": [
+                        "ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED",
+                        "EXIT_SUBMITTED", "COMPLETED", "NEEDS_RECONCILIATION"
+                    ]},
+                    "$or": [{"execution_date": today_ist_str}, {"_id": {"$regex": f"_{today_tag}$"}}],
+                })
                 if exec_window_open and not is_liq_halted and not is_liq_armed and existing_pending_staged == 0 and staged_count_today == 0:
                     try:
                         from online.services.risk_calculator import risk_calculator
@@ -823,6 +830,7 @@ class LiveSyncWorker:
                                     enforce_duplicate_check=True,
                                     is_exit=False,
                                     persist_staged=False,
+                                    exclude_staged_id=s_id,
                                 )
                             except Exception as broker_exc:
                                 logger.error(f"Broker call exception for {s_sym}: {broker_exc}. Marking NEEDS_RECONCILIATION.")
@@ -937,6 +945,7 @@ class LiveSyncWorker:
                                 enforce_duplicate_check=True,
                                 is_exit=False,
                                 persist_staged=False,
+                                exclude_staged_id=leg1.get("_id"),
                             )
                         except Exception as exc1:
                             col_staged.update_one({"_id": leg1.get("_id")}, {"$set": {"status": "NEEDS_RECONCILIATION", "stage_reason": str(exc1), "checked_at": timestamp_str}})
@@ -965,6 +974,7 @@ class LiveSyncWorker:
                                 enforce_duplicate_check=True,
                                 is_exit=False,
                                 persist_staged=False,
+                                exclude_staged_id=leg2.get("_id"),
                             )
                         except Exception as exc2:
                             res2 = {"status": "ERROR", "code": "BROKER_UNAVAILABLE", "retryable": True, "error": str(exc2)}

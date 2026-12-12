@@ -984,9 +984,7 @@ class RiskCalculator:
                     existing_cursor = db_manager.staged_orders.find(
                         {"status": {"$in": [
                             "ENTRY_SUBMITTED", "PENDING", "RUNNING", "ACTIVE", "FILLED",
-                            "EXIT_SUBMITTED", "COMPLETED", "CANCELLED", "REJECTED_BY_BROKER",
-                            "SKIPPED_INSUFFICIENT_CAPITAL", "EXPIRED",
-                            "NEEDS_RECONCILIATION", "AMO", "SKIPPED_PAIR_INCOMPLETE"
+                            "EXIT_SUBMITTED", "COMPLETED", "NEEDS_RECONCILIATION", "AMO"
                         ]}},
                         {"_id": 1}
                     )
