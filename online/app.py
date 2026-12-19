@@ -463,6 +463,7 @@ async def megabull_report_page(
 
     all_completed = list(raw_summary.get("completed_orders") or [])
     all_txs = list(raw_summary.get("transactions") or [])
+    monthly_reports = dict(raw_summary.get("monthly_reports") or {})
 
     if date_filter_active:
         def _in_range(dt_val: Any) -> bool:
@@ -483,6 +484,40 @@ async def megabull_report_page(
         tax_sum = round(sum(float(o.get("taxes", 0.0) or 0.0) for o in filtered_completed), 2)
         fees_sum = round(brok_sum + tax_sum, 2)
         net_sum = round(sum(float(o.get("net_pnl", o.get("realized_pnl", 0.0)) or 0.0) for o in filtered_completed), 2)
+
+        # If the selected range spans exact full calendar month(s) (or month-to-date through today),
+        # prefer MegaBull's live authoritative /api/report/monthly/{m}/{y} totals directly.
+        if monthly_reports and fd:
+            try:
+                import calendar
+                from datetime import datetime as _dt
+                today_ist_date = _dt.strptime(today_ist_str, "%Y-%m-%d").date()
+                s_dt = _dt.strptime(fd, "%Y-%m-%d").date()
+                e_str = td or today_ist_str
+                e_dt = _dt.strptime(e_str, "%Y-%m-%d").date()
+                e_last_day = calendar.monthrange(e_dt.year, e_dt.month)[1]
+                is_full_month_end = (
+                    (e_dt.day == e_last_day)
+                    or ((e_dt.year, e_dt.month) == (today_ist_date.year, today_ist_date.month) and e_str >= today_ist_str)
+                )
+                if s_dt.day == 1 and s_dt <= e_dt and is_full_month_end:
+                    covered_keys = []
+                    cy, cm = s_dt.year, s_dt.month
+                    while (cy, cm) <= (e_dt.year, e_dt.month):
+                        covered_keys.append(f"{cy:04d}-{cm:02d}")
+                        if cm == 12:
+                            cy, cm = cy + 1, 1
+                        else:
+                            cm += 1
+                    matched_months = [monthly_reports[k] for k in covered_keys if k in monthly_reports]
+                    if matched_months:
+                        gross_sum = round(sum(float(m.get("pl_before_tax", 0.0) or 0.0) for m in matched_months), 2)
+                        brok_sum = round(sum(float(m.get("brokerage", 0.0) or 0.0) for m in matched_months), 2)
+                        tax_sum = round(sum(float(m.get("tax", 0.0) or 0.0) for m in matched_months), 2)
+                        fees_sum = round(brok_sum + tax_sum, 2)
+                        net_sum = round(sum(float(m.get("pl_after_tax", 0.0) or 0.0) for m in matched_months), 2)
+            except Exception:
+                pass
 
         include_active_pnl = (not td) or (td >= today_ist_str)
         active_unrealized = float(raw_summary.get("total_pnl", 0.0) or 0.0) if include_active_pnl else 0.0
@@ -811,7 +846,7 @@ async def get_megabull_transactions_api():
     """
     Returns complete MegaBull account transaction history and ledger:
     - Capital Allocation Grants (Initial INR 500,000 grant).
-    - Trade Realization Settlements (e.g. TVSMOTOR settlement on 2026-10-29).
+    - Trade Realization Settlements (live realized closed trades).
     - Margin Commitments and running balances.
     """
     transactions = await asyncio.to_thread(megabull_service.get_account_transactions)

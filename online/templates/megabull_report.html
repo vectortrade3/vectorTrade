@@ -161,12 +161,13 @@
                 </a>
             </div>
 
-            <div class="flex items-center space-x-3 text-xs font-mono text-[#94A3B8]">
+            <div class="flex flex-wrap items-center gap-4 text-sm font-mono text-[#94A3B8]">
                 {% set _tnp = (summary.total_net_pnl or 0) %}
                 {% set _nrp = (summary.net_realized_pnl or 0) %}
-                <span>Total Net P&amp;L: <strong class="{{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _tnp > 0 else ('-' if _tnp < 0 else '') }}₹{{ "{:,.2f}".format(_tnp|abs) }}</strong></span>
+                {% set _grp = (summary.gross_realized_pnl or 0) %}
+                <span>P&amp;L Without Tax &amp; Brokerage: <strong class="{{ 'text-emerald-400' if _grp > 0 else ('text-rose-400' if _grp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _grp > 0 else ('-' if _grp < 0 else '') }}₹{{ "{:,.2f}".format(_grp|abs) }}</strong></span>
                 <span>·</span>
-                <span>Realized: <strong class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}</strong></span>
+                <span>Overall P&amp;L After Tax &amp; Brokerage: <strong class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}</strong></span>
             </div>
         </div>
 
@@ -206,11 +207,64 @@
             </div>
         </form>
 
-        <!-- 4 Core Executive KPI Cards (User Specified) -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            
-            <!-- KPI 1: How much money we have (Total Money) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
+        <!-- Primary Realized P&L Comparison: Before vs After Tax & Brokerage (Equal Prominent Sizing) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 1. P&L Without Tax & Brokerage (Gross / PBT) -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
+                <div class="flex items-center justify-between text-xs uppercase tracking-wider font-semibold">
+                    <span class="text-neutral-200">P&amp;L Without Tax &amp; Brokerage</span>
+                    <i data-lucide="{{ 'trending-up' if _grp >= 0 else 'trending-down' }}" class="w-4 h-4 {{ 'text-emerald-400' if _grp > 0 else ('text-rose-400' if _grp < 0 else 'text-neutral-300') }}"></i>
+                </div>
+                <div class="mt-2.5 flex items-baseline space-x-1">
+                    <span id="reportGrossRealizedPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if _grp > 0 else ('text-rose-400' if _grp < 0 else 'text-neutral-300') }}">
+                        {{ '+' if _grp > 0 else ('-' if _grp < 0 else '') }}₹{{ "{:,.2f}".format(_grp|abs) }}
+                    </span>
+                </div>
+                <p class="mt-2 text-xs text-[#94A3B8] font-mono flex items-center justify-between">
+                    <span>Gross / PBT (Before Charges)</span>
+                    <span class="text-neutral-300 font-semibold">{{ summary.completed_orders_count or 0 }} Settled</span>
+                </p>
+            </div>
+
+            <!-- 2. Overall P&L After Tax & Brokerage (Net / PAT) -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
+                <div class="flex items-center justify-between text-xs uppercase tracking-wider font-semibold">
+                    <span class="text-neutral-200">Overall P&amp;L After Tax &amp; Brokerage</span>
+                    <i data-lucide="{{ 'check-circle-2' if _nrp >= 0 else 'alert-circle' }}" class="w-4 h-4 {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}"></i>
+                </div>
+                <div class="mt-2.5 flex items-baseline space-x-1">
+                    <span id="reportNetRealizedPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}">
+                        {{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}
+                    </span>
+                </div>
+                <p class="mt-2 text-xs text-[#94A3B8] font-mono flex items-center justify-between">
+                    <span>{{ 'Net / PAT (Range Settled)' if date_filter_active else 'Net / PAT (After All Charges)' }}</span>
+                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-semibold">{{ summary.completed_orders_count or 0 }} Settled</span>
+                </p>
+            </div>
+
+            <!-- 3. Brokerage & Statutory Taxes Breakdown -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
+                <div class="flex items-center justify-between text-xs uppercase tracking-wider font-semibold">
+                    <span class="text-neutral-200">Brokerage &amp; Taxes Deducted</span>
+                    <i data-lucide="receipt" class="w-4 h-4 text-amber-400"></i>
+                </div>
+                <div class="mt-2.5 flex items-baseline space-x-1">
+                    <span id="reportTotalCharges" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-amber-400">
+                        ₹{{ "{:,.2f}".format((summary.total_charges_paid or 0)|abs) }}
+                    </span>
+                </div>
+                <p class="mt-2 text-xs text-neutral-300 font-mono flex items-center justify-between gap-2">
+                    <span>Brokerage: <strong class="text-amber-300">₹{{ "{:,.2f}".format((summary.total_brokerage_paid or 0)|abs) }}</strong></span>
+                    <span>Taxes: <strong class="text-amber-300">₹{{ "{:,.2f}".format((summary.total_taxes_paid or 0)|abs) }}</strong></span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Account Capital & Combined Active+Settled Status -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Total Money We Have -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Total Money We Have</span>
                     <i data-lucide="landmark" class="w-4 h-4 text-blue-400"></i>
@@ -220,14 +274,14 @@
                         ₹{{ "{:,.2f}".format(summary.total_capital_had) }}
                     </span>
                 </div>
-                <p class="mt-2 text-[11px] text-apple-subtext font-mono flex items-center justify-between">
+                <p class="mt-2 text-xs text-apple-subtext font-mono flex items-center justify-between">
                     <span>Account Virtual Money</span>
-                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-mono font-semibold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }} Settled</span>
+                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-mono font-semibold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }} PAT</span>
                 </p>
             </div>
 
-            <!-- KPI 2: What is limit (Max Limit that can be put in stocks) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
+            <!-- Capital Limit -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Capital Limit</span>
                     <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
@@ -237,16 +291,16 @@
                         ₹{{ "{:,.2f}".format(max_limit_in_stocks) }}
                     </span>
                 </div>
-                <p class="mt-2 text-[11px] text-apple-subtext font-mono flex items-center justify-between">
+                <p class="mt-2 text-xs text-apple-subtext font-mono flex items-center justify-between">
                     <span>{{ 'Custom Threshold Active' if custom_limit else 'Full Capital Limit' }}</span>
                     <span class="text-neutral-400 font-semibold">10% / Stock Cap</span>
                 </p>
             </div>
 
-            <!-- KPI 3: Combined Net P&L (Including incomplete active trades + realized trades) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
+            <!-- Combined Net P&L (Including incomplete active trades + realized trades) -->
+            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5 apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
-                    <span class="text-neutral-300">Combined Net P&amp;L</span>
+                    <span class="text-neutral-300">Combined Net P&amp;L (Incl. Active)</span>
                     <i data-lucide="{{ 'trending-up' if _tnp >= 0 else 'trending-down' }}" class="w-4 h-4 {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}"></i>
                 </div>
                 <div class="mt-2 flex items-baseline space-x-1">
@@ -254,26 +308,9 @@
                         {{ '+' if _tnp > 0 else ('-' if _tnp < 0 else '') }}₹{{ "{:,.2f}".format(_tnp|abs) }}
                     </span>
                 </div>
-                <p class="mt-2 text-[11px] font-mono flex items-center justify-between {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}">
-                    <span>{{ 'Period Realized + Active' if date_filter_active else 'Active + Realized P&L' }}</span>
-                    <span class="text-[10px] text-apple-subtext">Net of all charges</span>
-                </p>
-            </div>
-
-            <!-- KPI 4: Net Realised P&L (Strictly from completed trades) -->
-            <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
-                <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
-                    <span class="text-neutral-300">Net Realised P&amp;L</span>
-                    <i data-lucide="{{ 'check-circle-2' if _nrp >= 0 else 'alert-circle' }}" class="w-4 h-4 {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-1">
-                    <span id="reportNetRealizedPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}">
-                        {{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}
-                    </span>
-                </div>
-                <p class="mt-2 text-[11px] text-[#94A3B8] font-mono flex items-center justify-between">
-                    <span>{{ 'Completed in Range' if date_filter_active else 'Completed Trades Only' }}</span>
-                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-semibold font-mono">{{ summary.completed_orders_count or 0 }} Settled</span>
+                <p class="mt-2 text-xs font-mono flex items-center justify-between {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}">
+                    <span>{{ 'Period PAT + Active Holdings' if date_filter_active else 'Active Holdings + PAT' }}</span>
+                    <span class="text-apple-subtext">Net of all charges</span>
                 </p>
             </div>
         </section>
