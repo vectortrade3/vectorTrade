@@ -3032,6 +3032,106 @@ def run_app(host: str = "127.0.0.1", port: int = 30307):
         raise
 
 
+def _load_sandbox_json(filename: str) -> Dict[str, Any]:
+    """Strictly read-only helper for Strategy Filter Lab sandbox results."""
+    sandbox_file = Path(__file__).resolve().parent.parent / "filter_sandbox" / "results" / filename
+    if not sandbox_file.exists():
+        return {}
+    try:
+        with open(sandbox_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        logger.warning(f"Failed to load sandbox JSON {filename}: {e}")
+        return {}
+
+
+@app.get("/filter-lab")
+def filter_lab_landing():
+    global_data = _load_sandbox_json("global_filtered_1y.json")
+    pair_data = _load_sandbox_json("pair_s1_filtered_multi.json")
+    return render_template(
+        "filter_lab.html",
+        app_name="VectorTrade Offline",
+        active_page="filter_lab",
+        workspace_strategies=strategy_registry.list_workspace_strategies(),
+        global_data=global_data,
+        pair_data=pair_data,
+    )
+
+
+@app.get("/filter-lab/global")
+def filter_lab_global():
+    global_data = _load_sandbox_json("global_filtered_1y.json")
+    from filter_sandbox.run_filter_backtests import list_custom_strategies
+    return render_template(
+        "filter_lab_global.html",
+        app_name="VectorTrade Offline",
+        active_page="filter_lab",
+        workspace_strategies=strategy_registry.list_workspace_strategies(),
+        data=global_data,
+        saved_custom=list_custom_strategies("global"),
+    )
+
+
+@app.get("/filter-lab/pair-s1")
+def filter_lab_pair_s1():
+    pair_data = _load_sandbox_json("pair_s1_filtered_multi.json")
+    from filter_sandbox.run_filter_backtests import list_custom_strategies
+    return render_template(
+        "filter_lab_pair_s1.html",
+        app_name="VectorTrade Offline",
+        active_page="filter_lab",
+        workspace_strategies=strategy_registry.list_workspace_strategies(),
+        data=pair_data,
+        saved_custom=list_custom_strategies("pair_s1"),
+    )
+
+
+@app.post("/api/filter-lab/global/calculate")
+def api_filter_lab_global_calculate():
+    """In-memory ephemeral filter recalculation (never persisted to disk or DB)."""
+    payload = request.get_json(silent=True) or {}
+    from filter_sandbox.run_filter_backtests import evaluate_global_with_config
+    res = evaluate_global_with_config(payload)
+    return jsonify({"status": "SUCCESS", "data": res})
+
+
+@app.post("/api/filter-lab/pair-s1/calculate")
+def api_filter_lab_pair_s1_calculate():
+    """In-memory ephemeral filter recalculation (never persisted to disk or DB)."""
+    payload = request.get_json(silent=True) or {}
+    from filter_sandbox.run_filter_backtests import evaluate_pair_s1_with_config
+    res = evaluate_pair_s1_with_config(payload)
+    return jsonify({"status": "SUCCESS", "data": res})
+
+
+@app.post("/api/filter-lab/<strategy_name>/save")
+def api_filter_lab_save(strategy_name: str):
+    """Explicitly saves a custom filtered strategy under filter_sandbox/custom_strategies/<strategy>/<name>/."""
+    payload = request.get_json(silent=True) or {}
+    custom_name = str(payload.get("name", "")).strip()
+    if not custom_name:
+        return jsonify({"status": "ERROR", "message": "Please enter a strategy name before saving."}), 400
+    rules = payload.get("rules") or {}
+    from filter_sandbox.run_filter_backtests import save_custom_strategy, list_custom_strategies
+    saved = save_custom_strategy(strategy_name, custom_name, rules)
+    return jsonify({
+        "status": "SUCCESS",
+        "saved": saved["meta"],
+        "path": saved["path"],
+        "saved_list": list_custom_strategies(strategy_name),
+    })
+
+
+@app.get("/api/filter-lab/<strategy_name>/load/<slug>")
+def api_filter_lab_load(strategy_name: str, slug: str):
+    from filter_sandbox.run_filter_backtests import load_custom_strategy
+    res = load_custom_strategy(strategy_name, slug)
+    if not res:
+        return jsonify({"status": "ERROR", "message": "Saved custom strategy not found."}), 404
+    return jsonify({"status": "SUCCESS", "data": res})
+
+
 if __name__ == "__main__":
     enforce_laptop_only(exit_on_fail=True)
     import argparse

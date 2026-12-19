@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategy Filter Lab — VectorTrade Offline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .vt-card { background: rgba(20, 26, 38, 0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; transition: all 0.2s ease; }
+        .vt-card:hover { border-color: rgba(37, 99, 235, 0.5); transform: translateY(-2px); }
+    </style>
+</head>
+<body class="min-h-screen">
+    {% include '_offline_nav.html' %}
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div>
+            <div class="flex items-center space-x-2">
+                <h1 class="text-2xl font-bold text-white">Strategy Filter Lab</h1>
+                <span class="px-2 py-0.5 rounded text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">OFFLINE SANDBOX</span>
+            </div>
+            <p class="text-sm text-[#94A3B8] mt-1">Interactive Pre-Trade Filter Experimentation &amp; Custom Strategy Saving inside <code>filter_sandbox/custom_strategies/</code>.</p>
+        </div>
+
+        {% set g_unfilt = (global_data.get('comparison_summary') or {}).get('unfiltered') or {} %}
+        {% set g_filt = (global_data.get('comparison_summary') or {}).get('filtered') or {} %}
+        {% set p_1y = ((pair_data.get('horizons') or {}).get('1Y') or {}).get('comparison_summary', {}).get('filtered', {}) %}
+        {% set p_3y = ((pair_data.get('horizons') or {}).get('3Y') or {}).get('comparison_summary', {}).get('filtered', {}) %}
+        {% set p_5y = ((pair_data.get('horizons') or {}).get('5Y') or {}).get('comparison_summary', {}).get('filtered', {}) %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <a href="/filter-lab/global" class="vt-card p-6 block cursor-pointer">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Global Forecaster (Pre-Trade Filter)</h2>
+                        <p class="text-xs text-[#94A3B8]">1Y Holdout Real Trades ({{ g_unfilt.get('total_trades', 95) }} Trades Baseline: +{{ g_unfilt.get('net_return_pct', 27.98) }}%)</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">EDIT &amp; SAVE</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">Default Filtered</div>
+                        <div class="text-lg font-bold font-mono {{ 'text-emerald-400' if g_filt.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ g_filt.get('net_return_pct', 0) }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">Win Rate</div>
+                        <div class="text-lg font-bold font-mono text-white">{{ g_filt.get('win_rate_pct', 0) }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">Profit Factor</div>
+                        <div class="text-lg font-bold font-mono text-white">{{ g_filt.get('profit_factor', 0) }}</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">Taken / Rejected</div>
+                        <div class="text-sm font-bold font-mono text-white mt-1">{{ g_filt.get('total_trades', 0) }} / {{ g_filt.get('trades_rejected_count', 0) }}</div>
+                    </div>
+                </div>
+            </a>
+
+            <a href="/filter-lab/pair-s1" class="vt-card p-6 block cursor-pointer">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Pair Trade S1 (Pre-Trade Filter)</h2>
+                        <p class="text-xs text-[#94A3B8]">Exact Rolling 90D OLS Pair Suite (1Y / 3Y / 5Y)</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-purple-500/15 text-purple-300 border border-purple-500/30">EDIT &amp; SAVE</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">1Y Filtered</div>
+                        <div class="text-base font-bold font-mono {{ 'text-emerald-400' if p_1y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ p_1y.get('net_return_pct', 0) }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">3Y Filtered</div>
+                        <div class="text-base font-bold font-mono {{ 'text-emerald-400' if p_3y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ p_3y.get('net_return_pct', 0) }}%</div>
+                    </div>
+                    <div class="p-3 rounded-lg bg-[#0A0D14]">
+                        <div class="text-[11px] text-[#94A3B8]">5Y Filtered</div>
+                        <div class="text-base font-bold font-mono {{ 'text-emerald-400' if p_5y.get('net_return_pct', 0) >= 0 else 'text-rose-400' }}">{{ p_5y.get('net_return_pct', 0) }}%</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </main>
+</body>
+</html>

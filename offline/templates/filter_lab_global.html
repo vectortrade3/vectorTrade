@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Forecaster Filter Lab — VectorTrade Offline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .vt-card { background: rgba(20, 26, 38, 0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+    </style>
+</head>
+<body class="min-h-screen">
+    {% include '_offline_nav.html' %}
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <a href="/filter-lab" class="text-xs font-mono text-sky-400 hover:text-sky-300">&larr; Filter Lab</a>
+                <span class="text-white/20">|</span>
+                <h1 class="text-lg font-bold text-white">Global Forecaster — Pre-Trade Filter Editor (1Y)</h1>
+            </div>
+        </div>
+
+        <!-- Interactive Pre-Trade Filter Editor -->
+        <div class="vt-card p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-white">Pre-Trade Filter Editor</h2>
+                    <p class="text-xs text-[#94A3B8]">Adjust rules and click <strong>Calculate</strong> to preview (in-memory only), or click <strong>Save Strategy</strong> to save under <code>filter_sandbox/custom_strategies/global/</code>.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="resetDefaults()" class="px-3 py-2 rounded-lg text-xs font-medium bg-[#19202E] text-[#94A3B8] hover:text-white border border-white/10">Reset Defaults</button>
+                    <button id="calcBtn" onclick="recalculate()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-blue-500 text-white shadow">Calculate</button>
+                    <input id="saveNameInput" type="text" placeholder="Custom strategy name..." class="px-3 py-2 rounded-lg bg-[#0A0D14] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500 w-44">
+                    <button id="saveBtn" onclick="saveCustomStrategy()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow">Save Strategy</button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="progressWrap" class="hidden mb-4">
+                <div class="flex justify-between text-[11px] font-mono text-sky-300 mb-1">
+                    <span id="progressLabel">Evaluating 1Y Global trades...</span>
+                    <span id="progressPct">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-[#0A0D14] overflow-hidden border border-white/10">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+            <div id="saveMsg" class="hidden mb-4 text-xs font-mono px-3 py-2 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                <div class="p-3.5 rounded-xl bg-[#0A0D14] border border-white/[0.06] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-white flex items-center gap-2">
+                            <input type="checkbox" id="en_ml_prob" checked class="accent-blue-500"> ML Prob &ge;
+                        </label>
+                        <span id="val_ml_prob" class="font-mono text-sky-400 font-bold">0.65</span>
+                    </div>
+                    <input type="range" id="sl_ml_prob" min="0.50" max="0.90" step="0.01" value="0.65" oninput="syncVal('ml_prob', this.value)" class="w-full accent-blue-500">
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#0A0D14] border border-white/[0.06] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-white flex items-center gap-2">
+                            <input type="checkbox" id="en_nifty_trend" checked class="accent-blue-500"> NIFTY Trend ==
+                        </label>
+                        <span id="val_nifty_trend" class="font-mono text-sky-400 font-bold">1</span>
+                    </div>
+                    <input type="range" id="sl_nifty_trend" min="0" max="1" step="1" value="1" oninput="syncVal('nifty_trend', this.value)" class="w-full accent-blue-500">
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#0A0D14] border border-white/[0.06] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-white flex items-center gap-2">
+                            <input type="checkbox" id="en_india_vix" checked class="accent-blue-500"> India VIX &lt;
+                        </label>
+                        <span id="val_india_vix" class="font-mono text-sky-400 font-bold">22.0</span>
+                    </div>
+                    <input type="range" id="sl_india_vix" min="10.0" max="40.0" step="0.5" value="22.0" oninput="syncVal('india_vix', this.value)" class="w-full accent-blue-500">
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#0A0D14] border border-white/[0.06] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-white flex items-center gap-2">
+                            <input type="checkbox" id="en_anti_chasing" checked class="accent-blue-500"> 1D Return &le;
+                        </label>
+                        <span id="val_return_1d" class="font-mono text-sky-400 font-bold">0.035</span>
+                    </div>
+                    <input type="range" id="sl_return_1d" min="0.005" max="0.10" step="0.005" value="0.035" oninput="syncVal('return_1d', this.value)" class="w-full accent-blue-500">
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#0A0D14] border border-white/[0.06] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-white flex items-center gap-2">
+                            <input type="checkbox" id="en_volume" checked class="accent-blue-500"> Volume Ratio 20D &ge;
+                        </label>
+                        <span id="val_volume" class="font-mono text-sky-400 font-bold">1.20</span>
+                    </div>
+                    <input type="range" id="sl_volume" min="0.50" max="3.00" step="0.05" value="1.20" oninput="syncVal('volume', this.value)" class="w-full accent-blue-500">
+                </div>
+            </div>
+
+            <!-- Saved Custom Strategies -->
+            <div class="mt-4 pt-4 border-t border-white/[0.08] flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-[#94A3B8] font-semibold">Saved Custom Strategies:</span>
+                <div id="savedList" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+
+        <!-- 3-Way KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="vt-card p-5">
+                <div class="text-xs text-[#94A3B8]">Custom Net Profit %</div>
+                <div id="kpiNet" class="text-2xl font-bold font-mono mt-1">--</div>
+                <div id="kpiNetSub" class="text-[11px] font-mono text-[#94A3B8] mt-1">--</div>
+            </div>
+            <div class="vt-card p-5">
+                <div class="text-xs text-[#94A3B8]">Custom Win Rate %</div>
+                <div id="kpiWr" class="text-2xl font-bold font-mono text-white mt-1">--</div>
+                <div id="kpiWrSub" class="text-[11px] font-mono text-[#94A3B8] mt-1">--</div>
+            </div>
+            <div class="vt-card p-5">
+                <div class="text-xs text-[#94A3B8]">Profit Factor / Max DD</div>
+                <div id="kpiPfDd" class="text-2xl font-bold font-mono text-white mt-1">--</div>
+                <div id="kpiPfDdSub" class="text-[11px] font-mono text-[#94A3B8] mt-1">--</div>
+            </div>
+            <div class="vt-card p-5">
+                <div class="text-xs text-[#94A3B8]">Trades Taken / Rejected</div>
+                <div id="kpiTrades" class="text-2xl font-bold font-mono text-white mt-1">--</div>
+                <div id="kpiTradesSub" class="text-[11px] font-mono text-sky-400 mt-1">--</div>
+            </div>
+        </div>
+
+        <div class="vt-card p-5 overflow-x-auto">
+            <h2 class="text-sm font-bold text-white mb-3">3-Way Comparison: Unfiltered (Old) vs. Default Filtered vs. Custom Filtered</h2>
+            <table class="w-full text-xs text-left">
+                <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                    <tr>
+                        <th class="py-2">Variant</th>
+                        <th class="py-2">Net Return %</th>
+                        <th class="py-2">Win Rate %</th>
+                        <th class="py-2">Profit Factor</th>
+                        <th class="py-2">Max DD %</th>
+                        <th class="py-2">Avg Return/Trade %</th>
+                        <th class="py-2">Total Trades</th>
+                    </tr>
+                </thead>
+                <tbody id="compBody" class="font-mono divide-y divide-white/[0.05]"></tbody>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="vt-card p-5 lg:col-span-2">
+                <h2 class="text-sm font-bold text-white mb-3">Equity Curve (Unfiltered vs. Default vs. Custom)</h2>
+                <div class="h-64"><canvas id="globalEquityChart"></canvas></div>
+            </div>
+            <div class="vt-card p-5">
+                <h2 class="text-sm font-bold text-white mb-3">Custom Filter Rejection Breakdown</h2>
+                <div id="rejList" class="space-y-2 text-xs"></div>
+            </div>
+        </div>
+
+        <div class="vt-card p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <h2 class="text-sm font-bold text-white">Executed Filtered Trades (<span id="tradeCount">0</span>)</h2>
+                <input id="tradeSearch" type="text" placeholder="Filter symbol or sector..." class="px-3 py-1.5 rounded-lg bg-[#0A0D14] border border-white/10 text-xs text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="overflow-x-auto max-h-96">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[#94A3B8] border-b border-white/[0.08] sticky top-0 bg-[#141A26]">
+                        <tr>
+                            <th class="py-2">Entry Date</th>
+                            <th class="py-2">Exit Date</th>
+                            <th class="py-2">Symbol</th>
+                            <th class="py-2">Sector</th>
+                            <th class="py-2">ML Prob</th>
+                            <th class="py-2">Edge Score</th>
+                            <th class="py-2">Entry</th>
+                            <th class="py-2">Exit</th>
+                            <th class="py-2">Net P&amp;L %</th>
+                            <th class="py-2">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradeBody" class="font-mono divide-y divide-white/[0.05]"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const defaultData = {{ data | tojson }};
+        let savedList = {{ saved_custom | tojson }};
+        let chartInst = null;
+
+        function syncVal(name, val) {
+            document.getElementById('val_' + name).textContent = val;
+        }
+
+        function currentPayload() {
+            return {
+                enable_ml_prob: document.getElementById('en_ml_prob').checked,
+                ml_prob_min: parseFloat(document.getElementById('sl_ml_prob').value),
+                enable_nifty_trend: document.getElementById('en_nifty_trend').checked,
+                nifty_trend_required: parseInt(document.getElementById('sl_nifty_trend').value),
+                enable_india_vix: document.getElementById('en_india_vix').checked,
+                india_vix_max: parseFloat(document.getElementById('sl_india_vix').value),
+                enable_anti_chasing: document.getElementById('en_anti_chasing').checked,
+                return_1d_max: parseFloat(document.getElementById('sl_return_1d').value),
+                enable_volume: document.getElementById('en_volume').checked,
+                volume_ratio_20d_min: parseFloat(document.getElementById('sl_volume').value),
+            };
+        }
+
+        function applyRulesToUI(r) {
+            document.getElementById('en_ml_prob').checked = r.enable_ml_prob ?? true;
+            document.getElementById('sl_ml_prob').value = r.ml_prob_min ?? 0.65;
+            syncVal('ml_prob', r.ml_prob_min ?? 0.65);
+
+            document.getElementById('en_nifty_trend').checked = r.enable_nifty_trend ?? true;
+            document.getElementById('sl_nifty_trend').value = r.nifty_trend_required ?? 1;
+            syncVal('nifty_trend', r.nifty_trend_required ?? 1);
+
+            document.getElementById('en_india_vix').checked = r.enable_india_vix ?? true;
+            document.getElementById('sl_india_vix').value = r.india_vix_max ?? 22.0;
+            syncVal('india_vix', r.india_vix_max ?? 22.0);
+
+            document.getElementById('en_anti_chasing').checked = r.enable_anti_chasing ?? true;
+            document.getElementById('sl_return_1d').value = r.return_1d_max ?? 0.035;
+            syncVal('return_1d', r.return_1d_max ?? 0.035);
+
+            document.getElementById('en_volume').checked = r.enable_volume ?? true;
+            document.getElementById('sl_volume').value = r.volume_ratio_20d_min ?? 1.20;
+            syncVal('volume', r.volume_ratio_20d_min ?? 1.20);
+        }
+
+        function resetDefaults() {
+            applyRulesToUI(defaultData.filter_rules_applied || {});
+            renderResults(defaultData);
+        }
+
+        function setProgress(pct, label) {
+            const wrap = document.getElementById('progressWrap');
+            wrap.classList.remove('hidden');
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressPct').textContent = pct + '%';
+            document.getElementById('progressLabel').textContent = label;
+        }
+
+        async function recalculate() {
+            const btn = document.getElementById('calcBtn');
+            btn.disabled = true;
+            setProgress(25, 'Applying pre-trade rules on 1Y Global trades...');
+            try {
+                const resp = await fetch('/api/filter-lab/global/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentPayload())
+                });
+                setProgress(75, 'Computing equity curve & metrics...');
+                const json = await resp.json();
+                if (json.status === 'SUCCESS') {
+                    renderResults(json.data);
+                    setProgress(100, 'Calculation complete.');
+                    setTimeout(() => document.getElementById('progressWrap').classList.add('hidden'), 600);
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveCustomStrategy() {
+            const name = document.getElementById('saveNameInput').value.trim();
+            const msgEl = document.getElementById('saveMsg');
+            if (!name) {
+                alert('Please enter a name for your custom strategy first.');
+                return;
+            }
+            const resp = await fetch('/api/filter-lab/global/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, rules: currentPayload() })
+            });
+            const json = await resp.json();
+            if (json.status === 'SUCCESS') {
+                savedList = json.saved_list || [];
+                renderSavedList();
+                msgEl.textContent = `Saved "${json.saved.name}" to ${json.path}`;
+                msgEl.classList.remove('hidden');
+                document.getElementById('saveNameInput').value = '';
+            }
+        }
+
+        async function loadSaved(slug) {
+            const resp = await fetch('/api/filter-lab/global/load/' + encodeURIComponent(slug));
+            const json = await resp.json();
+            if (json.status === 'SUCCESS') {
+                applyRulesToUI(json.data.filter_rules_applied || {});
+                renderResults(json.data);
+            }
+        }
+
+        function renderSavedList() {
+            const el = document.getElementById('savedList');
+            if (!savedList.length) {
+                el.innerHTML = '<span class="text-[#64748B]">None saved yet</span>';
+                return;
+            }
+            el.innerHTML = savedList.map(s =>
+                `<button onclick="loadSaved('${s.slug}')" class="px-2.5 py-1 rounded-md bg-[#19202E] hover:bg-blue-600/30 text-sky-300 border border-white/10 font-mono">${s.name} (${s.saved_at})</button>`
+            ).join('');
+        }
+
+        function renderResults(customData) {
+            const unfilt = (defaultData.comparison_summary || {}).unfiltered || {};
+            const defFilt = (defaultData.comparison_summary || {}).filtered || {};
+            const cust = (customData.comparison_summary || {}).filtered || {};
+
+            const kNet = document.getElementById('kpiNet');
+            kNet.textContent = (cust.net_return_pct ?? 0) + '%';
+            kNet.className = 'text-2xl font-bold font-mono mt-1 ' + ((cust.net_return_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400');
+            document.getElementById('kpiNetSub').textContent = `Unfilt: ${unfilt.net_return_pct ?? 0}% | Def: ${defFilt.net_return_pct ?? 0}%`;
+
+            document.getElementById('kpiWr').textContent = (cust.win_rate_pct ?? 0) + '%';
+            document.getElementById('kpiWrSub').textContent = `Unfilt: ${unfilt.win_rate_pct ?? 0}% | Def: ${defFilt.win_rate_pct ?? 0}%`;
+
+            document.getElementById('kpiPfDd').textContent = `${cust.profit_factor ?? 0} / ${cust.max_drawdown_pct ?? 0}%`;
+            document.getElementById('kpiPfDdSub').textContent = `Def PF ${defFilt.profit_factor ?? 0} / DD ${defFilt.max_drawdown_pct ?? 0}%`;
+
+            document.getElementById('kpiTrades').textContent = `${cust.total_trades ?? 0} / ${cust.trades_rejected_count ?? 0}`;
+            document.getElementById('kpiTradesSub').textContent = `Def Taken: ${defFilt.total_trades ?? 0} | Unfilt: ${unfilt.total_trades ?? 0}`;
+
+            document.getElementById('compBody').innerHTML = `
+                <tr><td class="py-2.5 text-[#94A3B8]">Unfiltered (Old Baseline)</td><td>${unfilt.net_return_pct ?? 0}%</td><td>${unfilt.win_rate_pct ?? 0}%</td><td>${unfilt.profit_factor ?? 0}</td><td>${unfilt.max_drawdown_pct ?? 0}%</td><td>${unfilt.avg_return_per_trade_pct ?? 0}%</td><td>${unfilt.total_trades ?? 0}</td></tr>
+                <tr><td class="py-2.5 text-amber-300">Default Filtered</td><td>${defFilt.net_return_pct ?? 0}%</td><td>${defFilt.win_rate_pct ?? 0}%</td><td>${defFilt.profit_factor ?? 0}</td><td>${defFilt.max_drawdown_pct ?? 0}%</td><td>${defFilt.avg_return_per_trade_pct ?? 0}%</td><td>${defFilt.total_trades ?? 0}</td></tr>
+                <tr class="text-white font-semibold"><td class="py-2.5 text-sky-400">Custom Filtered (Edited)</td><td>${cust.net_return_pct ?? 0}%</td><td>${cust.win_rate_pct ?? 0}%</td><td>${cust.profit_factor ?? 0}</td><td>${cust.max_drawdown_pct ?? 0}%</td><td>${cust.avg_return_per_trade_pct ?? 0}%</td><td>${cust.total_trades ?? 0}</td></tr>
+            `;
+
+            const rej = customData.rejection_breakdown || {};
+            document.getElementById('rejList').innerHTML = Object.entries(rej).map(([k, v]) =>
+                `<div class="flex justify-between py-1.5 border-b border-white/[0.05]"><span class="text-[#94A3B8] font-mono">${k}</span><span class="font-mono font-bold text-amber-300">${v}</span></div>`
+            ).join('');
+
+            const trades = customData.trade_log || [];
+            document.getElementById('tradeCount').textContent = trades.length;
+            document.getElementById('tradeBody').innerHTML = trades.map(t => `
+                <tr class="trade-row hover:bg-white/[0.02]">
+                    <td class="py-2">${t.entry_date}</td>
+                    <td class="py-2">${t.exit_date}</td>
+                    <td class="py-2 font-bold text-white">${t.symbol}</td>
+                    <td class="py-2 text-[#94A3B8]">${t.sector}</td>
+                    <td class="py-2">${(t.ml_prob * 100).toFixed(1)}%</td>
+                    <td class="py-2">${t.edge_score}</td>
+                    <td class="py-2">${t.entry_price}</td>
+                    <td class="py-2">${t.exit_price}</td>
+                    <td class="py-2 ${t.net_pnl_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.net_pnl_pct}%</td>
+                    <td class="py-2 text-[#94A3B8]">${t.exit_reason}</td>
+                </tr>
+            `).join('');
+
+            const uCurve = (defaultData.equity_curve || {}).unfiltered || [];
+            const dCurve = (defaultData.equity_curve || {}).filtered || [];
+            const cCurve = (customData.equity_curve || {}).filtered || [];
+            const labels = uCurve.map(p => p.date);
+            if (chartInst) chartInst.destroy();
+            chartInst = new Chart(document.getElementById('globalEquityChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Unfiltered (Old)', data: uCurve.map(p => p.equity), borderColor: '#64748B', borderWidth: 1.5, pointRadius: 0 },
+                        { label: 'Default Filtered', data: dCurve.map(p => p.equity), borderColor: '#F59E0B', borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 },
+                        { label: 'Custom Filtered', data: cCurve.map(p => p.equity), borderColor: '#38BDF8', borderWidth: 2, pointRadius: 0 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1' } } }, scales: { x: { ticks: { color: '#64748B', maxTicksLimit: 8 } }, y: { ticks: { color: '#64748B' } } } }
+            });
+        }
+
+        document.getElementById('tradeSearch').addEventListener('input', e => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('.trade-row').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+
+        renderSavedList();
+        resetDefaults();
+    </script>
+</body>
+</html>
