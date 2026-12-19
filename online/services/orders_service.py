@@ -651,7 +651,14 @@ class OrdersService:
             qty = 0
 
         act_upper = str(trade.get("action", "")).upper()
-        is_short = signed_qty < 0 or ("SHORT" in act_upper) or ("SELL" in act_upper)
+        lc_upper = str(trade.get("lifecycle_stage", "")).upper()
+        is_closed_long = (
+            "BUY & SELL" in act_upper
+            or "BUY -> SELL" in act_upper
+            or "BUY ➔ SELL" in act_upper
+            or "BOUGHT_TO_SOLD" in lc_upper
+        )
+        is_short = (not is_closed_long) and (signed_qty < 0 or ("SHORT" in act_upper) or ("SELL" in act_upper))
 
         # 6. Entry
         try:

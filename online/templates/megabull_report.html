@@ -162,11 +162,49 @@
             </div>
 
             <div class="flex items-center space-x-3 text-xs font-mono text-[#94A3B8]">
-                <span>Total Net P&amp;L: <strong class="{{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }} font-bold">{{ '+' if summary.total_net_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.total_net_pnl) }}</strong></span>
+                {% set _tnp = (summary.total_net_pnl or 0) %}
+                {% set _nrp = (summary.net_realized_pnl or 0) %}
+                <span>Total Net P&amp;L: <strong class="{{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _tnp > 0 else ('-' if _tnp < 0 else '') }}₹{{ "{:,.2f}".format(_tnp|abs) }}</strong></span>
                 <span>·</span>
-                <span>Realized: <strong class="{{ 'text-emerald-400' if summary.net_realized_pnl >= 0 else 'text-rose-400' }} font-bold">{{ '+' if summary.net_realized_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}</strong></span>
+                <span>Realized: <strong class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-bold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}</strong></span>
             </div>
         </div>
+
+        <!-- Custom Date Range Filter Toolbar -->
+        <form id="reportDateFilterForm" method="GET" action="/megabull/report" class="rounded-2xl hairline-border bg-white/[0.03] px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                <span class="font-semibold text-neutral-300 flex items-center gap-1.5 mr-1">
+                    <i data-lucide="calendar-range" class="w-4 h-4 text-sky-400"></i>
+                    <span>Report Period</span>
+                </span>
+                <label class="flex items-center gap-1.5 font-mono text-[#94A3B8]">
+                    <span>From</span>
+                    <input type="date" id="filterFromDate" name="from_date" value="{{ from_date or '' }}" class="px-2.5 py-1.5 rounded-lg bg-[#07090E] border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-sky-500">
+                </label>
+                <label class="flex items-center gap-1.5 font-mono text-[#94A3B8]">
+                    <span>To</span>
+                    <input type="date" id="filterToDate" name="to_date" value="{{ to_date or '' }}" class="px-2.5 py-1.5 rounded-lg bg-[#07090E] border border-white/10 text-white text-xs font-mono focus:outline-none focus:border-sky-500">
+                </label>
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-500 text-white font-semibold text-xs cursor-pointer transition-colors">
+                    Apply
+                </button>
+                <a href="/megabull/report" class="px-3 py-1.5 rounded-lg bg-[#19202E] hover:bg-white/10 text-[#94A3B8] hover:text-white border border-white/10 font-medium text-xs transition-colors">
+                    Reset
+                </a>
+                {% if date_filter_active %}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                    Filtered: {{ from_date or 'Start' }} &rarr; {{ to_date or 'Today' }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                <button type="button" onclick="applyPreset('all')" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/10 text-neutral-300 border border-white/10 cursor-pointer">All</button>
+                <button type="button" onclick="applyPreset('today')" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/10 text-neutral-300 border border-white/10 cursor-pointer">Today</button>
+                <button type="button" onclick="applyPreset('7d')" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/10 text-neutral-300 border border-white/10 cursor-pointer">7D</button>
+                <button type="button" onclick="applyPreset('30d')" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/10 text-neutral-300 border border-white/10 cursor-pointer">30D</button>
+                <button type="button" onclick="applyPreset('month')" class="px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/10 text-neutral-300 border border-white/10 cursor-pointer">This Month</button>
+            </div>
+        </form>
 
         <!-- 4 Core Executive KPI Cards (User Specified) -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -184,7 +222,7 @@
                 </div>
                 <p class="mt-2 text-[11px] text-apple-subtext font-mono flex items-center justify-between">
                     <span>Account Virtual Money</span>
-                    <span class="text-emerald-400 font-mono font-semibold">+₹{{ "{:,.2f}".format(summary.net_realized_pnl) }} Settled</span>
+                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-mono font-semibold">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }} Settled</span>
                 </p>
             </div>
 
@@ -209,15 +247,15 @@
             <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Combined Net P&amp;L</span>
-                    <i data-lucide="trending-up" class="w-4 h-4 {{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }}"></i>
+                    <i data-lucide="{{ 'trending-up' if _tnp >= 0 else 'trending-down' }}" class="w-4 h-4 {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}"></i>
                 </div>
                 <div class="mt-2 flex items-baseline space-x-1">
-                    <span id="reportTotalNetPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }}">
-                        {{ '+' if summary.total_net_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.total_net_pnl) }}
+                    <span id="reportTotalNetPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}">
+                        {{ '+' if _tnp > 0 else ('-' if _tnp < 0 else '') }}₹{{ "{:,.2f}".format(_tnp|abs) }}
                     </span>
                 </div>
-                <p class="mt-2 text-[11px] font-mono flex items-center justify-between {{ 'text-emerald-400' if summary.total_net_pnl >= 0 else 'text-rose-400' }}">
-                    <span>Active + Realized P&amp;L</span>
+                <p class="mt-2 text-[11px] font-mono flex items-center justify-between {{ 'text-emerald-400' if _tnp > 0 else ('text-rose-400' if _tnp < 0 else 'text-neutral-300') }}">
+                    <span>{{ 'Period Realized + Active' if date_filter_active else 'Active + Realized P&L' }}</span>
                     <span class="text-[10px] text-apple-subtext">Net of all charges</span>
                 </p>
             </div>
@@ -226,16 +264,16 @@
             <div class="rounded-2xl hairline-border bg-white/[0.03] p-5  apple-spring hover:border-white/20">
                 <div class="flex items-center justify-between text-apple-subtext text-xs uppercase tracking-wider font-semibold">
                     <span class="text-neutral-300">Net Realised P&amp;L</span>
-                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                    <i data-lucide="{{ 'check-circle-2' if _nrp >= 0 else 'alert-circle' }}" class="w-4 h-4 {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}"></i>
                 </div>
                 <div class="mt-2 flex items-baseline space-x-1">
-                    <span id="reportNetRealizedPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-emerald-400">
-                        {{ '+' if summary.net_realized_pnl >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}
+                    <span id="reportNetRealizedPnl" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}">
+                        {{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}
                     </span>
                 </div>
                 <p class="mt-2 text-[11px] text-[#94A3B8] font-mono flex items-center justify-between">
-                    <span>Completed Trades Only</span>
-                    <span class="text-emerald-400 font-semibold font-mono">{{ summary.completed_orders_count or 0 }} Settled</span>
+                    <span>{{ 'Completed in Range' if date_filter_active else 'Completed Trades Only' }}</span>
+                    <span class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }} font-semibold font-mono">{{ summary.completed_orders_count or 0 }} Settled</span>
                 </p>
             </div>
         </section>
@@ -258,7 +296,7 @@
                 </div>
                 <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
                     <span class="text-[#94A3B8] block text-[11px]">Net Realized Trade Settlements</span>
-                    <div class="text-base font-bold {{ 'text-emerald-400' if (summary.net_realized_pnl or 0) >= 0 else 'text-rose-400' }}">{{ '+' if (summary.net_realized_pnl or 0) >= 0 else '' }}₹{{ "{:,.2f}".format(summary.net_realized_pnl or 0.00) }}</div>
+                    <div class="text-base font-bold {{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}</div>
                     <p class="text-[11px] text-[#94A3B8]">After ₹{{ "{:,.2f}".format(summary.total_charges_paid or 0.00) }} in brokerage &amp; statutory taxes.</p>
                 </div>
                 <div class="p-3.5 rounded-lg bg-[#07090E] border border-white/[0.06] space-y-1">
@@ -291,10 +329,11 @@
                 </div>
 
                 <div class="flex items-center space-x-2">
+                    {% set _grp = (summary.gross_realized_pnl or 0) %}
                     <span class="text-xs font-mono text-apple-subtext">
-                        Gross: <strong class="text-white">+₹{{ "{:,.2f}".format(summary.gross_realized_pnl) }}</strong> • 
-                        Fees: <strong class="text-amber-400">-₹{{ "{:,.2f}".format(summary.total_charges_paid) }}</strong> • 
-                        Net: <strong class="text-emerald-400">+₹{{ "{:,.2f}".format(summary.net_realized_pnl) }}</strong>
+                        Gross: <strong class="{{ 'text-emerald-400' if _grp > 0 else ('text-rose-400' if _grp < 0 else 'text-white') }}">{{ '+' if _grp > 0 else ('-' if _grp < 0 else '') }}₹{{ "{:,.2f}".format(_grp|abs) }}</strong> • 
+                        Fees: <strong class="text-amber-400">-₹{{ "{:,.2f}".format((summary.total_charges_paid or 0)|abs) }}</strong> • 
+                        Net: <strong class="{{ 'text-emerald-400' if _nrp > 0 else ('text-rose-400' if _nrp < 0 else 'text-neutral-300') }}">{{ '+' if _nrp > 0 else ('-' if _nrp < 0 else '') }}₹{{ "{:,.2f}".format(_nrp|abs) }}</strong>
                     </span>
                 </div>
             </div>
@@ -374,27 +413,30 @@
                             </td>
 
                             <!-- Gross Profit -->
-                            <td class="py-3.5 px-4 text-right font-mono text-emerald-400 font-bold">
-                                +₹{{ "{:,.2f}".format(order.gross_pnl or 1987.50) }}
+                            {% set _gp = (order.gross_pnl if order.gross_pnl is not none else 0.0) %}
+                            <td class="py-3.5 px-4 text-right font-mono {{ 'text-emerald-400' if _gp > 0 else ('text-rose-400' if _gp < 0 else 'text-neutral-300') }} font-bold">
+                                {{ '+' if _gp > 0 else ('-' if _gp < 0 else '') }}₹{{ "{:,.2f}".format(_gp|abs) }}
                             </td>
 
                             <!-- Brokerage -->
                             <td class="py-3.5 px-4 text-right font-mono text-neutral-400 text-xs">
-                                ₹{{ "%.2f"|format(order.brokerage or 40.0) }}
+                                ₹{{ "%.2f"|format(order.brokerage if order.brokerage is not none else 0.0) }}
                             </td>
 
                             <!-- Taxes -->
                             <td class="py-3.5 px-4 text-right font-mono text-neutral-400 text-xs">
-                                ₹{{ "%.2f"|format(order.taxes or 147.48) }}
+                                ₹{{ "%.2f"|format(order.taxes if order.taxes is not none else 0.0) }}
                             </td>
 
                             <!-- Net Realized P&L -->
+                            {% set _np = (order.net_pnl if order.net_pnl is not none else (order.realized_pnl if order.realized_pnl is not none else 0.0)) %}
+                            {% set _pp = (order.pnl_pct if order.pnl_pct is not none else 0.0) %}
                             <td class="py-3.5 px-5 text-right font-mono">
-                                <div class="font-bold text-emerald-400 text-sm">
-                                    +₹{{ "{:,.2f}".format(order.net_pnl or order.realized_pnl or 1800.02) }}
+                                <div class="font-bold {{ 'text-emerald-400' if _np > 0 else ('text-rose-400' if _np < 0 else 'text-neutral-300') }} text-sm">
+                                    {{ '+' if _np > 0 else ('-' if _np < 0 else '') }}₹{{ "{:,.2f}".format(_np|abs) }}
                                 </div>
-                                <div class="text-[10px] text-emerald-400/80">
-                                    +{{ "%.2f"|format(order.pnl_pct or 6.39) }}% Net Return
+                                <div class="text-[10px] {{ 'text-emerald-400/80' if _pp > 0 else ('text-rose-400/80' if _pp < 0 else 'text-neutral-400') }}">
+                                    {{ '+' if _pp > 0 else ('-' if _pp < 0 else '') }}{{ "%.2f"|format(_pp|abs) }}% Net Return
                                 </div>
                             </td>
 
@@ -483,23 +525,25 @@
                             </td>
 
                             <!-- Gross Amount -->
-                            <td class="py-3.5 px-4 text-right text-neutral-300">
-                                ₹{{ "{:,.2f}".format(tx.gross_amount) }}
+                            {% set _txg = (tx.gross_amount or 0.0) %}
+                            <td class="py-3.5 px-4 text-right {{ 'text-emerald-400' if _txg > 0 else ('text-rose-400' if _txg < 0 else 'text-neutral-300') }}">
+                                {{ '+' if _txg > 0 else ('-' if _txg < 0 else '') }}₹{{ "{:,.2f}".format(_txg|abs) }}
                             </td>
 
                             <!-- Brokerage -->
                             <td class="py-3.5 px-4 text-right text-neutral-400 text-xs">
-                                ₹{{ "%.2f"|format(tx.brokerage) }}
+                                ₹{{ "%.2f"|format(tx.brokerage or 0.0) }}
                             </td>
 
                             <!-- Taxes -->
                             <td class="py-3.5 px-4 text-right text-neutral-400 text-xs">
-                                ₹{{ "%.2f"|format(tx.taxes) }}
+                                ₹{{ "%.2f"|format(tx.taxes or 0.0) }}
                             </td>
 
                             <!-- Net Amount -->
-                            <td class="py-3.5 px-5 text-right font-bold {{ 'text-emerald-400' if tx.net_amount >= 0 else 'text-amber-400' }}">
-                                {{ '+' if tx.net_amount > 0 else '' }}₹{{ "{:,.2f}".format(tx.net_amount) }}
+                            {% set _txn = (tx.net_amount or 0.0) %}
+                            <td class="py-3.5 px-5 text-right font-bold {{ 'text-emerald-400' if _txn > 0 else ('text-rose-400' if _txn < 0 else 'text-neutral-300') }}">
+                                {{ '+' if _txn > 0 else ('-' if _txn < 0 else '') }}₹{{ "{:,.2f}".format(_txn|abs) }}
                             </td>
 
                             <!-- Running Balance -->
@@ -570,6 +614,45 @@
 
     <script>
         lucide.createIcons();
+
+        function fmtLocalDate(dt) {
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function applyPreset(preset) {
+            const todayStr = "{{ today_ist_str or '' }}" || fmtLocalDate(new Date());
+            const parts = todayStr.split('-').map(Number);
+            const base = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+            const fromEl = document.getElementById('filterFromDate');
+            const toEl = document.getElementById('filterToDate');
+
+            if (preset === 'all') {
+                window.location.href = '/megabull/report';
+                return;
+            }
+            if (preset === 'today') {
+                fromEl.value = todayStr;
+                toEl.value = todayStr;
+            } else if (preset === '7d') {
+                const start = new Date(base);
+                start.setDate(start.getDate() - 6);
+                fromEl.value = fmtLocalDate(start);
+                toEl.value = todayStr;
+            } else if (preset === '30d') {
+                const start = new Date(base);
+                start.setDate(start.getDate() - 29);
+                fromEl.value = fmtLocalDate(start);
+                toEl.value = todayStr;
+            } else if (preset === 'month') {
+                const start = new Date(base.getFullYear(), base.getMonth(), 1);
+                fromEl.value = fmtLocalDate(start);
+                toEl.value = todayStr;
+            }
+            document.getElementById('reportDateFilterForm').submit();
+        }
     </script>
     <script src="/static/js/lightweight-charts.standalone.production.js"></script>
     <script src="/static/js/stock-chart-modal.js"></script>

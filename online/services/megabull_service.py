@@ -641,6 +641,8 @@ class MegaBullService:
                                         total_charges_val = charges["total_charges"]
                                         net_pnl_val = round(gross_pl - total_charges_val, 2)
 
+                                    pnl_pct = round((net_pnl_val / invested * 100), 2) if invested > 0 else 0.0
+
                                     historical_trades.append({
                                         "order_id": f"CLOSED_{t_id}" if t_id else f"CLOSED_{sym}_{d}",
                                         "symbol": sym,
@@ -965,13 +967,24 @@ class MegaBullService:
                 valid_orders.append(ho)
                 existing_ids.add(ho["order_id"])
 
-        # Enrich all valid orders with 17 trade journal calculation fields (preserving live net_pnl)
+        # Enrich all valid orders with 17 trade journal calculation fields (preserving authoritative broker P&L)
+        _preserve_completed_keys = {
+            "net_pnl", "realized_pnl", "gross_pnl", "unrealized_pnl",
+            "pnl_pct", "is_profit", "action", "lifecycle_stage", "lifecycle_label",
+            "brokerage", "taxes", "total_charges",
+        }
         try:
             from online.services.orders_service import orders_service
             for vo in valid_orders:
+                is_closed_hist = (
+                    vo.get("category") == "COMPLETED"
+                    and str(vo.get("order_id", "")).startswith("CLOSED_")
+                )
                 j_row = orders_service.calculate_trade_journal_row(vo)
                 for k, v in j_row.items():
                     if k in ("net_pnl", "ltp", "gross_pnl", "unrealized_pnl") and (v is None):
+                        continue
+                    if is_closed_hist and k in _preserve_completed_keys:
                         continue
                     if k == "ltp" and vo.get("ltp"):
                         continue

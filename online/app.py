@@ -442,13 +442,62 @@ async def megabull_page(request: Request):
 
 
 @app.get("/megabull/report", response_class=HTMLResponse)
-async def megabull_report_page(request: Request):
+async def megabull_report_page(
+    request: Request,
+    from_date: Optional[str] = Query(None, description="Filter start date (YYYY-MM-DD)"),
+    to_date: Optional[str] = Query(None, description="Filter end date (YYYY-MM-DD)"),
+):
     """Renders the comprehensive MegaBull Full Report, Completed Trades, and Audit Ledger page."""
     user = request.session.get("user")
     if not user:
         return RedirectResponse(url="/login?next=/megabull/report", status_code=303)
 
-    summary = megabull_service.get_portfolio_summary()
+    raw_summary = megabull_service.get_portfolio_summary()
+    summary = dict(raw_summary)
+
+    # Optional custom date-range filtering (never mutates cached portfolio_summary)
+    fd = (from_date or "").strip()[:10]
+    td = (to_date or "").strip()[:10]
+    date_filter_active = bool(fd or td)
+    today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+
+    all_completed = list(raw_summary.get("completed_orders") or [])
+    all_txs = list(raw_summary.get("transactions") or [])
+
+    if date_filter_active:
+        def _in_range(dt_val: Any) -> bool:
+            s = str(dt_val or "").strip()[:10]
+            if not s or s == "-":
+                return False
+            if fd and s < fd:
+                return False
+            if td and s > td:
+                return False
+            return True
+
+        filtered_completed = [o for o in all_completed if _in_range(o.get("closed_date") or o.get("date"))]
+        filtered_txs = [t for t in all_txs if _in_range(t.get("date"))]
+
+        gross_sum = round(sum(float(o.get("gross_pnl", 0.0) or 0.0) for o in filtered_completed), 2)
+        brok_sum = round(sum(float(o.get("brokerage", 0.0) or 0.0) for o in filtered_completed), 2)
+        tax_sum = round(sum(float(o.get("taxes", 0.0) or 0.0) for o in filtered_completed), 2)
+        fees_sum = round(brok_sum + tax_sum, 2)
+        net_sum = round(sum(float(o.get("net_pnl", o.get("realized_pnl", 0.0)) or 0.0) for o in filtered_completed), 2)
+
+        include_active_pnl = (not td) or (td >= today_ist_str)
+        active_unrealized = float(raw_summary.get("total_pnl", 0.0) or 0.0) if include_active_pnl else 0.0
+
+        summary["completed_orders"] = filtered_completed
+        summary["completed_orders_count"] = len(filtered_completed)
+        summary["transactions"] = filtered_txs
+        summary["transactions_count"] = len(filtered_txs)
+        summary["gross_realized_pnl"] = gross_sum
+        summary["total_brokerage_paid"] = brok_sum
+        summary["total_taxes_paid"] = tax_sum
+        summary["total_charges_paid"] = fees_sum
+        summary["net_realized_pnl"] = net_sum
+        summary["total_net_pnl"] = round(net_sum + active_unrealized, 2)
+
     stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(stats)
     liquidation_status = megabull_service.get_liquidation_status()
@@ -471,6 +520,10 @@ async def megabull_report_page(request: Request):
             "custom_limit": custom_limit,
             "max_limit_in_stocks": max_limit_in_stocks,
             "is_market_open": is_market_open,
+            "from_date": fd,
+            "to_date": td,
+            "date_filter_active": date_filter_active,
+            "today_ist_str": today_ist_str,
             **nav_ctx,
             "env": settings.env
         }
