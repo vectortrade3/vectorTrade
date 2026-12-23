@@ -143,6 +143,9 @@
                         <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (stats.armed_orders_count or 0) }}</span>
                     </a>
                     {% if not is_offline %}
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
+                        Previous Orders
+                    </a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 whitespace-nowrap">
                         Execution Plan
                     </a>
@@ -174,14 +177,18 @@
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-white">Algorithmic Strategies</h1>
-                    <p class="text-xs text-neutral-400 mt-0.5">Active strategies configured for scanning and order execution: Global Strategy &amp; Pair Trading (S1).</p>
+                    <p class="text-xs text-neutral-400 mt-0.5">Active strategies configured for scanning and order execution: Global Strategy, Pair Trading (S1) &amp; RSI Strategy.</p>
                 </div>
-                <span class="text-xs font-mono text-neutral-500">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 2) }} Configured Engines</span>
+                <span class="text-xs font-mono text-neutral-500">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 3) }} Configured Engines</span>
             </div>
 
-            {% set _default_view = default_strategy_view if (default_strategy_view is defined and default_strategy_view in ['global', 'pairs']) else 'global' %}
-            <!-- Active Strategy Switcher Buttons (2 Enabled Engines) -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
+            {% set _default_view = default_strategy_view if (default_strategy_view is defined and default_strategy_view in ['global', 'pairs', 'rsi']) else 'global' %}
+            {% set _rb = rsi_bundle if rsi_bundle is defined else {} %}
+            {% set _rcomp = _rb.get('comparison') or {} %}
+            {% set _r_with = _rcomp.get('summary_with_ml') or {} %}
+            {% set _r_meta = _rb.get('model_metadata') or {} %}
+            <!-- Active Strategy Switcher Buttons (3 Enabled Engines) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-1.5 rounded-2xl hairline-border bg-[#121722] ">
                 <!-- Button 1: Global Strategy -->
                 <button type="button" id="strat-btn-global" onclick="switchStrategyView('global')" 
                         class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'global' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
@@ -218,6 +225,26 @@
                             <span>Pairs: <strong class="text-white">{{ pairs|length }}</strong></span>
                             <span>&bull;</span>
                             <span>Atomic 2-Leg</span>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Button 3: RSI Strategy -->
+                <button type="button" id="strat-btn-rsi" onclick="switchStrategyView('rsi')" 
+                        class="strat-nav-btn text-left p-4 rounded-xl hairline-border transition-all duration-200 apple-spring flex items-start space-x-3 {{ 'bg-blue-500/15 border-blue-500/40 shadow-lg' if _default_view == 'rsi' else 'bg-white/[0.02] hover:bg-white/[0.05] border-white/5' }}">
+                    <div class="h-10 w-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold border border-sky-500/20 shrink-0">
+                        <i data-lucide="activity" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold text-white tracking-tight">RSI Strategy</span>
+                            <span class="px-2 py-0.5 text-[10px] font-mono rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">Active</span>
+                        </div>
+                        <p class="text-xs text-neutral-400 mt-1 line-clamp-1">Dip Ladder RSI-2 + LightGBM &amp; XGBoost Ensemble Gate</p>
+                        <div class="mt-2 text-[11px] font-mono text-neutral-500 flex items-center space-x-2">
+                            <span>Setups: <strong class="text-white">{{ stats.strategies_breakdown.get('RSI Strategy', 0) }}</strong></span>
+                            <span>&bull;</span>
+                            <span>1Y WR {{ _r_with.get('win_rate_pct', 0) }}%</span>
                         </div>
                     </div>
                 </button>
@@ -583,6 +610,51 @@
             </div>
         </section>
 
+        <!-- =============================================================== -->
+        <!-- VIEW 3: RSI STRATEGY (DIP LADDER RSI-2 + LGBM/XGB ENSEMBLE)     -->
+        <!-- =============================================================== -->
+        <section id="view-rsi" class="{{ 'space-y-4' if _default_view == 'rsi' else 'hidden space-y-4' }}">
+            <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-sky-500/10 text-sky-300 border border-sky-500/20">
+                            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                            <span>Dip Ladder RSI-2 + 50/50 LGBM &amp; XGBoost</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-white mt-1">RSI Strategy</h2>
+                        <p class="text-xs text-neutral-400">Triggers on Close &gt; SMA(200) and RSI(2) &lt; 10, gated strictly by frozen 50/50 LightGBM + XGBoost Meta-Labeling Ensemble (threshold &ge; {{ _r_meta.get('optimal_threshold', 0.67) }}).</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="/strategies/rsi" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#19202E] hover:bg-blue-600/30 text-sky-300 border border-sky-500/30">
+                            RSI Strategy Results &amp; Curve &rarr;
+                        </a>
+                        <a href="/orders" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white apple-spring">
+                            View RSI Orders &rarr;
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 text-xs font-mono">
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
+                        <span class="text-neutral-500 block text-[10px] uppercase">1Y ML Net Return</span>
+                        <p class="text-emerald-400 font-bold mt-1">+{{ _r_with.get('total_net_return_pct', 0) }}% (PF {{ _r_with.get('profit_factor', 0) }})</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
+                        <span class="text-neutral-500 block text-[10px] uppercase">1Y Win Rate &amp; DD</span>
+                        <p class="text-white font-bold mt-1">{{ _r_with.get('win_rate_pct', 0) }}% WR &middot; -{{ _r_with.get('max_drawdown_pct', 0) }}% DD</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
+                        <span class="text-neutral-500 block text-[10px] uppercase">1Y Taken / Skipped</span>
+                        <p class="text-sky-300 font-bold mt-1">{{ _r_with.get('total_trades', 0) }} Taken / {{ _r_with.get('trades_skipped', 0) }} Skipped</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-[#07090E] hairline-border">
+                        <span class="text-neutral-500 block text-[10px] uppercase">Risk Geometry</span>
+                        <p class="text-amber-300 font-bold mt-1">SL 2.5&times;ATR &middot; T1 0.75R / SMA5</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Interactive Pair Detail Popup Modal -->
@@ -689,9 +761,9 @@
         let priceChartInstance = null;
         let zscoreChartInstance = null;
 
-        // 1. Switch Strategy Views (Global Strategy, Pair Trading)
+        // 1. Switch Strategy Views (Global Strategy, Pair Trading, RSI Strategy)
         function switchStrategyView(strat) {
-            ['global', 'pairs'].forEach(s => {
+            ['global', 'pairs', 'rsi'].forEach(s => {
                 const btn = document.getElementById(`strat-btn-${s}`);
                 const view = document.getElementById(`view-${s}`);
                 if (!view) return;

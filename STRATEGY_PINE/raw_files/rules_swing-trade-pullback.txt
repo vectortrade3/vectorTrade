@@ -1,0 +1,8 @@
+( {cash} (  daily sma ( volume,20 ) >  500000 and  1 day ago open >  1 day ago close *  1 and  2 days ago open >  2 days ago close and  daily adx ( 20 ) >  30 and  daily close >  daily sma ( close,20 ) and  daily close >  daily open and  daily adx di positive ( 14 ) >  daily adx di negative ( 14 ) ) ) 
+ Daily Sma ( volume,20 ) >  500000 
+ 1 day ago Open >  1 day ago Close *  1 
+ 2 days ago Open >  2 days ago Close 
+ Daily ADX ( 20 ) >  30 
+ Daily Close >  Daily Sma ( close,20 ) 
+ Daily Close >  Daily Open 
+ Daily ADX DI Positive ( 14 ) >  Daily ADX DI Negative ( 14 ) 

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSI Strategy — VectorTrade Cloud</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #0B0F17; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace !important; font-variant-numeric: tabular-nums; }
+        .vt-card { background: #131924; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="border-b border-white/[0.08] bg-[#0B0F17]/95 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center space-x-6">
+                <a href="/" class="flex items-center space-x-2 text-white font-bold">
+                    <span>VectorTrade</span>
+                    <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#19202E] text-[#38BDF8] border border-white/10">CLOUD</span>
+                </a>
+                <nav class="hidden md:flex items-center space-x-1">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white flex items-center space-x-1.5">
+                        <span>Orders</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
+                    </a>
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Previous Orders</a>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-white">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#19202E] flex items-center space-x-1.5">
+                        <span>Strategies</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#0E1B38] text-[#38BDF8] border border-[#1D4ED8]/50">{{ strategies_count or 3 }}</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-[#19202E] border border-white/10 text-xs font-mono text-[#94A3B8]">{{ user or 'root' }}</div>
+        </div>
+    </header>
+
+    {% set meta = rsi_comparison.get('metadata') or {} %}
+    {% set win = meta.get('test_date_range') or {} %}
+    {% set sw_ml = rsi_comparison.get('summary_with_ml') or {} %}
+    {% set swo_ml = rsi_comparison.get('summary_without_ml') or {} %}
+    {% set diag = rsi_comparison.get('ml_diagnostics') or {} %}
+    {% set eq_curve = rsi_comparison.get('equity_curve') or [] %}
+    {% set ds_10y = (rsi_dataset.get('datasets') or {}).get('all_triggers_10y') or {} %}
+    {% set ds_train = (rsi_dataset.get('datasets') or {}).get('train_9y') or {} %}
+    {% set take_sigs = (rsi_live.get('up_signals') or rsi_live.get('take_signals') or []) if rsi_live else [] %}
+    {% set rej_sigs = (rsi_live.get('rejected_signals') or []) if rsi_live else [] %}
+
+    <main class="max-w-[1400px] mx-auto px-6 py-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <a href="/strategies" class="text-xs font-mono text-[#38BDF8] hover:underline">&larr; Back to Strategies</a>
+                <h1 class="text-2xl font-bold text-white mt-1">RSI Strategy (Dip Ladder RSI-2 + LightGBM/XGBoost)</h1>
+                <p class="text-xs text-[#94A3B8]">
+                    1Y Out-of-Sample Window: {{ win.get('window_start', '--') }} &rarr; {{ win.get('exit_max', '--') }} &middot;
+                    Cutoff Threshold: <span class="font-mono text-amber-300">{{ meta.get('optimal_threshold', rsi_meta.get('optimal_threshold', '--')) }}</span> &middot;
+                    Model Trained: {{ rsi_meta.get('trained_at', '--') }}
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 self-start">
+                <a href="/strategies/global" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#19202E] hover:bg-emerald-600/20 text-emerald-300 border border-emerald-500/30">Global Strategy &rarr;</a>
+                <a href="/strategies/pair-trading" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#19202E] hover:bg-purple-600/20 text-purple-300 border border-purple-500/30">Pair Trading S1 &rarr;</a>
+            </div>
+        </div>
+
+        <!-- KPI Strip: Real Data from comparison_1y.json & dataset_summary.json -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">1Y With ML Net Gain</span>
+                <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">+{{ sw_ml.get('total_net_return_pct', 0) }}%</div>
+                <span class="text-[11px] font-mono text-[#64748B]">Baseline (No ML): +{{ swo_ml.get('total_net_return_pct', 0) }}%</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">Win Rate &amp; Profit Factor</span>
+                <div class="text-2xl font-bold font-mono text-white mt-1">{{ sw_ml.get('win_rate_pct', 0) }}% <span class="text-sm text-[#38BDF8]">PF {{ sw_ml.get('profit_factor', 0) }}</span></div>
+                <span class="text-[11px] font-mono text-[#64748B]">Base WR {{ swo_ml.get('win_rate_pct', 0) }}% &middot; PF {{ swo_ml.get('profit_factor', 0) }}</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">1Y Max Drawdown</span>
+                <div class="text-2xl font-bold font-mono text-amber-400 mt-1">-{{ sw_ml.get('max_drawdown_pct', 0) }}%</div>
+                <span class="text-[11px] font-mono text-[#64748B]">Baseline DD: -{{ swo_ml.get('max_drawdown_pct', 0) }}%</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">10Y History &amp; ML Gate</span>
+                <div class="text-2xl font-bold font-mono text-sky-400 mt-1">{{ ds_10y.get('rows', 0) }}</div>
+                <span class="text-[11px] font-mono text-[#64748B]">1Y Taken: {{ sw_ml.get('total_trades', 0) }} / Skipped: {{ sw_ml.get('trades_skipped', 0) }}</span>
+            </div>
+            <div class="vt-card p-5">
+                <span class="text-xs text-[#94A3B8]">Live RSI BUY (Today)</span>
+                <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">{{ take_sigs|length }}</div>
+                <span class="text-[11px] font-mono text-[#64748B]">ML Skipped: {{ rej_sigs|length }} &middot; Date: {{ rsi_live.get('signal_date', '--') if rsi_live else '--' }}</span>
+            </div>
+        </section>
+
+        <!-- Dual Equity Curve (With ML vs Without ML) -->
+        <section class="vt-card p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-white">1-Year Out-of-Sample Equity Curve (With ML vs Baseline)</h2>
+                <span class="text-xs font-mono text-[#94A3B8]">Avg Hold: {{ sw_ml.get('avg_holding_days', 0) }}d &middot; Final Equity: ₹{{ "{:,.2f}".format(sw_ml.get('final_equity_inr', 100000) or 100000) }}</span>
+            </div>
+            <div class="h-64"><canvas id="rsiCurveChart"></canvas></div>
+        </section>
+
+        <!-- Latest Live RSI Strategy Setups (TAKE) & ML-Skipped Triggers -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white">Live Selected RSI BUY Setups ({{ take_sigs|length }})</h2>
+                    <span class="text-[11px] font-mono text-emerald-400">ml_prob &ge; {{ meta.get('optimal_threshold', rsi_meta.get('optimal_threshold', 0.67)) }}</span>
+                </div>
+                <div class="overflow-x-auto max-h-80">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                            <tr><th class="py-2">Symbol</th><th class="py-2">RSI(2)</th><th class="py-2">ML Prob</th><th class="py-2">Entry</th><th class="py-2">SL</th><th class="py-2">Target 1</th></tr>
+                        </thead>
+                        <tbody class="font-mono divide-y divide-white/[0.05]">
+                            {% for s in take_sigs %}
+                            <tr>
+                                <td class="py-2 font-bold text-white">{{ s.symbol }}</td>
+                                <td class="text-sky-300">{{ s.rsi_2 }}</td>
+                                <td class="text-emerald-400 font-semibold">{{ s.ml_prob_pct }}%</td>
+                                <td>₹{{ s.entry_price }}</td>
+                                <td class="text-rose-400">₹{{ s.sl_price }}</td>
+                                <td class="text-emerald-400">₹{{ s.target_price }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="py-4 text-center text-[#64748B]">0 RSI Strategy BUY setups passed the ML threshold in the latest run.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white">Triggered But Not Selected by ML ({{ rej_sigs|length }})</h2>
+                    <span class="text-[11px] font-mono text-amber-400">Logged in Previous Orders Audit</span>
+                </div>
+                <div class="overflow-x-auto max-h-80">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                            <tr><th class="py-2">Symbol</th><th class="py-2">RSI(2)</th><th class="py-2">ML Prob</th><th class="py-2">LGBM / XGB</th><th class="py-2">Status</th></tr>
+                        </thead>
+                        <tbody class="font-mono divide-y divide-white/[0.05]">
+                            {% for r in rej_sigs %}
+                            <tr>
+                                <td class="py-2 font-bold text-[#CBD5E1]">{{ r.symbol }}</td>
+                                <td class="text-[#94A3B8]">{{ r.rsi_2 }}</td>
+                                <td class="text-rose-400">{{ r.ml_prob_pct }}%</td>
+                                <td class="text-[#64748B]">{{ (r.lgbm_prob * 100)|round(1) }}% / {{ (r.xgb_prob * 100)|round(1) }}%</td>
+                                <td><span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/25 text-[10px]">SKIP</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="py-4 text-center text-[#64748B]">No skipped RSI triggers recorded for the latest run.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Model Features & Training Summary -->
+        <section class="vt-card p-5 space-y-3">
+            <h2 class="text-sm font-semibold text-white">Top Ensemble Gain Features ({{ ds_train.get('rows', 0) }} Training Rows &middot; ROC-AUC {{ diag.get('roc_auc', 0) }})</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-mono">
+                {% for f in (diag.get('top_10_features') or [])[:10] %}
+                <div class="p-3 rounded-lg bg-[#0B0F17] border border-white/[0.06]">
+                    <div class="text-[#94A3B8] truncate">{{ f.feature }}</div>
+                    <div class="text-sky-300 font-semibold mt-1">{{ (f.combined_gain_importance * 100)|round(2) }}%</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+
+    <script>
+        if (window.lucide) lucide.createIcons();
+        const eqCurve = {{ eq_curve | tojson }};
+        if (eqCurve && eqCurve.length) {
+            new Chart(document.getElementById('rsiCurveChart'), {
+                type: 'line',
+                data: {
+                    labels: eqCurve.map(p => p.date || ''),
+                    datasets: [
+                        { label: 'RSI Strategy (With ML ₹)', data: eqCurve.map(p => p.equity_with_ml ?? 100000), borderColor: '#10B981', borderWidth: 2, pointRadius: 0 },
+                        { label: 'Baseline (Without ML ₹)', data: eqCurve.map(p => p.equity_without_ml ?? 100000), borderColor: '#64748B', borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#CBD5E1' } } },
+                    scales: { x: { ticks: { color: '#64748B', maxTicksLimit: 8 } }, y: { ticks: { color: '#64748B' } } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

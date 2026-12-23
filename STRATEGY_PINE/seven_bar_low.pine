@@ -1,0 +1,496 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © AlgoNexta
+// Seven Low. Buys a short pullback inside a long uptrend and sells the recovery.
+//
+// Method
+// 1. Trend: the close is above its 200-bar simple average.
+// 2. Entry: the close is the lowest close of the last 7 bars.
+// 3. Exit: the close is the highest close of the last 7 bars, or 15 bars have passed.
+// 4. Added here: an ATR stop (3 ATR of 10 bars) on every trade, a position built in two
+//    levels (60% at the signal, 40% by a limit order 40% of the way to the stop), and one
+//    early target at 1.5R that closes 40%. The rest leaves by rule 3.
+// 5. Risk is halved (grade B) when ATR as a share of price is above its 80th percentile
+//    of the last 252 bars: pullbacks in a nervous market fall further.
+//
+// Research: Connors and Alvarez, "Short Term Trading Strategies That Work" (2008), the
+// "Double 7s" rule. The book rule has no stop and was tested on US index funds before 2008.
+// Later results are weaker and nothing here was re-tested by us: the status table reports
+// this chart's own record.
+//
+// Limits: written for daily charts of index ETFs and indices. Many small wins and a few large
+// losses are the normal shape. A stop changes the book rule: some trades that would have
+// recovered are closed at a loss. Shorts mirror the rules, have no support in the source and
+// are off by default.
+// No repaint: every decision uses closed bars. Orders are sent at the close and fill at the next open.
+// Backtest results describe the past only and do not predict future results. Not financial advice.
+//@version=6
+strategy("Seven Low: 7-Bar Low Pullback Strategy with a Real Stop [AlgoNexta]", shorttitle = "Seven Low", overlay = true, initial_capital = 10000, currency = currency.NONE, default_qty_type = strategy.percent_of_equity, default_qty_value = 10, commission_type = strategy.commission.percent, commission_value = 0.01, slippage = 2, pyramiding = 3, close_entries_rule = "ANY", max_bars_back = 500, max_boxes_count = 300, max_lines_count = 300, max_labels_count = 300)
+
+string NAME = "Seven Low"
+
+string G_SIG = "Pullback signal"
+string G_FLT = "Trend filter and volatility grade"
+
+int    lowLen     = input.int(7, "Entry: lowest close of (bars)", minval = 2, maxval = 50, group = G_SIG, display = display.none)
+int    highLen    = input.int(7, "Exit: highest close of (bars)", minval = 2, maxval = 50, group = G_SIG, display = display.none)
+int    maxBars    = input.int(15, "Time stop (bars, 0 = off)", minval = 0, maxval = 200, group = G_SIG, tooltip = "The trade is closed after this many bars when the exit rule has not appeared.", display = display.none)
+int    atrLen     = input.int(10, "ATR length", minval = 2, maxval = 100, group = G_SIG, display = display.none)
+float  atrMult    = input.float(3.0, "Stop distance (ATR)", minval = 0.5, maxval = 10.0, step = 0.25, group = G_SIG, tooltip = "The source rule has no stop. This one is wide on purpose, so that it ends only the pullbacks that keep falling.", display = display.none)
+bool   allowShort = input.bool(false, "Also trade the short side (mirror rules)", group = G_SIG, tooltip = "Off by default: the source rule is long only.", display = display.none)
+bool   showMa     = input.bool(true, "Show the trend average", group = G_SIG, display = display.none)
+
+int    maLen      = input.int(200, "Trend average length (bars)", minval = 20, maxval = 480, group = G_FLT, display = display.none)
+bool   useVolGr   = input.bool(true, "Lower grade in high volatility", group = G_FLT, tooltip = "ATR divided by the close is ranked against its own last values. Above the limit the trade takes the grade B risk.", display = display.none)
+int    volWin     = input.int(252, "Volatility ranking window (bars)", minval = 50, maxval = 480, group = G_FLT, display = display.none)
+float  volLimit   = input.float(80.0, "Grade B above this percentile", minval = 50.0, maxval = 100.0, step = 5.0, group = G_FLT, display = display.none)
+float  gradeB     = input.float(0.5, "Risk multiplier for grade B", minval = 0.1, maxval = 1.0, step = 0.1, group = G_FLT, display = display.none)
+
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TIER ENGINE, part 1 of 3: inputs. This block is the same in all AlgoNexta Desk strategies;
+// only the default values differ.
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+string G_RISK = "Risk"
+string G_LVL  = "Entry levels: the position is built in steps"
+string G_TP   = "Targets: the position is closed in steps"
+string G_STOP = "Stop management"
+string G_GRD  = "Account guard"
+string G_ALR  = "Alerts"
+string G_VIS  = "Display"
+
+string IM_ONE  = "One entry"
+string IM_PULL = "Scale in on pullbacks (limit orders)"
+string IM_ADD  = "Add on strength (stop orders)"
+string SM_OFF  = "Never"
+string SM_BE   = "To the average entry after target 1"
+string SM_STEP = "To the average entry after target 1, then one target behind"
+string LE_FIX  = "Its fixed target"
+string LE_TRL  = "A trailing stop"
+string LE_NONE = "Only the stop or the strategy's own exit"
+
+float  riskPct  = input.float(1.0, "Risk per trade (% of equity)", minval = 0.1, maxval = 5.0, step = 0.1, group = G_RISK, tooltip = "The planned loss when the stop is hit. Pullback levels: all levels together risk this amount. Adds on strength: level 1 risks this amount and each add carries its own stop 1R behind it, so a reversal through both stops on the bar an add fills can lose up to that add's 1R more. 1R is the distance from the signal bar's close to the initial stop.", display = display.none)
+float  maxLev   = input.float(0.9, "Largest position (multiple of equity)", minval = 0.1, maxval = 20.0, step = 0.1, group = G_RISK, tooltip = "Caps the full position, all levels together, when the stop is very close. With the default 100% margin, keep this below 1.", display = display.none)
+string tradeDir = input.string("Both", "Direction", options = ["Both", "Long only", "Short only"], group = G_RISK, display = display.none)
+
+string inMode  = input.string(IM_PULL, "How the position is built", options = [IM_ONE, IM_PULL, IM_ADD], group = G_LVL, tooltip = "One entry: the whole position at the signal. Scale in on pullbacks: level 1 at the signal, levels 2 and 3 as limit orders at better prices between the entry and the stop; the size is set so that all levels together risk the amount above. Add on strength: level 1 at the signal risks the amount above; levels 2 and 3 are stop orders further along the move, and each add carries its own stop one R behind it.", display = display.none)
+int    nLv     = input.int(2, "Entry levels", minval = 1, maxval = 3, group = G_LVL, display = display.none)
+float  w1      = input.float(60, "Level 1 size (share of the full position, %)", minval = 1, maxval = 100, group = G_LVL, display = display.none)
+float  w2      = input.float(40, "Level 2 size (%)", minval = 1, maxval = 100, group = G_LVL, display = display.none)
+float  w3      = input.float(20, "Level 3 size (%)", minval = 1, maxval = 100, group = G_LVL, tooltip = "The sizes of the active levels are rescaled to total 100%.", display = display.none)
+float  pull2   = input.float(0.4, "Pullback level 2 (R towards the stop)", minval = 0.05, maxval = 0.90, step = 0.05, group = G_LVL, tooltip = "0.35 means: 35% of the way from the first entry to the stop. Used when the strategy does not set its own level prices.", display = display.none)
+float  pull3   = input.float(0.7, "Pullback level 3 (R towards the stop)", minval = 0.10, maxval = 0.95, step = 0.05, group = G_LVL, display = display.none)
+float  add2    = input.float(1.0, "Add level 2 (R beyond the first entry)", minval = 1.0, step = 0.25, group = G_LVL, tooltip = "Adds are placed at least 1R beyond the first entry. An add has its own stop 1R behind it from the bar it fills; from the next bar the common stop moves there too, so the open risk does not grow after that bar.", display = display.none)
+float  add3    = input.float(2.0, "Add level 3 (R beyond the first entry)", minval = 1.0, step = 0.25, group = G_LVL, display = display.none)
+int    lvlBars = input.int(0, "Cancel unfilled levels after (bars, 0 = never)", minval = 0, group = G_LVL, tooltip = "Unfilled pullback levels are also cancelled once target 1 is reached.", display = display.none)
+
+int    nT  = input.int(2, "Number of targets", minval = 1, maxval = 4, group = G_TP, tooltip = "1 to 4 steps. Each step closes part of every filled level at its target. The last active step always closes whatever is left.", display = display.none)
+float  t1R = input.float(1.5, "Target 1 (R)", minval = 0.2, step = 0.25, group = G_TP, display = display.none)
+float  p1  = input.float(40, "Target 1 closes (% of each level)", minval = 1, maxval = 100, group = G_TP, display = display.none)
+float  t2R = input.float(3.0, "Target 2 (R)", minval = 0.2, step = 0.25, group = G_TP, display = display.none)
+float  p2  = input.float(30, "Target 2 closes (% of each level)", minval = 1, maxval = 100, group = G_TP, display = display.none)
+float  t3R = input.float(4.0, "Target 3 (R)", minval = 0.2, step = 0.25, group = G_TP, display = display.none)
+float  p3  = input.float(20, "Target 3 closes (% of each level)", minval = 1, maxval = 100, group = G_TP, display = display.none)
+float  t4R = input.float(6.0, "Target 4 (R)", minval = 0.2, step = 0.25, group = G_TP, tooltip = "Targets are measured in R from the first entry. Keep the sum of the percentages below 100 so that the last step has something left to close.", display = display.none)
+string lastExit  = input.string(LE_NONE, "The last part exits by", options = [LE_FIX, LE_TRL, LE_NONE], group = G_TP, tooltip = "Its fixed target: the last step closes at its own target. A trailing stop: the last step has no target and leaves when the trailing stop is hit. Only the stop or the strategy's own exit: no target and no trailing; the last part rides until the (moved) stop or the strategy's own exit rule.", display = display.none)
+int    trailFrom = input.int(1, "Trailing starts after target", minval = 0, maxval = 3, group = G_TP, tooltip = "0: the stop trails from the entry. 1: after target 1 is reached, and so on. Used only when the last part exits by a trailing stop.", display = display.none)
+float  trailMult = input.float(3.0, "Trailing distance (ATR)", minval = 0.5, step = 0.25, group = G_TP, display = display.none)
+
+string SP_CUSTOM = "Custom (the R values above)"
+string SP_FIB    = "Fibonacci ratios"
+string spacing   = input.string(SP_CUSTOM, "Level and target spacing", options = [SP_CUSTOM, SP_FIB], group = G_TP, tooltip = "Fibonacci ratios replace the R values above: pullback levels at 38.2% and 61.8% of the way to the stop, adds at 1.618R and 2.618R, targets at 1R, 1.618R, 2.618R and 4.236R. The share each step closes stays as set. Fibonacci ratios have no proven statistical edge; they are offered as a common, readable spacing.", display = display.none)
+if spacing == SP_FIB
+    pull2 := 0.382
+    pull3 := 0.618
+    add2  := 1.618
+    add3  := 2.618
+    t1R   := 1.0
+    t2R   := 1.618
+    t3R   := 2.618
+    t4R   := 4.236
+
+string stopMove = input.string(SM_OFF, "Move the stop", options = [SM_OFF, SM_BE, SM_STEP], group = G_STOP, tooltip = "The stop only ever moves in the trade's favour. A move decided on one bar takes effect from the next bar.", display = display.none)
+
+int    maxDayTrades = input.int(0, "Max new positions per day (0 = no limit)", minval = 0, group = G_GRD, display = display.none)
+float  maxDayLoss   = input.float(0.0, "No new entries after a daily loss of % (0 = off)", minval = 0.0, step = 0.5, group = G_GRD, tooltip = "Measured on equity since the first bar of the day. Open trades are not closed by this rule.", display = display.none)
+float  maxDD        = input.float(0.0, "Stop opening trades after a drawdown of % (0 = off)", minval = 0.0, step = 1.0, group = G_GRD, tooltip = "Measured from the highest equity so far. Once the limit is reached, no new position is opened for the rest of the test. For prop-firm style rules.", display = display.none)
+
+bool   alertJson = input.bool(false, "Send alerts as JSON (for webhooks)", group = G_ALR, tooltip = "Off: plain text. On: a JSON object with the event, side, symbol, prices of every level, stop, targets and risk. Create one alert on 'Any alert() function call'.", display = display.none)
+string alertTag  = input.string("", "Extra text field in the JSON (optional)", group = G_ALR, tooltip = "Sent as the field 'tag'. Some webhook receivers use such a field to route or to check a message.", display = display.none)
+bool   alertAdds = input.bool(true, "Alert when an entry level fills", group = G_ALR, display = display.none)
+bool   alertTgts = input.bool(true, "Alert when a target is reached", group = G_ALR, display = display.none)
+
+bool   showLevels = input.bool(true, "Show entry levels, stop and targets", group = G_VIS, display = display.none)
+bool   showZones  = input.bool(true, "Shade the risk and the reward of the open trade", group = G_VIS, tooltip = "Red: from the entry to the stop. Green: from the entry to the furthest target. When the stop has moved past the entry, the area between them turns green: that part is locked in.", display = display.none)
+bool   showTags   = input.bool(false, "Tag every entry on the chart", group = G_VIS, display = display.none)
+bool   showTable  = input.bool(true, "Show status table", group = G_VIS, display = display.none)
+int    drawBars   = input.int(250, "Draw levels and zones for the last N bars (0 = all)", minval = 0, group = G_VIS, tooltip = "Older trades keep only TradingView's own entry and exit marks, so the chart stays readable.", display = display.none)
+string tblPos     = input.string("Top right", "Table position", options = ["Top right", "Top left", "Bottom right", "Bottom left"], group = G_VIS, display = display.none)
+color  upCol      = input.color(#22ab94, "Long / target colour", group = G_VIS, display = display.none)
+color  dnCol      = input.color(#f23645, "Short / stop colour", group = G_VIS, display = display.none)
+
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TIER ENGINE, part 2 of 3: state and order functions (the same in all Desk strategies).
+// One position at a time, built in up to three levels. Level 1 is a market order sent at the
+// close of the signal bar; it fills at the next bar's open. Levels 2 and 3 are resting orders.
+// Every level has its own exit orders, so a level that fills late is protected from its fill.
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+type Trade
+    int   dir   = 0      // 1 long, -1 short, 0 no trade
+    float entry = na     // signal bar close (planned price of level 1)
+    float stop  = na     // live common stop
+    float risk  = na     // 1R as a price distance
+    float q1    = na     // size of each level
+    float q2    = na
+    float q3    = na
+    float e2    = na     // price of level 2
+    float e3    = na
+    bool  f2    = false  // level 2 has filled
+    bool  f3    = false
+    bool  x2    = true   // level 2 is not in use (not planned, or cancelled)
+    bool  x3    = true
+    float t1    = na
+    float t2    = na
+    float t3    = na
+    float t4    = na
+    bool  h1    = false  // price has reached target 1
+    bool  h2    = false
+    bool  h3    = false
+    int   bar   = na     // signal bar
+    int   count = 0      // positions taken so far
+    int   wins  = 0      // positions that ended above the equity they started with
+    float eq0   = na     // equity at the signal
+
+var Trade tr = Trade.new()
+
+// Set by the strategy before each entry: 1 for a full-risk setup, less for a weaker grade.
+var float riskScale = 1.0
+
+// Account guard
+bool      newDay    = timeframe.change("D")
+var float dayEq     = na
+var int   dayTrades = 0
+var float eqPeak    = na
+var bool  halted    = false
+if newDay or na(dayEq)
+    dayEq     := strategy.equity
+    dayTrades := 0
+eqPeak := na(eqPeak) ? strategy.equity : math.max(eqPeak, strategy.equity)
+if maxDD > 0 and (eqPeak - strategy.equity) / eqPeak * 100.0 >= maxDD
+    halted := true
+bool dayOk = not halted and (maxDayTrades == 0 or dayTrades < maxDayTrades) and (maxDayLoss == 0 or (strategy.equity - dayEq) / dayEq * 100.0 > -maxDayLoss)
+
+f_pos(string s) =>
+    s == "Top left" ? position.top_left : s == "Bottom right" ? position.bottom_right : s == "Bottom left" ? position.bottom_left : position.top_right
+
+// The stop that protects more: the higher one for a long, the lower one for a short.
+f_better(int dir, float a, float b) =>
+    dir == 1 ? math.max(a, b) : math.min(a, b)
+
+f_px(float p) =>
+    str.tostring(p, format.mintick)
+
+// One alert per event: plain text, or a JSON object when the JSON option is on.
+f_note(string event, string body, string json) =>
+    string tagPart = alertTag != "" ? ',"tag":"' + alertTag + '"' : ""
+    string msg     = alertJson ? '{"script":"' + NAME + '","event":"' + event + '","symbol":"' + syminfo.ticker + '","timeframe":"' + timeframe.period + '"' + tagPart + json + '}' : NAME + ": " + body
+    alert(msg, alert.freq_once_per_bar_close)
+
+// Call once per bar BEFORE the entry logic: closes the books on a finished trade.
+f_sync(Trade t) =>
+    if t.dir != 0 and strategy.position_size == 0 and bar_index > t.bar
+        strategy.cancel_all()
+        if strategy.equity > t.eq0
+            t.wins := t.wins + 1
+        t.dir := 0
+    t.dir
+
+// Opens a trade if none is open. px2 and px3 are the prices of levels 2 and 3; pass na to use
+// the distances from the inputs. Returns true when the first entry order was sent.
+f_openAt(Trade t, int dir, float stop, float px2, float px3) =>
+    bool  opened = false
+    float dist   = math.abs(close - stop)
+    bool  side   = dir == 1 ? stop < close : stop > close
+    if strategy.position_size == 0 and t.dir == 0 and side and dist > syminfo.mintick * 2
+        int   lv   = inMode == IM_ONE ? 1 : nLv
+        // Planned prices of levels 2 and 3
+        float o2   = inMode == IM_PULL ? -math.min(pull2, pull3) : math.min(add2, add3)
+        float o3   = inMode == IM_PULL ? -math.max(pull2, pull3) : math.max(add2, add3)
+        float e2   = na(px2) ? close + dir * o2 * dist : px2
+        float e3   = na(px3) ? close + dir * o3 * dist : px3
+        // A pullback level must sit between the entry and the stop; an add must sit beyond the entry.
+        bool  ok2  = lv >= 2 and (inMode == IM_PULL ? (e2 - stop) * dir > syminfo.mintick and (close - e2) * dir > 0 : (e2 - close) * dir > 0)
+        bool  ok3  = lv >= 3 and ok2 and (inMode == IM_PULL ? (e3 - stop) * dir > syminfo.mintick and (e2 - e3) * dir > 0 : (e3 - e2) * dir > 0)
+        float wSum = w1 + (ok2 ? w2 : 0.0) + (ok3 ? w3 : 0.0)
+        float s1   = w1 / wSum
+        float s2   = ok2 ? w2 / wSum : 0.0
+        float s3   = ok3 ? w3 / wSum : 0.0
+        // Risk carried by one unit of the full position, as a price distance.
+        // Pullback levels are closer to the stop, so they carry less. Adds are not counted:
+        // each add is protected by its own stop one R behind it.
+        float unit = inMode == IM_PULL ? s1 * dist + s2 * math.abs(e2 - stop) + s3 * math.abs(e3 - stop) : s1 * dist
+        float cash = strategy.equity * riskPct * riskScale / 100.0
+        float full = cash / (unit * syminfo.pointvalue)
+        float cap  = strategy.equity * maxLev / (close * syminfo.pointvalue)
+        full := math.max(0.0, math.min(full, cap))
+        if full * s1 > 0
+            t.dir   := dir
+            t.entry := close
+            t.stop  := stop
+            t.risk  := dist
+            t.q1    := full * s1
+            t.q2    := full * s2
+            t.q3    := full * s3
+            t.e2    := ok2 ? e2 : na
+            t.e3    := ok3 ? e3 : na
+            t.f2    := false
+            t.f3    := false
+            t.x2    := not ok2
+            t.x3    := not ok3
+            t.t1    := close + dir * t1R * dist
+            t.t2    := close + dir * t2R * dist
+            t.t3    := close + dir * t3R * dist
+            t.t4    := close + dir * t4R * dist
+            t.h1    := false
+            t.h2    := false
+            t.h3    := false
+            t.bar   := bar_index
+            t.count := t.count + 1
+            t.eq0   := strategy.equity
+            string pre = dir == 1 ? "L" : "S"
+            strategy.entry(pre + "1", dir == 1 ? strategy.long : strategy.short, qty = t.q1)
+            if ok2
+                if inMode == IM_PULL
+                    strategy.entry(pre + "2", dir == 1 ? strategy.long : strategy.short, qty = t.q2, limit = e2)
+                else
+                    strategy.entry(pre + "2", dir == 1 ? strategy.long : strategy.short, qty = t.q2, stop = e2)
+            if ok3
+                if inMode == IM_PULL
+                    strategy.entry(pre + "3", dir == 1 ? strategy.long : strategy.short, qty = t.q3, limit = e3)
+                else
+                    strategy.entry(pre + "3", dir == 1 ? strategy.long : strategy.short, qty = t.q3, stop = e3)
+            string sideTxt = dir == 1 ? "long" : "short"
+            string lvTxt   = f_px(close) + (ok2 ? ", " + f_px(e2) : "") + (ok3 ? ", " + f_px(e3) : "")
+            string body    = (dir == 1 ? "LONG " : "SHORT ") + syminfo.ticker + " at about " + f_px(close) + (ok2 ? ", further levels " + f_px(e2) + (ok3 ? " and " + f_px(e3) : "") : "") + ", stop " + f_px(stop) + ", target 1 " + f_px(t.t1)
+            string json    = ',"side":"' + sideTxt + '","price":' + str.tostring(close) + ',"levels":[' + str.tostring(close) + (ok2 ? "," + str.tostring(e2) : "") + (ok3 ? "," + str.tostring(e3) : "") + '],"stop":' + str.tostring(stop) + ',"targets":[' + str.tostring(t.t1) + (nT >= 2 ? "," + str.tostring(t.t2) : "") + (nT >= 3 ? "," + str.tostring(t.t3) : "") + (nT >= 4 ? "," + str.tostring(t.t4) : "") + '],"risk_pct":' + str.tostring(riskPct * riskScale)
+            f_note("entry", body, json)
+            opened := true
+    opened
+
+// The usual entry: level prices come from the inputs.
+f_open(Trade t, int dir, float stop) =>
+    f_openAt(t, dir, stop, na, na)
+
+// Closes the whole position at the next bar's open and removes every resting order.
+f_close(Trade t, string why) =>
+    if t.dir != 0 and strategy.position_size != 0 and bar_index > t.bar
+        strategy.cancel_all()
+        strategy.close_all(comment = why)
+        f_note("exit", "position closed on " + syminfo.ticker + " (" + why + ")", ',"reason":"' + why + '"')
+    t.dir
+
+// Exit orders of one entry level: a fixed share of the level's size at each target. A target that is not beyond the level's own price is skipped,
+// so an add never sells at a loss on a target that the first level has already passed.
+f_exits(Trade t, string eid, float lvPrice, float lvQty, float stopPx) =>
+    int d = t.dir
+    if nT >= 2 and not t.h1 and (t.t1 - lvPrice) * d > 0
+        strategy.exit(eid + " T1", eid, qty = lvQty * p1 / 100.0, limit = t.t1, stop = stopPx, comment_profit = "T1", comment_loss = "Stop")
+    if nT >= 3 and not t.h2 and (t.t2 - lvPrice) * d > 0
+        strategy.exit(eid + " T2", eid, qty = lvQty * p2 / 100.0, limit = t.t2, stop = stopPx, comment_profit = "T2", comment_loss = "Stop")
+    if nT >= 4 and not t.h3 and (t.t3 - lvPrice) * d > 0
+        strategy.exit(eid + " T3", eid, qty = lvQty * p3 / 100.0, limit = t.t3, stop = stopPx, comment_profit = "T3", comment_loss = "Stop")
+    float lastT = nT == 1 ? t.t1 : nT == 2 ? t.t2 : nT == 3 ? t.t3 : t.t4
+    float lim   = lastExit == LE_FIX and (lastT - lvPrice) * d > 0 ? lastT : na
+    strategy.exit(eid + " F", eid, limit = lim, stop = stopPx, comment_profit = "Last target", comment_loss = "Stop")
+
+// Call once per bar AFTER the entry logic: records fills and reached targets, moves the stop,
+// and keeps the exit orders of every level up to date. trailPx is the trailing price that the
+// strategy logic proposes, or na for none.
+f_manage(Trade t, float trailPx) =>
+    if t.dir != 0
+        int    d   = t.dir
+        string pre = d == 1 ? "L" : "S"
+        if strategy.position_size != 0
+            // 1. Which levels have filled
+            if strategy.opentrades > 0 and ((not t.x2 and not t.f2) or (not t.x3 and not t.f3))
+                for i = 0 to strategy.opentrades - 1
+                    string eid = strategy.opentrades.entry_id(i)
+                    if eid == pre + "2" and not t.f2
+                        t.f2 := true
+                        if alertAdds
+                            f_note("level2_filled", "level 2 filled on " + syminfo.ticker + " at about " + f_px(t.e2), ',"price":' + str.tostring(t.e2))
+                    if eid == pre + "3" and not t.f3
+                        t.f3 := true
+                        if alertAdds
+                            f_note("level3_filled", "level 3 filled on " + syminfo.ticker + " at about " + f_px(t.e3), ',"price":' + str.tostring(t.e3))
+            // 2. Targets reached
+            if not t.h1 and (d == 1 ? high >= t.t1 : low <= t.t1)
+                t.h1 := true
+                if alertTgts
+                    f_note("target1", "target 1 reached on " + syminfo.ticker, ',"price":' + str.tostring(t.t1))
+            if nT >= 2 and not t.h2 and (d == 1 ? high >= t.t2 : low <= t.t2)
+                t.h2 := true
+                if alertTgts
+                    f_note("target2", "target 2 reached on " + syminfo.ticker, ',"price":' + str.tostring(t.t2))
+            if nT >= 3 and not t.h3 and (d == 1 ? high >= t.t3 : low <= t.t3)
+                t.h3 := true
+                if alertTgts
+                    f_note("target3", "target 3 reached on " + syminfo.ticker, ',"price":' + str.tostring(t.t3))
+            // 3. Unfilled levels: cancelled after target 1 (pullback mode) or after the waiting time
+            bool expire = lvlBars > 0 and bar_index - t.bar >= lvlBars
+            if (inMode == IM_PULL and t.h1) or expire
+                if not t.x2 and not t.f2
+                    strategy.cancel(pre + "2")
+                    t.x2 := true
+                if not t.x3 and not t.f3
+                    strategy.cancel(pre + "3")
+                    t.x3 := true
+            // 4. The common stop
+            float ns = t.stop
+            if inMode == IM_ADD
+                if t.f2
+                    ns := f_better(d, ns, t.e2 - d * t.risk)
+                if t.f3
+                    ns := f_better(d, ns, t.e3 - d * t.risk)
+            if stopMove != SM_OFF and t.h1
+                ns := f_better(d, ns, strategy.position_avg_price)
+            if stopMove == SM_STEP
+                if t.h2
+                    ns := f_better(d, ns, t.t1)
+                if t.h3
+                    ns := f_better(d, ns, t.t2)
+            int hits = (t.h1 ? 1 : 0) + (t.h2 ? 1 : 0) + (t.h3 ? 1 : 0)
+            if lastExit == LE_TRL and hits >= trailFrom and not na(trailPx) and (d == 1 ? trailPx < close : trailPx > close)
+                ns := f_better(d, ns, trailPx)
+            t.stop := ns
+        // 5. Exit orders of every level in use. An add is also protected by its own stop,
+        //    one R behind its price, from the moment it fills.
+        f_exits(t, pre + "1", t.entry, t.q1, t.stop)
+        if not t.x2
+            f_exits(t, pre + "2", t.e2, t.q2, inMode == IM_ADD ? f_better(d, t.stop, t.e2 - d * t.risk) : t.stop)
+        if not t.x3
+            f_exits(t, pre + "3", t.e3, t.q3, inMode == IM_ADD ? f_better(d, t.stop, t.e3 - d * t.risk) : t.stop)
+    t.dir
+
+//──────────────────────────────────────────────────────────────────────────────
+// Strategy logic: trend, 7-bar closing low, exit on a 7-bar closing high
+//──────────────────────────────────────────────────────────────────────────────
+float atr     = ta.atr(atrLen)
+float ma      = ta.sma(close, maLen)
+float loC     = ta.lowest(close, lowLen)
+float hiC     = ta.highest(close, highLen)
+float loCx    = ta.lowest(close, highLen)
+float hiCx    = ta.highest(close, lowLen)
+float atrPct  = close > 0 ? atr / close * 100.0 : na
+float volRank = ta.percentrank(atrPct, volWin)
+int   sinceLo = ta.barssince(close <= loC)
+
+bool upTrend  = not na(ma) and close > ma
+bool dnTrend  = not na(ma) and close < ma
+bool longSig  = upTrend and not na(loC[lowLen]) and close <= loC
+bool shortSig = allowShort and dnTrend and not na(hiCx[lowLen]) and close >= hiCx
+bool gradeA   = not useVolGr or na(volRank) or volRank <= volLimit
+
+f_sync(tr)
+bool opened = false
+if barstate.isconfirmed and dayOk and not na(atr) and atr > 0
+    if longSig and tradeDir != "Short only"
+        riskScale := gradeA ? 1.0 : gradeB
+        opened    := f_open(tr, 1, close - atrMult * atr)
+    else if shortSig and tradeDir != "Long only"
+        riskScale := gradeA ? 1.0 : gradeB
+        opened    := f_open(tr, -1, close + atrMult * atr)
+if opened
+    dayTrades += 1
+
+// Own exit: the recovery has made a 7-bar closing high (low for shorts), or time is up.
+int  held    = tr.dir != 0 ? bar_index - tr.bar : 0
+bool exitSig = tr.dir == 1 ? close >= hiC : tr.dir == -1 ? close <= loCx : false
+if barstate.isconfirmed and tr.dir != 0 and held > 0
+    if exitSig
+        f_close(tr, tr.dir == 1 ? "7-bar high" : "7-bar low")
+    else if maxBars > 0 and held >= maxBars
+        f_close(tr, "Time stop")
+f_manage(tr, na)
+
+plot(showMa ? ma : na, "Trend average", color = color.new(chart.fg_color, 50), linewidth = 2, display = display.all - display.status_line)
+plotshape(longSig and tr.dir == 1 and tr.bar == bar_index, "7-bar low", shape.circle, location.belowbar, color.new(upCol, 30), size = size.tiny, display = display.all - display.status_line)
+plot(volRank, "Volatility percentile", display = display.data_window)
+
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TIER ENGINE, part 3 of 3: level, stop and target lines, status table (the same in all Desk strategies).
+//━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Levels and zones are drawn only on recent bars (input "Draw levels and zones for the last N bars"), so old trades do not crowd the chart.
+bool zRecent = drawBars == 0 or bar_index >= last_bar_index - drawBars
+f_lvl(int i, float price, bool reached) =>
+    showLevels and zRecent and tr.dir != 0 and nT >= i and not reached and not (i == nT and lastExit != LE_FIX) ? price : na
+
+// Zones of the open trade. The series are na outside a trade, so nothing is drawn there.
+int   zDir   = tr.dir
+bool  zNew   = zDir != 0 and zDir != nz(zDir[1])
+float zFar   = nT == 1 ? tr.t1 : nT == 2 ? tr.t2 : nT == 3 ? tr.t3 : tr.t4
+bool  zLock  = zDir != 0 and (tr.stop - tr.entry) * zDir > 0
+pEntry = plot(showZones and zRecent and zDir != 0 and not zNew ? tr.entry : na, "Entry", color = color.new(chart.fg_color, 55), style = plot.style_linebr, display = display.all - display.status_line)
+pStop  = plot(showLevels and zRecent and zDir != 0 and not zNew ? tr.stop : na, "Stop", color = dnCol, style = plot.style_linebr, linewidth = 2, display = display.all - display.status_line)
+pFar   = plot(showZones and zRecent and zDir != 0 and not zNew ? zFar : na, "Furthest target", color = color.new(upCol, 100), style = plot.style_linebr, display = display.pane)
+fill(pEntry, pStop, color = showZones ? color.new(zLock ? upCol : dnCol, 84) : na, title = "Risk zone")
+fill(pEntry, pFar, color = showZones ? color.new(upCol, 90) : na, title = "Reward zone")
+if showTags and zRecent and zNew
+    label.new(bar_index, zDir == 1 ? low : high, zDir == 1 ? "LONG" : "SHORT", style = zDir == 1 ? label.style_label_up : label.style_label_down, color = zDir == 1 ? upCol : dnCol, textcolor = color.white, size = size.small, tooltip = "Entry " + f_px(tr.entry) + ", stop " + f_px(tr.stop) + ", 1R = " + f_px(tr.risk))
+plot(f_lvl(1, tr.t1, tr.h1), "Target 1", color = upCol, style = plot.style_linebr, display = display.all - display.status_line)
+plot(f_lvl(2, tr.t2, tr.h2), "Target 2", color = upCol, style = plot.style_linebr, display = display.all - display.status_line)
+plot(f_lvl(3, tr.t3, tr.h3), "Target 3", color = upCol, style = plot.style_linebr, display = display.all - display.status_line)
+plot(f_lvl(4, tr.t4, false), "Target 4", color = upCol, style = plot.style_linebr, display = display.all - display.status_line)
+plot(showLevels and zRecent and tr.dir != 0 and not tr.x2 and not tr.f2 ? tr.e2 : na, "Entry level 2 (waiting)", color = color.new(chart.fg_color, 45), style = plot.style_circles, display = display.all - display.status_line)
+plot(showLevels and zRecent and tr.dir != 0 and not tr.x3 and not tr.f3 ? tr.e3 : na, "Entry level 3 (waiting)", color = color.new(chart.fg_color, 45), style = plot.style_circles, display = display.all - display.status_line)
+
+var table tb = table.new(f_pos(tblPos), 2, 13, bgcolor = color.new(chart.bg_color, 10), border_color = color.new(chart.fg_color, 85), border_width = 1, frame_color = color.new(chart.fg_color, 70), frame_width = 1)
+
+f_cell(int col, int row, string txt, color c) =>
+    table.cell(tb, col, row, txt, text_color = c, text_size = size.small, text_halign = text.align_left)
+
+// Four rows belong to the strategy; the rest is the same in every Desk strategy.
+f_dash(string k1, string v1, string k2, string v2, string k3, string v3, string k4, string v4) =>
+    if showTable and (barstate.islastconfirmedhistory or barstate.isrealtime)
+        color  fg       = chart.fg_color
+        int    hits     = (tr.h1 ? 1 : 0) + (tr.h2 ? 1 : 0) + (tr.h3 ? 1 : 0)
+        int    planned  = 1 + (tr.x2 and not tr.f2 ? 0 : 1) + (tr.x3 and not tr.f3 ? 0 : 1)
+        int    filled   = 1 + (tr.f2 ? 1 : 0) + (tr.f3 ? 1 : 0)
+        string stateTxt = tr.dir == 0 ? "No trade" : (tr.dir == 1 ? "Long" : "Short") + ", now " + str.tostring((close - tr.entry) * tr.dir / tr.risk, "#.##") + " R"
+        string modeTxt  = inMode == IM_ONE ? "one entry" : inMode == IM_PULL ? "scale in on pullbacks" : "add on strength"
+        string lvTxt    = tr.dir == 0 ? modeTxt + (inMode == IM_ONE ? "" : ", up to " + str.tostring(nLv) + " levels") : str.tostring(filled) + " of " + str.tostring(planned) + " filled, average " + (strategy.position_size != 0 ? f_px(strategy.position_avg_price) : "-")
+        string plan     = str.tostring(t1R) + "R" + (nT >= 2 ? " / " + str.tostring(t2R) + "R" : "") + (nT >= 3 ? " / " + str.tostring(t3R) + "R" : "") + (nT >= 4 ? " / " + str.tostring(t4R) + "R" : "") + (lastExit == LE_TRL ? ", last part trails" : lastExit == LE_NONE ? ", last part rides" : "")
+        string tgtTxt   = tr.dir == 0 ? plan : str.tostring(math.min(hits, nT)) + " of " + str.tostring(nT) + " reached (" + plan + ")"
+        int    done     = tr.dir == 0 ? tr.count : tr.count - 1
+        string posTxt   = str.tostring(tr.count) + (done > 0 ? ", " + str.tostring(100.0 * tr.wins / done, "#") + "% ended in profit" : "")
+        string grdTxt   = halted ? "halted: drawdown limit reached" : not dayOk ? "paused for today" : "active"
+        f_cell(0, 0, NAME, fg)
+        f_cell(1, 0, stateTxt, tr.dir == 1 ? upCol : tr.dir == -1 ? dnCol : fg)
+        f_cell(0, 1, k1, fg)
+        f_cell(1, 1, v1, fg)
+        f_cell(0, 2, k2, fg)
+        f_cell(1, 2, v2, fg)
+        f_cell(0, 3, k3, fg)
+        f_cell(1, 3, v3, fg)
+        f_cell(0, 4, k4, fg)
+        f_cell(1, 4, v4, fg)
+        f_cell(0, 5, "Entry levels", fg)
+        f_cell(1, 5, lvTxt, fg)
+        f_cell(0, 6, "Targets", fg)
+        f_cell(1, 6, tgtTxt, fg)
+        f_cell(0, 7, "Stop", fg)
+        f_cell(1, 7, tr.dir == 0 ? "-" : f_px(tr.stop), fg)
+        f_cell(0, 8, "Positions taken", fg)
+        f_cell(1, 8, posTxt, fg)
+        f_cell(0, 9, "Net result", fg)
+        f_cell(1, 9, str.tostring(strategy.netprofit / strategy.initial_capital * 100.0, "#.#") + "% at " + str.tostring(riskPct, "#.##") + "% risk", fg)
+        f_cell(0, 10, "Profit factor", fg)
+        f_cell(1, 10, strategy.grossloss > 0 ? str.tostring(strategy.grossprofit / strategy.grossloss, "#.##") : "-", fg)
+        f_cell(0, 11, "Largest drawdown", fg)
+        f_cell(1, 11, str.tostring(strategy.max_drawdown / strategy.initial_capital * 100.0, "#.#") + "% of the starting capital", fg)
+        f_cell(0, 12, "Account guard", fg)
+        f_cell(1, 12, grdTxt, halted or not dayOk ? dnCol : fg)
+
+string dTrend = na(ma) ? "waiting for data" : (upTrend ? "above" : "below") + " the " + str.tostring(maLen) + "-bar average"
+string dLow   = na(sinceLo) ? "none yet" : sinceLo == 0 ? "this bar" : str.tostring(sinceLo) + " bars ago"
+string dVol   = not useVolGr ? "off" : na(volRank) ? "waiting for data" : str.tostring(volRank, "#") + "th percentile, grade " + (gradeA ? "A" : "B")
+string dExit  = tr.dir == 0 ? "no trade" : "bar " + str.tostring(held) + (maxBars > 0 ? " of " + str.tostring(maxBars) : "") + ", waits for a " + str.tostring(highLen) + "-bar closing " + (tr.dir == 1 ? "high" : "low")
+f_dash("Trend filter", dTrend, str.tostring(lowLen) + "-bar closing low", dLow, "Volatility", dVol, "Exit rule", dExit)

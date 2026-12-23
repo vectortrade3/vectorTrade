@@ -849,21 +849,26 @@
                 {% endfor %}
                 <a class="primary-link {{ 'active' if active_page in ('failed_strategies', 'global2', 'ma50', 'weekly_snapback', 'ema200_macd', 'ma_regime_sop', 'failed_pairs') else '' }}" href="/failed-strategies">Failed Strategies</a>
                 <a class="primary-link {{ 'active' if active_page == 'orders' else '' }}" href="/orders">Orders</a>
+                <a class="primary-link {{ 'active' if active_page == 'strategy_tester' else '' }}" href="/strategy-tester">Strategy Tester</a>
             </nav>
         </div>
         <div class="nav-status">
+            <a class="primary-link {{ 'active' if active_page == 'ml_lab_rsi2' else '' }}" href="/ml-lab/dip-ladder-rsi2" style="display:inline-flex;align-items:center;gap:6px;">
+                <span>RSI-2 ML Lab</span>
+                <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(16,185,129,0.15);color:#6EE7B7;border:1px solid rgba(16,185,129,0.3);font-family:'JetBrains Mono',monospace;">SANDBOX</span>
+            </a>
             <a class="primary-link {{ 'active' if active_page == 'filter_lab' else '' }}" href="/filter-lab" style="display:inline-flex;align-items:center;gap:6px;">
                 <span>Strategy Filter Lab</span>
                 <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(245,158,11,0.15);color:#FCD34D;border:1px solid rgba(245,158,11,0.3);font-family:'JetBrains Mono',monospace;">SANDBOX</span>
             </a>
             <span class="status-pill">
                 <span class="dot"></span>
-                <span>Local Workspace · Trading Paused</span>
+                <span>Local Workspace · Manual Mode</span>
             </span>
         </div>
     </header>
 
-    {% if active_page not in ('home', 'orders', 'failed_strategies') %}
+    {% if active_page not in ('home', 'orders', 'failed_strategies', 'strategy_tester') %}
     <!-- Secondary Navbar (Common to All Registered Strategy Pages) -->
     <div class="secondary-nav-wrap">
         <div class="secondary-nav">

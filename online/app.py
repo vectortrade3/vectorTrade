@@ -244,8 +244,8 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         except Exception as e:
             logger.debug(f"Could not read curated_pairs.json: {e}")
 
-    # Online dashboard exposes strictly the 2 active trading engines: Global Strategy & Pair Trading (S1).
-    online_strategy_ids = ("global", "pair_trading")
+    # Online dashboard exposes the 3 active trading engines: Global Strategy, Pair Trading (S1) & RSI Strategy.
+    online_strategy_ids = ("global", "pair_trading", "rsi_strategy")
     strategies_count = len(online_strategy_ids)
     active_strategies_count = 0
     try:
@@ -269,6 +269,7 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         cfg_files = {
             "global": PROJECT_ROOT / "strategies" / "global" / "config.json",
             "pair_trading": PROJECT_ROOT / "strategies" / "pairs" / "config.json",
+            "rsi_strategy": PROJECT_ROOT / "strategies" / "dip_ladder_rsi2" / "config.json",
         }
         for sid, cfg_path in cfg_files.items():
             enabled_default = True
@@ -281,7 +282,7 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             if bool(settings_map.get(sid, enabled_default)):
                 active_strategies_count += 1
         if active_strategies_count == 0:
-            active_strategies_count = 2
+            active_strategies_count = 3
 
     strategies_count = active_strategies_count
 
@@ -403,6 +404,51 @@ async def orders_page(request: Request):
             "env": settings.env
         }
     )
+
+
+@app.get("/previous-orders", response_class=HTMLResponse)
+async def previous_orders_page(request: Request, date: Optional[str] = Query(None)):
+    """Renders the Previous Orders calendar audit page tracking Selected & Not-Selected signals across all 3 strategies."""
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url="/login?next=/previous-orders", status_code=303)
+
+    from core.schedule_utils import get_ist_today
+    stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(stats)
+    db_health = db_manager.ping()
+
+    target_date = (str(date).strip()[:10] if date else "")
+    if not target_date:
+        latest_sig_date = str(stats.get("latest_date") or "").strip()[:10]
+        target_date = latest_sig_date or get_ist_today().strftime("%Y-%m-%d")
+
+    audit_data = orders_service.get_previous_orders_by_date(query_date=target_date)
+    if not date and not audit_data.get("orders") and audit_data.get("available_dates"):
+        target_date = audit_data["available_dates"][0]
+        audit_data = orders_service.get_previous_orders_by_date(query_date=target_date)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="previous_orders.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": stats,
+            "db_health": db_health,
+            "query_date": target_date,
+            "audit_data": audit_data,
+            **nav_ctx,
+            "env": settings.env,
+        },
+    )
+
+
+@app.get("/api/previous-orders")
+async def get_previous_orders_api(date: Optional[str] = Query(None, description="Target date YYYY-MM-DD")):
+    """Returns selected & non-selected candidate orders across Global, Pair & RSI strategies for a calendar date."""
+    res = orders_service.get_previous_orders_by_date(query_date=date)
+    return JSONResponse(res)
 
 
 @app.get("/megabull", response_class=HTMLResponse)
@@ -669,8 +715,10 @@ async def get_latest_synced_signals():
         "signal_date": doc.get("signal_date", "--"),
         "global_count": doc.get("global_count", len(doc.get("global_signals", []))),
         "pair_count": doc.get("pair_count", len(doc.get("pair_signals", []))),
+        "rsi_count": doc.get("rsi_count", len(doc.get("rsi_signals", []))),
         "global_signals": doc.get("global_signals", []),
         "pair_signals": doc.get("pair_signals", []),
+        "rsi_signals": doc.get("rsi_signals", []),
         "synced_at": doc.get("synced_at", ""),
     }
 
@@ -1550,8 +1598,68 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
             "pair_v4_5y": pair_v4_5y,
             "pair_suite_bundle": pair_suite_bundle,
             "pair_suite_meta": pair_suite_meta,
+            "rsi_bundle": _load_rsi_strategy_bundle(),
             **nav_ctx
         }
+    )
+
+
+def _load_rsi_strategy_bundle() -> Dict[str, Any]:
+    """Loads real RSI Strategy comparison_1y.json, dataset_summary.json, and model_metadata.json."""
+    rsi_dir = PROJECT_ROOT / "strategies" / "dip_ladder_rsi2"
+    comparison: Dict[str, Any] = {}
+    dataset_sum: Dict[str, Any] = {}
+    model_meta: Dict[str, Any] = {}
+    for key, fp in (
+        ("comparison", rsi_dir / "results" / "comparison_1y.json"),
+        ("dataset_sum", rsi_dir / "results" / "dataset_summary.json"),
+        ("model_meta", rsi_dir / "models" / "model_metadata.json"),
+    ):
+        if fp.exists():
+            try:
+                with open(fp, "r", encoding="utf-8") as f:
+                    if key == "comparison":
+                        comparison = json.load(f)
+                    elif key == "dataset_sum":
+                        dataset_sum = json.load(f)
+                    else:
+                        model_meta = json.load(f)
+            except Exception:
+                pass
+    return {"comparison": comparison, "dataset_summary": dataset_sum, "model_metadata": model_meta}
+
+
+@app.get("/strategies/rsi", response_class=HTMLResponse)
+@app.get("/strategy/rsi", response_class=HTMLResponse)
+async def rsi_strategy_online_page(request: Request):
+    """Renders the dedicated RSI Strategy (Dip Ladder RSI-2 + LGBM/XGB Ensemble) detail & live signal page."""
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url="/login?next=/strategies/rsi", status_code=303)
+    live_stats = orders_service.get_order_summary_stats()
+    nav_ctx = _get_nav_context(live_stats)
+    rsi_bundle = _load_rsi_strategy_bundle()
+    prog = cloud_pipeline_service.get_progress()
+    rsi_live = prog.get("rsi_live") or {}
+    if not rsi_live:
+        try:
+            from offline import rsi_live_service
+            rsi_live = rsi_live_service.get_rsi_live_predictions()
+        except Exception:
+            rsi_live = {}
+    return templates.TemplateResponse(
+        request=request,
+        name="strategy_rsi_detail.html",
+        context={
+            "app_name": settings.app_name,
+            "user": user,
+            "stats": live_stats,
+            "rsi_comparison": rsi_bundle.get("comparison") or {},
+            "rsi_dataset": rsi_bundle.get("dataset_summary") or {},
+            "rsi_meta": rsi_bundle.get("model_metadata") or {},
+            "rsi_live": rsi_live,
+            **nav_ctx,
+        },
     )
 
 

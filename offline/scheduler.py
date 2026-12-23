@@ -475,7 +475,10 @@ class OfflineDailyScheduler:
             load_dotenv(BASE_DIR / ".env", override=False)
         except Exception:
             pass
-        if str(os.environ.get("AUTO_ANALYSIS_ENABLED", "true")).strip().lower() in ("0", "false", "no", "off"):
+        if str(os.environ.get("OFFLINE_AUTO_SCHEDULER_ENABLED", "false")).strip().lower() not in ("1", "true", "yes", "on"):
+            logger.info("[Scheduler] Offline manual-only mode active (OFFLINE_AUTO_SCHEDULER_ENABLED=false).")
+            return
+        if str(os.environ.get("AUTO_ANALYSIS_ENABLED", "false")).strip().lower() in ("0", "false", "no", "off"):
             logger.info("[Scheduler] Auto-analysis scheduler is switched off (AUTO_ANALYSIS_ENABLED=false).")
             return
         with self._lock:

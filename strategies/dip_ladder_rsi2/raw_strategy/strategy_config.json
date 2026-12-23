@@ -1,0 +1,98 @@
+{
+  "strategy_id": "dip_ladder_rsi2",
+  "strategy_name": "Dip Ladder: RSI-2 Pullback Strategy [AlgoNexta]",
+  "short_title": "Dip Ladder",
+  "version": "1.0.0",
+  "pine_version": 6,
+  "enabled": false,
+  "research_only": true,
+  "source_file": "strategies/dip_ladder_rsi2/raw_strategy/dip_ladder_rsi2.pine",
+  "direction": "Long only",
+  "pyramiding": 0,
+  "parameters": {
+    "trendLen": 200,
+    "rsiLen": 2,
+    "buyBelow": 10.0,
+    "sellAbv": 90.0,
+    "exitLen": 5,
+    "stopAtr": 2.5,
+    "maxBars": 10,
+    "stopWait": 0,
+    "riskPct": 1.0,
+    "maxLev": 0.9,
+    "tradeDir": "Long only",
+    "nT": 2,
+    "t1R": 0.75,
+    "p1": 50.0,
+    "t2R": 2.0,
+    "p2": 30.0,
+    "t3R": 3.0,
+    "p3": 20.0,
+    "t4R": 4.0,
+    "lastExit": "Only the stop or the strategy's own exit",
+    "trailFrom": 1,
+    "trailMult": 3.0,
+    "stopMove": "To entry after target 1",
+    "maxDayTrades": 0,
+    "maxDayLoss": 0.0,
+    "showLevels": true,
+    "showTable": true,
+    "showZones": true,
+    "showTags": false,
+    "tblPos": "Bottom right",
+    "upCol": "#22ab94",
+    "dnCol": "#f23645"
+  },
+  "indicators": {
+    "trend_sma": {
+      "function": "ta.sma",
+      "source": "close",
+      "length": 200
+    },
+    "exit_sma": {
+      "function": "ta.sma",
+      "source": "close",
+      "length": 5
+    },
+    "rsi": {
+      "function": "ta.rsi",
+      "source": "close",
+      "length": 2
+    },
+    "atr": {
+      "function": "ta.atr",
+      "length": 14
+    }
+  },
+  "entry_rules": {
+    "long_condition": "close > ta.sma(close, trendLen) and ta.rsi(close, rsiLen) < buyBelow",
+    "short_condition": "close < ta.sma(close, trendLen) and ta.rsi(close, rsiLen) > sellAbv",
+    "active_direction": "Long only",
+    "wait_bars_after_stop": 0
+  },
+  "exit_rules": {
+    "ladder_targets": 2,
+    "target_1_r": 0.75,
+    "target_1_close_pct": 50.0,
+    "last_part_exit": "Only the stop or the strategy's own exit",
+    "bounce_exit_long": "close > ta.sma(close, exitLen) on confirmed bar close -> fill next bar open",
+    "time_exit_max_bars": 10
+  },
+  "risk_rules": {
+    "initial_stop_atr_mult": 2.5,
+    "stop_formula_long": "close[signal] - stopAtr * atr(14)[signal]",
+    "stop_management": "To entry after target 1",
+    "stop_move_effective": "Next bar after Target 1 hit (moves stop to actual entry price)"
+  },
+  "execution_rules": {
+    "fill_timing": "next_bar_open",
+    "process_orders_on_close": false,
+    "commission_per_leg": 0.0,
+    "round_trip_cost_pct": 0.0,
+    "per_leg_cost_pct": 0.0,
+    "slippage": 0.0,
+    "taxes": 0.0,
+    "cost_model": "zero_cost_gross_pure_edge",
+    "unconstrained_mode": true
+  }
+}

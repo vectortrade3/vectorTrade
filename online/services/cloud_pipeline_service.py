@@ -111,6 +111,7 @@ class CloudPipelineService:
         # Attach latest 1-day predictions when completed
         global_live: Dict[str, Any] = {}
         pair_live: Dict[str, Any] = {}
+        rsi_live: Dict[str, Any] = {}
         if prog.get("status") != "RUNNING":
             try:
                 from offline import json_manager
@@ -123,12 +124,24 @@ class CloudPipelineService:
                             snap.pop("_id", None)
                             da = snap
                 global_live = {
-                    "up_signals": da.get("global_signals") or [t for t in (da.get("finalized_trades") or []) if "pair" not in str(t.get("strategy", "")).lower()],
+                    "up_signals": da.get("global_signals") or [
+                        t for t in (da.get("finalized_trades") or [])
+                        if "global" in str(t.get("strategy", "")).lower()
+                    ],
                     "signal_date": da.get("signal_date", prog.get("signal_date", "--")),
                     "execution_date": da.get("execution_date", prog.get("execution_date", "--")),
                 }
                 pair_live = {
                     "pair_signals": da.get("pair_signals") or [],
+                    "signal_date": da.get("signal_date", prog.get("signal_date", "--")),
+                    "execution_date": da.get("execution_date", prog.get("execution_date", "--")),
+                }
+                rsi_live = {
+                    "up_signals": da.get("rsi_signals") or [
+                        t for t in (da.get("finalized_trades") or [])
+                        if "rsi" in str(t.get("strategy", "")).lower()
+                    ],
+                    "rejected_signals": da.get("rsi_rejected_signals") or [],
                     "signal_date": da.get("signal_date", prog.get("signal_date", "--")),
                     "execution_date": da.get("execution_date", prog.get("execution_date", "--")),
                 }
@@ -143,7 +156,7 @@ class CloudPipelineService:
                 "percentage": 0.0,
                 "message": "Click 'Download, Save & Analyse Market' or wait for 4:00 PM IST auto-run.",
             }
-        return {**prog, "global_live": global_live, "pair_live": pair_live}
+        return {**prog, "global_live": global_live, "pair_live": pair_live, "rsi_live": rsi_live}
 
     def is_running(self) -> bool:
         with self._lock:
@@ -188,7 +201,7 @@ class CloudPipelineService:
     def _run_worker(self, force: bool, trigger: str) -> None:
         try:
             from offline.downloader import run_stock_download_pipeline
-            from offline import global_strategy_service, pair_live_service
+            from offline import global_strategy_service, pair_live_service, rsi_live_service
             from offline.mongo_syncer import MongoSyncer
             from strategies.manager import StrategyManager
 
@@ -199,8 +212,10 @@ class CloudPipelineService:
             exec_date = get_next_working_date().strftime("%Y-%m-%d")
             today_ist_str = get_ist_today().strftime("%Y-%m-%d")
 
+            StrategyManager.initialize(force_reload=True)
             global_on = StrategyManager.is_strategy_enabled("global")
             pairs_on = StrategyManager.is_strategy_enabled("pair_trading") or StrategyManager.is_strategy_enabled("pairs")
+            rsi_on = StrategyManager.is_strategy_enabled("rsi_strategy") or StrategyManager.is_strategy_enabled("RSI Strategy")
 
             ml_res: Dict[str, Any] = {
                 "status": "SKIPPED",
@@ -304,21 +319,65 @@ class CloudPipelineService:
                     save_features_csv=False,
                 )
 
+            rsi_res: Dict[str, Any] = {
+                "status": "SKIPPED",
+                "signal_date": pair_res.get("signal_date", ml_res.get("signal_date", today_ist_str)),
+                "execution_date": exec_date,
+                "evaluated_stocks": 0,
+                "triggered_count": 0,
+                "up_signals_count": 0,
+                "rejected_count": 0,
+                "up_signals": [],
+                "rejected_signals": [],
+                "all_candidates": [],
+            }
+            if rsi_on:
+                self._write_progress({
+                    "status": "RUNNING",
+                    "trigger": trigger,
+                    "phase": "Step 4/6 · Analysing RSI Strategy (LGBM + XGB)",
+                    "step": "RSI_ANALYSIS",
+                    "percentage": 83.0,
+                    "current_stock": "",
+                    "execution_date": exec_date,
+                    "message": "Evaluating NSE 200 equities with Dip Ladder RSI-2 & scoring frozen LightGBM+XGBoost ensemble...",
+                })
+
+                def _rsi_cb(stage: str, idx: int, total: int, sym: str):
+                    if stage == "COMPUTING_RSI":
+                        frac = idx / max(1, total)
+                        self._write_progress({
+                            "status": "RUNNING",
+                            "trigger": trigger,
+                            "phase": "Step 4/6 · Analysing RSI Strategy (LGBM + XGB)",
+                            "step": "RSI_ANALYSIS",
+                            "percentage": round(83.0 + frac * 7.0, 1),
+                            "current_stock": sym,
+                            "execution_date": exec_date,
+                            "message": f"Scoring RSI-2 & ATR features for {sym} ({idx}/{total})...",
+                        })
+
+                rsi_res = rsi_live_service.run_rsi_live_inference(
+                    progress_cb=_rsi_cb,
+                    save_features_csv=False,
+                )
+
             self._write_progress({
                 "status": "RUNNING",
                 "trigger": trigger,
-                "phase": "Step 4/5 · Syncing Signals to MongoDB",
+                "phase": "Step 5/6 · Syncing Signals & Audit to MongoDB",
                 "step": "MONGO_SYNC",
-                "percentage": 90.0,
+                "percentage": 92.0,
                 "current_stock": exec_date,
                 "execution_date": exec_date,
-                "message": f"Replacing stale setups and syncing signals for {exec_date}...",
+                "message": f"Replacing stale setups and syncing Global + Pair + RSI signals for {exec_date}...",
             })
 
             mongo_res = MongoSyncer().sync_home_analysis_to_mongo(
                 global_payload=ml_res,
                 pair_payload=pair_res,
                 execution_date=exec_date,
+                rsi_payload=rsi_res,
             )
 
             # Invalidate online caches & immediately auto-stage confirmed orders for next trading session
@@ -326,19 +385,23 @@ class CloudPipelineService:
                 from online.services.orders_service import orders_service
                 from online.services.risk_calculator import risk_calculator
                 orders_service.invalidate_cache()
-                risk_calculator.invalidate_cache()
+                if hasattr(risk_calculator, "invalidate_cache"):
+                    risk_calculator.invalidate_cache()
                 risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
             except Exception as stg_err:
-                logger.debug(f"Post-sync auto-stage skipped: {stg_err}")
+                logger.warning(f"Post-sync auto-stage skipped: {stg_err}")
 
             up_count = int(ml_res.get("up_signals_count", 0) or 0)
             eval_count = int(ml_res.get("evaluated_stocks", 0) or 0)
             pair_count = int(pair_res.get("pair_signals_count", 0) or 0)
             eval_pairs = int(pair_res.get("evaluated_pairs", 0) or 0)
+            rsi_count = int(rsi_res.get("up_signals_count", 0) or 0)
+            rsi_trig = int(rsi_res.get("triggered_count", 0) or 0)
+            rsi_rej = int(rsi_res.get("rejected_count", 0) or 0)
             sig_date = (
                 ml_res.get("signal_date")
                 if ml_res.get("signal_date") not in (None, "--")
-                else pair_res.get("signal_date", today_ist_str)
+                else (rsi_res.get("signal_date") if rsi_res.get("signal_date") not in (None, "--") else pair_res.get("signal_date", today_ist_str))
             )
             skip_note = "Skipped download (already synced today); " if dl_skipped else f"{rows_appended} bars synced; "
             mongo_note = (
@@ -351,7 +414,7 @@ class CloudPipelineService:
                 "status": "COMPLETED",
                 "trigger": trigger,
                 "last_completed_ist_date": today_ist_str,
-                "phase": "Step 5/5 · Results Ready",
+                "phase": "Step 6/6 · Results Ready",
                 "step": "COMPLETED",
                 "percentage": 100.0,
                 "current_stock": "ALL",
@@ -359,17 +422,21 @@ class CloudPipelineService:
                 "download_skipped": dl_skipped,
                 "global_enabled": global_on,
                 "pairs_enabled": pairs_on,
+                "rsi_enabled": rsi_on,
                 "signal_date": sig_date,
                 "execution_date": exec_date,
                 "evaluated_stocks": eval_count,
                 "up_signals_count": up_count,
                 "evaluated_pairs": eval_pairs,
                 "pair_signals_count": pair_count,
+                "rsi_triggered_count": rsi_trig,
+                "rsi_signals_count": rsi_count,
+                "rsi_rejected_count": rsi_rej,
                 "mongo_sync_status": mongo_res.get("status"),
                 "mongo_synced_count": mongo_res.get("synced_count", 0),
                 "message": (
                     f"Done ({skip_note}signal date {sig_date}, order date {exec_date}): "
-                    f"{up_count} Global BUY & {pair_count} Pair S1 setups · {mongo_note}."
+                    f"{up_count} Global BUY, {pair_count} Pair S1 & {rsi_count} RSI BUY ({rsi_rej} ML-skipped) · {mongo_note}."
                 ),
             })
         except Exception as e:

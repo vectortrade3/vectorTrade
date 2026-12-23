@@ -1,0 +1,35 @@
+//@version=6
+strategy("Time Series Momentum Effect", overlay=true, initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1, slippage=1, process_orders_on_close=false)
+
+momPeriod = input.int(252, "Momentum Lookback Days (12M)", minval=20)
+volPeriod = input.int(60, "Volatility Window Days (3M)", minval=10)
+targetVol = input.float(0.10, "Target Annualized Volatility", minval=0.01, step=0.01)
+leverageCap = input.float(4.0, "Max Volatility Leverage Cap", minval=0.5, step=0.5)
+allowShort = input.bool(true, "Short Negative Momentum Assets")
+useMonthlyRebalance = input.bool(true, "Rebalance Monthly Only")
+
+perf12m = close / close[momPeriod] - 1.0
+dailyRet = close / close[1] - 1.0
+annVol = ta.stdev(dailyRet, volPeriod) * math.sqrt(252.0)
+volScale = not na(annVol) and annVol > 0.0001 ? math.min(leverageCap, targetVol / annVol) : 1.0
+
+isNewMonth = timeframe.change("M")
+rebalanceNow = not useMonthlyRebalance or isNewMonth
+
+longSignal = rebalanceNow and not na(perf12m) and perf12m > 0.0 and volScale > 0.0
+shortSignal = rebalanceNow and not na(perf12m) and perf12m < 0.0 and volScale > 0.0
+
+if longSignal
+    if strategy.position_size < 0
+        strategy.close("Short", comment="Flip to Long")
+    if strategy.position_size <= 0
+        strategy.entry("Long", strategy.long)
+
+if shortSignal
+    if strategy.position_size > 0
+        strategy.close("Long", comment="Exit Long")
+    if allowShort and strategy.position_size >= 0
+        strategy.entry("Short", strategy.short)
+
+plotshape(longSignal and strategy.position_size <= 0, title="Long", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="BUY")
+plotshape(shortSignal and strategy.position_size > 0, title="Exit/Short", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="SELL")

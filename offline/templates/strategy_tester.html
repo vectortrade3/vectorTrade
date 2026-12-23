@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strategy Tester (TradingView Pine) — VectorTrade Offline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .vt-card { background: #121722; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+        .vt-subcard { background: #0A0D14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; }
+        .vt-input {
+            background: #0A0D14; color: #F1F5F9; border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px; padding: 8px 10px; font-size: 13px;
+        }
+        .vt-input:focus { outline: none; border-color: #38BDF8; }
+        .horizon-btn {
+            padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.10); background: #161C28; color: #94A3B8; cursor: pointer;
+        }
+        .horizon-btn.active { background: #2563EB; color: #FFFFFF; border-color: #3B82F6; }
+        .strat-tab-btn {
+            padding: 8px 14px; border-radius: 9px; font-size: 12px; font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            border: 1px solid rgba(255,255,255,0.10); background: #0A0D14; color: #94A3B8; cursor: pointer;
+            transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .strat-tab-btn:hover { color: #F1F5F9; border-color: rgba(56,189,248,0.4); }
+        .strat-tab-btn.active { background: #1E293B; color: #FFFFFF; border-color: #38BDF8; }
+        .dropzone {
+            border: 2px dashed rgba(56, 189, 248, 0.35);
+            background: rgba(15, 23, 42, 0.55);
+            border-radius: 12px;
+            transition: all 0.15s ease;
+        }
+        .dropzone.dragover {
+            border-color: #38BDF8;
+            background: rgba(37, 99, 235, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    {% include '_offline_nav.html' %}
+
+    <main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <!-- Page Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h1 class="text-2xl font-bold text-white tracking-tight">TradingView Pine Script Strategy Tester</h1>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">PINE v4 / v5 / v6</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">MULTI-FILE BATCH · .PINE / .TXT</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">MANUAL CLICK ONLY</span>
+                </div>
+                <p class="text-sm text-[#94A3B8] mt-1">
+                    Drag &amp; drop multiple <code class="text-sky-300">.pine</code> or <code class="text-sky-300">.txt</code> strategy files (or paste a single script). Validates every file first, flags broken scripts, and scans all {{ available_symbols|length }} NSE stocks in a single multi-core traversal across 1Y (252d), 3Y (756d), and 5Y (1260d).
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="loadSampleIndicator()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#19202E] hover:bg-[#222A3A] text-neutral-300 border border-white/10 cursor-pointer">
+                    Load Sample Script
+                </button>
+                <button type="button" onclick="clearAllInputs()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#19202E] hover:bg-[#222A3A] text-rose-300 border border-white/10 cursor-pointer">
+                    Clear All
+                </button>
+            </div>
+        </div>
+
+        <!-- Workbench Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Left: Multi-File Upload + Code Editor (2 cols) -->
+            <div class="lg:col-span-2 vt-card p-5 space-y-4">
+                <!-- Batch Multi-File Drag & Drop Zone -->
+                <div id="batchDropzone" class="dropzone p-4 text-center cursor-pointer" onclick="document.getElementById('batchFileInput').click()">
+                    <input id="batchFileInput" type="file" multiple accept=".pine,.txt,.pinescript" class="hidden" onchange="handleFilesSelected(this.files)">
+                    <div class="text-sm font-semibold text-white">
+                        Drop multiple <span class="text-sky-300 font-mono">.pine</span> or <span class="text-sky-300 font-mono">.txt</span> strategy files here, or <span class="text-sky-400 underline">Browse Files</span>
+                    </div>
+                    <div class="text-xs font-mono text-[#94A3B8] mt-1">
+                        Recommended file extensions: <span class="text-white">.pine</span> (TradingView native) or <span class="text-white">.txt</span> (Plain Text) · Each filename becomes its result tab
+                    </div>
+                </div>
+
+                <!-- Queued Files Strip -->
+                <div id="queuedFilesWrap" class="hidden space-y-2">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="text-sky-300 font-semibold">Queued Strategy Files (<span id="queuedFilesCount">0</span>)</span>
+                        <button type="button" onclick="clearUploadedFiles()" class="text-rose-400 hover:text-rose-300 cursor-pointer">Clear Uploaded Files</button>
+                    </div>
+                    <div id="queuedFilesList" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Single Script Editor (Used directly when no files uploaded, or click a queued file to preview) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span id="editorHeaderLabel" class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Single Script Editor (Fallback when no files queued)</span>
+                            <span id="editorLineCount" class="text-[11px] font-mono text-[#64748B]">0 lines</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-[#94A3B8]">Supports strategy.entry/exit, plotshape, label.new, alertcondition</span>
+                    </div>
+
+                    <textarea id="pineSourceInput" rows="12" spellcheck="false"
+                        oninput="updateLineCount()"
+                        placeholder="//@version=6&#10;strategy(&quot;My TradingView Strategy&quot;, overlay=true)&#10;// Drop multiple .pine/.txt files above OR paste a single TradingView script here..."
+                        class="w-full rounded-xl bg-[#07090E] border border-white/12 p-4 font-mono text-xs leading-5 text-slate-100 focus:outline-none focus:border-sky-500 resize-y"></textarea>
+                </div>
+
+                <!-- Validation Banner & Per-File Validation List -->
+                <div id="validationBanner" class="hidden rounded-xl px-4 py-3 text-xs font-mono border"></div>
+                <div id="batchValidationList" class="hidden space-y-1.5"></div>
+
+                <!-- Action Buttons & Live Progress Bar -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btnValidateOnly" type="button" onclick="validatePineScripts()"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold bg-[#19202E] hover:bg-[#232C3E] text-sky-300 border border-sky-500/30 cursor-pointer transition-colors">
+                            1. Check &amp; Validate
+                        </button>
+                        <button id="btnRunBacktest" type="button" onclick="runPineBacktests()"
+                            class="px-5 py-2 rounded-lg text-xs font-semibold bg-[#2563EB] hover:bg-blue-500 text-white cursor-pointer transition-colors">
+                            2. Validate &amp; Run 1Y / 3Y / 5Y Backtest
+                        </button>
+                        <button id="btnExportExcel" type="button" onclick="exportResultsExcel()" disabled
+                            title="Run analysis on 1 or more strategies to enable Excel export"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-400/30 transition-colors opacity-50 cursor-not-allowed">
+                            3. Export Excel (.xlsx)
+                        </button>
+                    </div>
+                    <span id="runElapsedBadge" class="text-xs font-mono text-[#94A3B8]"></span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div id="testerProgressWrap" class="hidden pt-1 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span id="testerProgressStage" class="text-sky-300">RUNNING</span>
+                        <span id="testerProgressPct" class="text-white font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-[#07090E] border border-white/10 overflow-hidden">
+                        <div id="testerProgressBar" class="h-full bg-gradient-to-r from-blue-600 to-sky-400 transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <div id="testerProgressMsg" class="text-[11px] font-mono text-[#94A3B8]">Initializing...</div>
+                </div>
+            </div>
+
+            <!-- Right: Execution Settings & Script Inspector -->
+            <div class="vt-card p-5 space-y-4">
+                <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Backtest Configuration</h2>
+
+                <div class="space-y-3 text-xs">
+                    <div>
+                        <label class="block text-[#94A3B8] mb-1">Market Universe Scope (1D Daily)</label>
+                        <select id="cfgSymbolScope" onchange="onScopeChange()" class="w-full vt-input font-mono">
+                            <option value="ALL">ALL ({{ available_symbols|length }} NSE Stocks — Portfolio)</option>
+                            {% for sym in available_symbols %}
+                            <option value="{{ sym }}">{{ sym }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[#94A3B8] mb-1">Capital (₹)</label>
+                            <input id="cfgCapital" type="number" value="100000" min="1000" step="1000" class="w-full vt-input font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[#94A3B8] mb-1">Max Open Stocks</label>
+                            <input id="cfgMaxPositions" type="number" value="10" min="1" max="150" class="w-full vt-input font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[#94A3B8] mb-1">Comm %/Leg (Blank=Script)</label>
+                            <input id="cfgCommission" type="number" step="0.01" min="0" placeholder="Auto" class="w-full vt-input font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[#94A3B8] mb-1">Indicator Signal Mode</label>
+                            <select id="cfgDirectionMode" class="w-full vt-input font-mono">
+                                <option value="long_only">Long Only (Buy / Exit)</option>
+                                <option value="long_short">Long &amp; Short Reversal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inspector Summary -->
+                <div class="pt-2 border-t border-white/[0.08] space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Active Script Spec</span>
+                        <span id="inspModeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#94A3B8]">Not Checked</span>
+                    </div>
+                    <div id="inspectorBox" class="vt-subcard p-3 text-xs font-mono text-[#94A3B8] space-y-1.5">
+                        Upload 1 or more <code class="text-sky-300">.pine</code> / <code class="text-sky-300">.txt</code> files (or paste code) and click <strong class="text-white">Check &amp; Validate</strong>.
+                    </div>
+                </div>
+
+                <!-- Dynamic Pine Inputs (populated for single pasted script) -->
+                <div id="pineInputsSection" class="hidden pt-2 border-t border-white/[0.08] space-y-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Script Parameters (Editable)</span>
+                    <div id="pineInputsGrid" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Dashboard (Hidden until backtest completes or a saved strategy is opened) -->
+        <section id="resultsDashboard" class="hidden space-y-6">
+            <!-- Strategy File Validation & Quick Cross-Strategy Comparison (shown when 2+ files or errors present) -->
+            <div id="batchOverviewCard" class="hidden vt-card p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Multi-Strategy Batch Summary (Single-Traversal Run)</h2>
+                        <p id="batchOverviewSub" class="text-xs font-mono text-[#94A3B8]"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="saveSelectedBatchStrategies()"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/90 hover:bg-amber-400 text-slate-950 cursor-pointer transition-colors">
+                            Save Selected to Library
+                        </button>
+                    </div>
+                </div>
+                <div id="batchRunValidationBanner" class="hidden space-y-1.5"></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center text-xs font-mono whitespace-nowrap">
+                        <thead>
+                            <tr class="text-[#94A3B8] border-b border-white/10 uppercase">
+                                <th class="py-2 px-2"><input id="batchSelectAllChk" type="checkbox" checked onchange="toggleAllBatchCheckboxes(this.checked)" class="accent-sky-400 cursor-pointer" title="Select / Deselect All"></th>
+                                <th class="py-2 px-3">File / Tab</th>
+                                <th class="py-2 px-3">Signal Mode</th>
+                                <th class="py-2 px-3">1Y Net %</th>
+                                <th class="py-2 px-3">3Y Net %</th>
+                                <th class="py-2 px-3">5Y Net %</th>
+                                <th class="py-2 px-3">5Y All-Trig %</th>
+                                <th class="py-2 px-3">5Y WR %</th>
+                                <th class="py-2 px-3">5Y Max DD %</th>
+                                <th class="py-2 px-3">5Y Trades (P / SL / N)</th>
+                                <th class="py-2 px-3">Avg Hold (All / Profit)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchComparisonRows" class="divide-y divide-white/[0.05]"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Save Status Feedback Banner -->
+            <div id="saveActionBanner" class="hidden rounded-xl px-4 py-2.5 text-xs font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300"></div>
+
+            <!-- Strategy Tabs Bar (Tab Name = Uploaded File Name) -->
+            <div class="vt-card p-3 flex flex-wrap items-center gap-2" id="strategyTabsBar"></div>
+
+            <!-- Active Strategy Tab Content: 1Y/3Y/5Y (+10Y) Summary + KPI Sections + Equity Chart -->
+            <div class="vt-card p-5 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 id="resStrategyTitle" class="text-lg font-bold text-white">Strategy Results</h2>
+                        <p id="resMetaLine" class="text-xs font-mono text-[#94A3B8]"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btnSaveCurrentStrategy" onclick="saveCurrentStrategy()"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/90 hover:bg-amber-400 text-slate-950 cursor-pointer transition-colors">
+                            Save Strategy (.pine + Stats)
+                        </button>
+                        <button type="button" id="btnRun10Y" onclick="run10YearForCurrentStrategy()"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white border border-violet-400/30 cursor-pointer transition-colors">
+                            Run 10-Year Analysis (2520d)
+                        </button>
+                        <span class="text-xs font-mono text-[#64748B] ml-1">Chart:</span>
+                        <button type="button" id="hBtn-1Y" onclick="selectHorizon('1Y')" class="horizon-btn active">1Y (252d)</button>
+                        <button type="button" id="hBtn-3Y" onclick="selectHorizon('3Y')" class="horizon-btn">3Y (756d)</button>
+                        <button type="button" id="hBtn-5Y" onclick="selectHorizon('5Y')" class="horizon-btn">5Y (1260d)</button>
+                        <button type="button" id="hBtn-10Y" onclick="selectHorizon('10Y')" class="horizon-btn hidden">10Y (2520d)</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center text-xs font-mono whitespace-nowrap">
+                        <thead>
+                            <tr class="text-[#94A3B8] border-b border-white/10 uppercase">
+                                <th class="py-2 px-3">Horizon</th>
+                                <th class="py-2 px-3">Mode</th>
+                                <th class="py-2 px-3">Date Window</th>
+                                <th class="py-2 px-3">Net Return %</th>
+                                <th class="py-2 px-3" title="Nifty 50 Index Buy &amp; Hold Return over the same window">Nifty 50 B&amp;H %</th>
+                                <th class="py-2 px-3">Alpha %</th>
+                                <th class="py-2 px-3">Win Rate %</th>
+                                <th class="py-2 px-3">PF</th>
+                                <th class="py-2 px-3">Max DD %</th>
+                                <th class="py-2 px-3">Total Trades</th>
+                                <th class="py-2 px-3">Profit / SL / Neutral</th>
+                                <th class="py-2 px-3">Avg Hold (All / Profit)</th>
+                                <th class="py-2 px-3">Signals / Peak</th>
+                            </tr>
+                        </thead>
+                        <tbody id="horizonSummaryRows" class="divide-y divide-white/[0.05]"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- All Horizons KPI Cards Section (1Y, 3Y, 5Y, and 10Y if run) — No Trade List -->
+            <div id="allHorizonKpiSections" class="space-y-4"></div>
+
+            <!-- Equity Curve Chart -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-white">Portfolio Equity Curve (<span class="activeHorizonLbl">1Y</span>) vs Nifty 50 Benchmark</h3>
+                    <span id="chartRangeLbl" class="text-xs font-mono text-[#94A3B8]"></span>
+                </div>
+                <div class="h-72">
+                    <canvas id="strategyEquityChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- App-Managed Saved Strategies Library (Persists across restarts, separate from strategy_pine/) -->
+        <section id="savedStrategiesSection" class="vt-card p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h2 class="text-base font-bold text-white">Saved Strategies Library</h2>
+                        <span id="savedCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">0</span>
+                    </div>
+                    <p class="text-xs font-mono text-[#94A3B8] mt-0.5">
+                        App-managed folder: <span class="text-sky-300">offline/saved_strategies/</span> (.pine script + calculated metrics stored independently of <span class="text-white">strategy_pine/</span>)
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnExportSavedExcel" type="button" onclick="exportSavedStrategiesExcel()" disabled
+                        title="Save 1 or more good strategies to export Saved Excel"
+                        class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-400/30 transition-colors opacity-50 cursor-not-allowed">
+                        Export Saved Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+            <div id="savedStrategiesEmpty" class="vt-subcard p-4 text-center text-xs font-mono text-[#94A3B8]">
+                No saved strategies yet. Run a backtest above and click <strong class="text-white">Save Strategy</strong> or <strong class="text-white">Save Selected to Library</strong> to keep your top strategies here.
+            </div>
+            <div id="savedStrategiesTableWrap" class="hidden overflow-x-auto">
+                <table class="w-full text-center text-xs font-mono whitespace-nowrap">
+                    <thead>
+                        <tr class="text-[#94A3B8] border-b border-white/10 uppercase">
+                            <th class="py-2 px-2"><input id="savedSelectAllChk" type="checkbox" onchange="toggleAllSavedCheckboxes(this.checked)" class="accent-emerald-400 cursor-pointer" title="Select Saved Strategies for Excel Export"></th>
+                            <th class="py-2 px-3">Saved Strategy</th>
+                            <th class="py-2 px-3">Scope</th>
+                            <th class="py-2 px-3">1Y Net %</th>
+                            <th class="py-2 px-3">3Y Net %</th>
+                            <th class="py-2 px-3">5Y Net %</th>
+                            <th class="py-2 px-3">10Y Net %</th>
+                            <th class="py-2 px-3">5Y Trades (P / SL / N)</th>
+                            <th class="py-2 px-3">Avg Hold (All / Profit)</th>
+                            <th class="py-2 px-3">Saved At</th>
+                            <th class="py-2 px-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="savedStrategiesRows" class="divide-y divide-white/[0.05]"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let uploadedFiles = []; // [{filename, source, size}]
+        let currentBatchResult = null; // {strategies: [...], validation_results: [...]}
+        let savedStrategiesCache = {{ (saved_strategies or []) | tojson }};
+        let activeSavedId = null;
+        let activeTabIndex = 0;
+        let activeHorizon = '1Y';
+        let equityChartInstance = null;
+        let pollTimer = null;
+
+        // Drag & Drop Wiring
+        const dropzoneEl = document.getElementById('batchDropzone');
+        dropzoneEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzoneEl.classList.add('dragover');
+        });
+        dropzoneEl.addEventListener('dragleave', () => dropzoneEl.classList.remove('dragover'));
+        dropzoneEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzoneEl.classList.remove('dragover');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                handleFilesSelected(e.dataTransfer.files);
+            }
+        });
+
+        async function handleFilesSelected(fileList) {
+            const arr = Array.from(fileList || []);
+            for (const f of arr) {
+                const text = await f.text();
+                uploadedFiles.push({ filename: f.name, source: text, size: f.size });
+            }
+            document.getElementById('batchFileInput').value = '';
+            renderQueuedFiles();
+            if (uploadedFiles.length > 0) {
+                document.getElementById('pineSourceInput').value = uploadedFiles[0].source;
+                document.getElementById('editorHeaderLabel').innerText = `Previewing: ${uploadedFiles[0].filename}`;
+                updateLineCount();
+            }
+        }
+
+        function renderQueuedFiles() {
+            const wrap = document.getElementById('queuedFilesWrap');
+            const list = document.getElementById('queuedFilesList');
+            const cnt = document.getElementById('queuedFilesCount');
+            cnt.innerText = uploadedFiles.length;
+            if (!uploadedFiles.length) {
+                wrap.classList.add('hidden');
+                list.innerHTML = '';
+                document.getElementById('editorHeaderLabel').innerText = 'Single Script Editor (Fallback when no files queued)';
+                return;
+            }
+            wrap.classList.remove('hidden');
+            list.innerHTML = uploadedFiles.map((f, idx) => {
+                const lines = f.source ? f.source.split(/\r\n|\r|\n/).length : 0;
+                return `<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0A0D14] border border-sky-500/30 text-xs font-mono">
+                    <button type="button" onclick="previewQueuedFile(${idx})" class="text-white hover:text-sky-300 cursor-pointer font-semibold">${escapeHtml(f.filename)}</button>
+                    <span class="text-[#64748B]">(${lines}L)</span>
+                    <button type="button" onclick="removeQueuedFile(${idx})" class="text-rose-400 hover:text-rose-300 cursor-pointer font-bold" title="Remove file">&times;</button>
+                </div>`;
+            }).join('');
+        }
+
+        function previewQueuedFile(idx) {
+            const item = uploadedFiles[idx];
+            if (!item) return;
+            document.getElementById('pineSourceInput').value = item.source;
+            document.getElementById('editorHeaderLabel').innerText = `Previewing: ${item.filename}`;
+            updateLineCount();
+        }
+
+        function removeQueuedFile(idx) {
+            uploadedFiles.splice(idx, 1);
+            renderQueuedFiles();
+        }
+
+        function clearUploadedFiles() {
+            uploadedFiles = [];
+            renderQueuedFiles();
+        }
+
+        function clearAllInputs() {
+            clearUploadedFiles();
+            document.getElementById('pineSourceInput').value = '';
+            updateLineCount();
+            document.getElementById('validationBanner').classList.add('hidden');
+            document.getElementById('batchValidationList').classList.add('hidden');
+            document.getElementById('pineInputsSection').classList.add('hidden');
+            document.getElementById('inspModeBadge').innerText = 'Not Checked';
+            document.getElementById('inspectorBox').innerHTML = 'Upload 1 or more <code class="text-sky-300">.pine</code> / <code class="text-sky-300">.txt</code> files (or paste code) and click <strong>Check &amp; Validate</strong>.';
+        }
+
+        function updateLineCount() {
+            const txt = document.getElementById('pineSourceInput').value || '';
+            const lines = txt ? txt.split(/\r\n|\r|\n/).length : 0;
+            document.getElementById('editorLineCount').innerText = `${lines} lines`;
+        }
+
+        function onScopeChange() {
+            const scope = document.getElementById('cfgSymbolScope').value;
+            const maxPos = document.getElementById('cfgMaxPositions');
+            if (scope !== 'ALL') {
+                maxPos.value = 1;
+                maxPos.disabled = true;
+            } else {
+                if (parseInt(maxPos.value || '1', 10) <= 1) maxPos.value = 10;
+                maxPos.disabled = false;
+            }
+        }
+
+        function loadSampleIndicator() {
+            clearUploadedFiles();
+            document.getElementById('pineSourceInput').value = `//@version=5
+indicator("RSI + EMA Label Signal Sample", overlay=true)
+
+emaLen = input.int(50, "Trend EMA")
+rsiLen = input.int(14, "RSI Length")
+rsiBuy = input.float(40, "RSI Oversold Cross")
+rsiSell = input.float(70, "RSI Overbought Exit")
+
+emaVal = ta.ema(close, emaLen)
+rsiVal = ta.rsi(close, rsiLen)
+
+buySig = close > emaVal and ta.crossover(rsiVal, rsiBuy)
+sellSig = ta.crossunder(close, emaVal) or ta.crossunder(rsiVal, rsiSell)
+
+plot(emaVal, color=color.blue)
+plotshape(buySig, title="Buy Signal", style=shape.triangleup, location=location.belowbar, color=color.green, text="BUY")
+plotshape(sellSig, title="Sell Signal", style=shape.triangledown, location=location.abovebar, color=color.red, text="SELL")`;
+            updateLineCount();
+            validatePineScripts();
+        }
+
+        function collectInputOverrides() {
+            const overrides = {};
+            document.querySelectorAll('[data-pine-input]').forEach(el => {
+                const name = el.getAttribute('data-pine-input');
+                const typ = el.getAttribute('data-pine-type');
+                if (!name) return;
+                if (typ === 'bool') overrides[name] = !!el.checked;
+                else if (typ === 'int') { const v = parseInt(el.value, 10); if (!Number.isNaN(v)) overrides[name] = v; }
+                else if (typ === 'float') { const v = parseFloat(el.value); if (!Number.isNaN(v)) overrides[name] = v; }
+                else if (typ !== 'time') overrides[name] = el.value;
+            });
+            return overrides;
+        }
+
+        function showValidationBanner(ok, msg, line, snippet) {
+            const el = document.getElementById('validationBanner');
+            el.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-amber-500/10', 'border-amber-500/30', 'text-amber-300', 'bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+            if (ok === true) {
+                el.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+                el.innerHTML = `<strong>[COMPLETE &amp; VALID]</strong> ${escapeHtml(msg)}`;
+            } else if (ok === 'partial') {
+                el.classList.add('bg-amber-500/10', 'border-amber-500/30', 'text-amber-300');
+                el.innerHTML = `<strong>[PARTIAL VALIDATION]</strong> ${escapeHtml(msg)}`;
+            } else {
+                el.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+                let detail = `<strong>[INCOMPLETE / ERROR]</strong> ${escapeHtml(msg)}`;
+                if (line) detail += ` <span class="text-amber-300">(Line ${line})</span>`;
+                if (snippet) detail += `<div class="mt-1 text-[11px] text-neutral-300 bg-black/40 px-2 py-1 rounded">${escapeHtml(snippet)}</div>`;
+                el.innerHTML = detail;
+            }
+        }
+
+        function renderBatchValidationList(containerId, results) {
+            const el = document.getElementById(containerId);
+            if (!results || !results.length) {
+                el.classList.add('hidden');
+                el.innerHTML = '';
+                return;
+            }
+            el.classList.remove('hidden');
+            el.innerHTML = results.map(r => {
+                if (r.valid) {
+                    const insp = r.inspection || {};
+                    return `<div class="px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-bold text-emerald-300">[VALID]</span>
+                            <span class="text-white font-semibold ml-1">${escapeHtml(r.filename)}</span>
+                            <span class="text-[#94A3B8] ml-2">${escapeHtml(insp.title || '')}</span>
+                        </div>
+                        <span class="text-[11px] text-emerald-300">Pine v${insp.pine_version || 5} · ${escapeHtml(insp.signal_mode || '')}</span>
+                    </div>`;
+                }
+                return `<div class="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs font-mono space-y-1">
+                    <div>
+                        <span class="font-bold text-rose-300">[BROKEN / SKIPPED]</span>
+                        <span class="text-white font-semibold ml-1">${escapeHtml(r.filename)}</span>
+                        ${r.line ? `<span class="text-amber-300 ml-1">(Line ${r.line})</span>` : ''}
+                    </div>
+                    <div class="text-rose-200">${escapeHtml(r.message)}</div>
+                    ${r.snippet ? `<div class="text-[11px] text-neutral-300 bg-black/40 px-2 py-0.5 rounded">${escapeHtml(r.snippet)}</div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function renderInspection(info) {
+            if (!info) return;
+            const scfg = info.strategy_config || {};
+            document.getElementById('inspModeBadge').innerText = info.signal_mode || 'READY';
+            const labelsHtml = (info.label_signals || []).slice(0, 8).map(l => {
+                const cls = l.intent === 'BUY' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                return `<span class="px-1.5 py-0.5 rounded border text-[10px] ${cls}">${escapeHtml(l.label)} (${escapeHtml(l.intent)})</span>`;
+            }).join(' ');
+            const stratCalls = (info.strategy_calls || []).join(', ') || 'None (Label/Alert Driven)';
+            document.getElementById('inspectorBox').innerHTML = `
+                <div><span class="text-[#64748B]">Title:</span> <span class="text-white font-semibold">${escapeHtml(info.title)}</span></div>
+                <div><span class="text-[#64748B]">Type:</span> <span class="text-sky-300">${escapeHtml((info.script_type || 'strategy').toUpperCase())}</span> · Pine v${info.pine_version} · ${info.line_count} lines</div>
+                <div><span class="text-[#64748B]">Pyramiding:</span> <span class="text-white">${scfg.pyramiding || 1}</span> · <span class="text-[#64748B]">Comm:</span> <span class="text-white">${scfg.commission_value ?? 0.1}%</span> · <span class="text-[#64748B]">OnClose:</span> <span class="text-white">${!!scfg.process_orders_on_close}</span></div>
+                <div><span class="text-[#64748B]">Order Calls:</span> <span class="text-neutral-200">${escapeHtml(stratCalls)}</span></div>
+                <div class="pt-1 flex flex-wrap gap-1">${labelsHtml || '<span class="text-[#64748B]">No visual plotshape labels</span>'}</div>
+            `;
+
+            const sec = document.getElementById('pineInputsSection');
+            const grid = document.getElementById('pineInputsGrid');
+            if (uploadedFiles.length > 0) {
+                sec.classList.add('hidden');
+                return;
+            }
+            const inputs = (info.inputs || []).filter(i => i.type !== 'time');
+            if (!inputs.length) {
+                sec.classList.add('hidden');
+                return;
+            }
+            sec.classList.remove('hidden');
+            grid.innerHTML = inputs.map(inp => {
+                if (inp.type === 'bool') {
+                    return `<label class="flex items-center justify-between vt-subcard px-2.5 py-2 text-xs">
+                        <span class="text-neutral-300 truncate pr-2">${escapeHtml(inp.title)}</span>
+                        <input type="checkbox" data-pine-input="${escapeHtml(inp.name)}" data-pine-type="bool" ${inp.default ? 'checked' : ''} class="accent-blue-500">
+                    </label>`;
+                }
+                if (inp.type === 'string' && Array.isArray(inp.options) && inp.options.length) {
+                    const opts = inp.options.map(o => `<option value="${escapeHtml(o)}" ${o === inp.default ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('');
+                    return `<div class="vt-subcard px-2.5 py-2 text-xs flex items-center justify-between gap-2">
+                        <span class="text-neutral-300 truncate">${escapeHtml(inp.title)}</span>
+                        <select data-pine-input="${escapeHtml(inp.name)}" data-pine-type="string" class="vt-input py-1 px-2 text-xs font-mono">${opts}</select>
+                    </div>`;
+                }
+                const stepAttr = inp.type === 'float' ? (inp.step || '0.1') : (inp.step || '1');
+                return `<div class="vt-subcard px-2.5 py-2 text-xs flex items-center justify-between gap-2">
+                    <span class="text-neutral-300 truncate">${escapeHtml(inp.title)}</span>
+                    <input type="number" step="${stepAttr}" value="${inp.default ?? 0}" data-pine-input="${escapeHtml(inp.name)}" data-pine-type="${escapeHtml(inp.type)}"
+                        class="vt-input py-1 px-2 text-xs font-mono w-24 text-right">
+                </div>`;
+            }).join('');
+        }
+
+        async function validatePineScripts() {
+            const btn = document.getElementById('btnValidateOnly');
+            btn.disabled = true;
+            try {
+                if (uploadedFiles.length > 0) {
+                    const res = await fetch('/api/strategy-tester/validate-batch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ scripts: uploadedFiles })
+                    });
+                    const data = await res.json();
+                    renderBatchValidationList('batchValidationList', data.results || []);
+                    if (data.status === 'VALID') showValidationBanner(true, data.message);
+                    else if (data.status === 'PARTIAL') showValidationBanner('partial', data.message);
+                    else showValidationBanner(false, data.message);
+                    const firstOk = (data.results || []).find(r => r.valid);
+                    if (firstOk && firstOk.inspection) renderInspection(firstOk.inspection);
+                    return data;
+                } else {
+                    document.getElementById('batchValidationList').classList.add('hidden');
+                    const source = document.getElementById('pineSourceInput').value;
+                    const overrides = collectInputOverrides();
+                    const res = await fetch('/api/strategy-tester/validate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ source, input_overrides: overrides })
+                    });
+                    const data = await res.json();
+                    if (data.valid) {
+                        showValidationBanner(true, data.message);
+                        renderInspection(data.inspection);
+                    } else {
+                        showValidationBanner(false, data.message, data.line, data.snippet);
+                    }
+                    return data;
+                }
+            } catch (err) {
+                showValidationBanner(false, `Request failed: ${err}`);
+                return { valid: false };
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function runPineBacktests() {
+            const payload = {
+                symbol_scope: document.getElementById('cfgSymbolScope').value,
+                initial_capital: parseFloat(document.getElementById('cfgCapital').value || '100000'),
+                max_positions: parseInt(document.getElementById('cfgMaxPositions').value || '10', 10),
+                commission_pct: document.getElementById('cfgCommission').value,
+                direction_mode: document.getElementById('cfgDirectionMode').value,
+            };
+            if (uploadedFiles.length > 0) {
+                payload.scripts = uploadedFiles.map(f => ({ filename: f.filename, source: f.source }));
+            } else {
+                payload.source = document.getElementById('pineSourceInput').value;
+                payload.input_overrides = collectInputOverrides();
+            }
+
+            const btnRun = document.getElementById('btnRunBacktest');
+            btnRun.disabled = true;
+            activeSavedId = null;
+            currentBatchResult = null;
+            updateExportButtonState();
+            document.getElementById('runElapsedBadge').innerText = '';
+
+            try {
+                const res = await fetch('/api/strategy-tester/run-batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                const vr = data.validation_report || null;
+                if (vr && uploadedFiles.length > 0) {
+                    renderBatchValidationList('batchValidationList', vr.results || []);
+                }
+                if (!res.ok || data.status === 'ERROR') {
+                    showValidationBanner(false, data.message || 'Validation failed.', data.line, data.snippet);
+                    btnRun.disabled = false;
+                    return;
+                }
+                if (vr && vr.invalid_count > 0) {
+                    showValidationBanner('partial', `${vr.valid_count} valid file(s) running in single-traversal batch (${vr.invalid_count} broken file(s) skipped).`);
+                } else {
+                    showValidationBanner(true, `Validated cleanly — Running 1Y / 3Y / 5Y backtest...`);
+                }
+                if (data.inspection) renderInspection(data.inspection);
+                document.getElementById('testerProgressWrap').classList.remove('hidden');
+                startStatusPolling();
+            } catch (err) {
+                showValidationBanner(false, `Backtest trigger error: ${err}`);
+                btnRun.disabled = false;
+            }
+        }
+
+        function startStatusPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            const pollOnce = async () => {
+                try {
+                    const res = await fetch('/api/strategy-tester/status');
+                    const data = await res.json();
+                    const job = (data && data.job) || {};
+                    const wrap = document.getElementById('testerProgressWrap');
+                    wrap.classList.remove('hidden');
+                    document.getElementById('testerProgressStage').innerText = job.stage || job.status || 'RUNNING';
+                    document.getElementById('testerProgressPct').innerText = `${job.progress || 0}%`;
+                    document.getElementById('testerProgressBar').style.width = `${job.progress || 0}%`;
+                    document.getElementById('testerProgressMsg').innerText = job.message || '';
+
+                    if (job.status === 'COMPLETED' && job.result) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                        document.getElementById('btnRunBacktest').disabled = false;
+                        const btn10 = document.getElementById('btnRun10Y');
+                        if (btn10) btn10.disabled = false;
+                        document.getElementById('runElapsedBadge').innerText = `Finished in ${job.result.elapsed_sec}s`;
+                        const keepTabIdx = (String(job.stage || '').startsWith('10Y_') || (job.message || '').includes('10-Year')) ? activeTabIndex : 0;
+                        if (job.result.mode === 'SAVED_UPDATED' && job.result.updated_saved_id) {
+                            activeSavedId = job.result.updated_saved_id;
+                        }
+                        currentBatchResult = normalizeResultToStrategies(job.result);
+                        activeTabIndex = Math.min(keepTabIdx, Math.max(0, (currentBatchResult.strategies || []).length - 1));
+                        if (activeSavedId || job.result.mode === 'SAVED_UPDATED') refreshSavedStrategies();
+                        renderBatchResults(currentBatchResult);
+                    } else if (job.status === 'ERROR') {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                        document.getElementById('btnRunBacktest').disabled = false;
+                        const btn10 = document.getElementById('btnRun10Y');
+                        if (btn10) btn10.disabled = false;
+                        showValidationBanner(false, job.message || 'Backtest failed.');
+                    }
+                } catch (e) {
+                    console.debug('Poll error:', e);
+                }
+            };
+            pollOnce();
+            pollTimer = setInterval(pollOnce, 600);
+        }
+
+        function normalizeResultToStrategies(res) {
+            if (Array.isArray(res.strategies) && res.strategies.length > 0) return res;
+            return {
+                ...res,
+                strategies: [{
+                    tab_id: 'strat_0',
+                    tab_name: 'Pasted Script.pine',
+                    filename: 'Pasted Script.pine',
+                    strategy_title: (res.inspection || {}).title || 'Pasted Script',
+                    symbol_scope: res.symbol_scope,
+                    symbols_tested: res.symbols_tested,
+                    initial_capital: res.initial_capital,
+                    commission_pct: res.commission_pct,
+                    max_positions: res.max_positions,
+                    pyramiding: res.pyramiding,
+                    direction_mode: res.direction_mode,
+                    inspection: res.inspection,
+                    horizons: res.horizons,
+                }],
+            };
+        }
+
+        function renderBatchResults(res) {
+            document.getElementById('resultsDashboard').classList.remove('hidden');
+            const strats = res.strategies || [];
+            updateExportButtonState();
+            const valResults = res.validation_results || [];
+
+            // Batch Overview & Validation Table
+            const overviewCard = document.getElementById('batchOverviewCard');
+            if (strats.length > 1 || (res.files_invalid || 0) > 0) {
+                overviewCard.classList.remove('hidden');
+                document.getElementById('batchOverviewSub').innerText =
+                    `Tested ${strats.length} valid file(s) across ${res.symbols_tested} stocks in ${res.elapsed_sec}s (${res.files_invalid || 0} broken skipped)`;
+                renderBatchValidationList('batchRunValidationBanner', valResults.filter(r => !r.valid));
+                document.getElementById('batchComparisonRows').innerHTML = strats.map((st, idx) => {
+                    const h1 = (st.horizons || {})['1Y'] || {};
+                    const h3 = (st.horizons || {})['3Y'] || {};
+                    const h5 = (st.horizons || {})['5Y'] || {};
+                    const at5 = h5.all_triggers || {};
+                    const c1 = (h1.net_return_pct || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    const c3 = (h3.net_return_pct || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    const c5 = (h5.net_return_pct || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    const cat5 = (at5.net_return_pct || 0) >= 0 ? 'text-amber-300' : 'text-rose-400';
+                    const pCnt = h5.profit_trades ?? h5.winning_trades ?? 0;
+                    const slCnt = h5.sl_trades ?? h5.losing_trades ?? 0;
+                    const nCnt = h5.neutral_trades ?? 0;
+                    return `<tr onclick="selectStrategyTab(${idx})" class="hover:bg-white/[0.04] cursor-pointer">
+                        <td class="py-2.5 px-2" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="batch-save-chk accent-sky-400 cursor-pointer" data-tab-id="${escapeHtml(st.tab_id)}" checked>
+                        </td>
+                        <td class="py-2.5 px-3 font-bold text-sky-300">${escapeHtml(st.filename)}</td>
+                        <td class="py-2.5 px-3 text-[#94A3B8]">${escapeHtml((st.inspection || {}).signal_mode || '')}</td>
+                        <td class="py-2.5 px-3 font-bold ${c1}">${(h1.net_return_pct || 0) >= 0 ? '+' : ''}${h1.net_return_pct ?? '--'}%</td>
+                        <td class="py-2.5 px-3 font-bold ${c3}">${(h3.net_return_pct || 0) >= 0 ? '+' : ''}${h3.net_return_pct ?? '--'}%</td>
+                        <td class="py-2.5 px-3 font-bold ${c5}">${(h5.net_return_pct || 0) >= 0 ? '+' : ''}${h5.net_return_pct ?? '--'}%</td>
+                        <td class="py-2.5 px-3 font-bold ${cat5}">${at5.net_return_pct !== undefined ? ((at5.net_return_pct >= 0 ? '+' : '') + at5.net_return_pct + '% (' + (at5.total_trades ?? 0) + 'tr)') : '--'}</td>
+                        <td class="py-2.5 px-3 text-white">${h5.win_rate_pct ?? '--'}%</td>
+                        <td class="py-2.5 px-3 text-rose-400">-${h5.max_drawdown_pct ?? '--'}%</td>
+                        <td class="py-2.5 px-3 text-white">${h5.total_trades ?? 0} (<span class="text-emerald-400">${pCnt}P</span>/<span class="text-rose-400">${slCnt}SL</span>/<span class="text-slate-400">${nCnt}N</span>)</td>
+                        <td class="py-2.5 px-3 text-neutral-300">${h5.avg_holding_days ?? 0}d / <span class="text-emerald-300">${h5.avg_hold_profit_days ?? 0}d</span></td>
+                    </tr>`;
+                }).join('');
+            } else {
+                overviewCard.classList.add('hidden');
+            }
+
+            // Render Strategy File Tabs (tab name = filename)
+            const tabsBar = document.getElementById('strategyTabsBar');
+            tabsBar.innerHTML = strats.map((st, idx) => {
+                const h1 = (st.horizons || {})['1Y'] || {};
+                const has10 = !!((st.horizons || {})['10Y']);
+                const badgeCls = (h1.net_return_pct || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                return `<button type="button" id="stratTabBtn-${idx}" onclick="selectStrategyTab(${idx})" class="strat-tab-btn ${idx === activeTabIndex ? 'active' : ''}">
+                    <span>${escapeHtml(st.filename)}</span>
+                    <span class="text-[11px] ${badgeCls}">1Y ${(h1.net_return_pct || 0) >= 0 ? '+' : ''}${h1.net_return_pct ?? 0}%</span>
+                    ${has10 ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-violet-500/20 text-violet-300 border border-violet-400/30">10Y</span>' : ''}
+                </button>`;
+            }).join('');
+
+            selectStrategyTab(activeTabIndex);
+        }
+
+        function selectStrategyTab(idx) {
+            if (!currentBatchResult || !currentBatchResult.strategies || !currentBatchResult.strategies[idx]) return;
+            activeTabIndex = idx;
+            currentBatchResult.strategies.forEach((_, i) => {
+                const b = document.getElementById(`stratTabBtn-${i}`);
+                if (b) b.classList.toggle('active', i === idx);
+            });
+
+            const st = currentBatchResult.strategies[idx];
+            const insp = st.inspection || {};
+            renderInspection(insp);
+
+            document.getElementById('resStrategyTitle').innerText = `${st.filename} — ${insp.title || 'Strategy Results'}`;
+            document.getElementById('resMetaLine').innerText =
+                `Scope: ${st.symbol_scope} (${st.symbols_tested} stocks) · Signal Mode: ${insp.signal_mode} · Capital: ₹${Number(st.initial_capital).toLocaleString('en-IN')} · Comm: ${st.commission_pct}%/leg · Pyramiding: ${st.pyramiding}`;
+
+            const has10Y = !!((st.horizons || {})['10Y']);
+            const btn10 = document.getElementById('hBtn-10Y');
+            if (btn10) btn10.classList.toggle('hidden', !has10Y);
+            if (!(st.horizons || {})[activeHorizon]) {
+                activeHorizon = (st.horizons || {})['1Y'] ? '1Y' : (Object.keys(st.horizons || {})[0] || '1Y');
+            }
+
+            const horizonKeys = ['1Y', '3Y', '5Y', '10Y'].filter(hk => (st.horizons || {})[hk]);
+            const summaryTbody = document.getElementById('horizonSummaryRows');
+            summaryTbody.innerHTML = horizonKeys.map(hk => {
+                const hd = (st.horizons || {})[hk];
+                const at = hd.all_triggers || null;
+                const netCls = hd.net_return_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const alphaCls = hd.alpha_vs_nifty_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const pCnt = hd.profit_trades ?? hd.winning_trades ?? 0;
+                const slCnt = hd.sl_trades ?? hd.losing_trades ?? 0;
+                const nCnt = hd.neutral_trades ?? 0;
+                const rowPort = `<tr onclick="selectHorizon('${hk}')" class="hover:bg-white/[0.03] cursor-pointer">
+                    <td class="py-2.5 px-3 font-bold text-white">${hk}</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px]">Portfolio (Cap)</span></td>
+                    <td class="py-2.5 px-3 text-[#94A3B8]">${hd.start_date} &rarr; ${hd.end_date}</td>
+                    <td class="py-2.5 px-3 font-bold ${netCls}">${hd.net_return_pct >= 0 ? '+' : ''}${hd.net_return_pct}%</td>
+                    <td class="py-2.5 px-3 text-neutral-300">${hd.benchmark_return_pct >= 0 ? '+' : ''}${hd.benchmark_return_pct}%</td>
+                    <td class="py-2.5 px-3 font-semibold ${alphaCls}">${hd.alpha_vs_nifty_pct >= 0 ? '+' : ''}${hd.alpha_vs_nifty_pct}%</td>
+                    <td class="py-2.5 px-3 text-white">${hd.win_rate_pct}%</td>
+                    <td class="py-2.5 px-3 text-sky-300">${hd.profit_factor}</td>
+                    <td class="py-2.5 px-3 text-rose-400">-${hd.max_drawdown_pct}%</td>
+                    <td class="py-2.5 px-3 text-white font-bold">${hd.total_trades}</td>
+                    <td class="py-2.5 px-3"><span class="text-emerald-400 font-semibold">${pCnt}P</span> / <span class="text-rose-400 font-semibold">${slCnt}SL</span> / <span class="text-slate-400">${nCnt}N</span></td>
+                    <td class="py-2.5 px-3 text-neutral-300">${hd.avg_holding_days}d / <span class="text-emerald-300 font-semibold">${hd.avg_hold_profit_days ?? hd.avg_holding_days}d</span></td>
+                    <td class="py-2.5 px-3 text-[#94A3B8]">${hd.total_signals_detected} sig</td>
+                </tr>`;
+                if (!at) return rowPort;
+                const atNetCls = at.net_return_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const atAlphaCls = at.alpha_vs_nifty_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const rowAll = `<tr onclick="selectHorizon('${hk}')" class="bg-amber-500/[0.03] hover:bg-amber-500/[0.07] cursor-pointer">
+                    <td class="py-2 px-3 text-[#64748B]">${hk}</td>
+                    <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]">All Triggers</span></td>
+                    <td class="py-2 px-3 text-[#64748B]">${hd.start_date} &rarr; ${hd.end_date}</td>
+                    <td class="py-2 px-3 font-bold ${atNetCls}">${at.net_return_pct >= 0 ? '+' : ''}${at.net_return_pct}%</td>
+                    <td class="py-2 px-3 text-neutral-400">${at.benchmark_return_pct >= 0 ? '+' : ''}${at.benchmark_return_pct}%</td>
+                    <td class="py-2 px-3 font-semibold ${atAlphaCls}">${at.alpha_vs_nifty_pct >= 0 ? '+' : ''}${at.alpha_vs_nifty_pct}%</td>
+                    <td class="py-2 px-3 text-white">${at.win_rate_pct}%</td>
+                    <td class="py-2 px-3 text-amber-300">${at.profit_factor}</td>
+                    <td class="py-2 px-3 text-rose-400">-${at.max_drawdown_pct}%</td>
+                    <td class="py-2 px-3 text-white font-bold">${at.total_trades}</td>
+                    <td class="py-2 px-3"><span class="text-emerald-400 font-semibold">${at.profit_trades}P</span> / <span class="text-rose-400 font-semibold">${at.sl_trades}SL</span> / <span class="text-slate-400">${at.neutral_trades}N</span></td>
+                    <td class="py-2 px-3 text-neutral-300">${at.avg_holding_days}d / <span class="text-emerald-300 font-semibold">${at.avg_hold_profit_days}d</span></td>
+                    <td class="py-2 px-3 text-amber-300">${at.peak_concurrent_positions} peak</td>
+                </tr>`;
+                return rowPort + rowAll;
+            }).join('');
+
+            renderAllHorizonKpiSections(st);
+            selectHorizon(activeHorizon);
+        }
+
+        function renderAllHorizonKpiSections(st) {
+            const container = document.getElementById('allHorizonKpiSections');
+            const titles = { '1Y': '1 Year (252d)', '3Y': '3 Years (756d)', '5Y': '5 Years (1260d)', '10Y': '10 Years (2520d Full History)' };
+            const horizonKeys = ['1Y', '3Y', '5Y', '10Y'].filter(hk => (st.horizons || {})[hk]);
+            container.innerHTML = horizonKeys.map(hk => {
+                const hd = (st.horizons || {})[hk];
+                const at = hd.all_triggers || null;
+                const netCls = hd.net_return_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const netSign = hd.net_return_pct >= 0 ? '+' : '';
+                const grossSign = hd.gross_return_pct >= 0 ? '+' : '';
+                const niftySign = hd.benchmark_return_pct >= 0 ? '+' : '';
+                const avgSign = hd.avg_return_per_trade_pct >= 0 ? '+' : '';
+                const pCnt = hd.profit_trades ?? hd.winning_trades ?? 0;
+                const slCnt = hd.sl_trades ?? hd.losing_trades ?? 0;
+                const nCnt = hd.neutral_trades ?? 0;
+
+                let allTrigStrip = '';
+                if (at) {
+                    const atNetCls = at.net_return_pct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    const atNetSign = at.net_return_pct >= 0 ? '+' : '';
+                    const atAlphaSign = at.alpha_vs_nifty_pct >= 0 ? '+' : '';
+                    const atAvgSign = at.avg_return_per_trade_pct >= 0 ? '+' : '';
+                    allTrigStrip = `<div class="vt-subcard px-4 py-3 border border-amber-500/25 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold uppercase text-[10px]">All Triggers Tested (No Slot / Cash Cap)</span>
+                            <span class="text-[#94A3B8]">₹${Number(at.unit_trade_capital || 10000).toLocaleString('en-IN')}/trade · Peak ${at.peak_concurrent_positions} open</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-4">
+                            <span>Net: <strong class="${atNetCls}">${atNetSign}${at.net_return_pct}%</strong> (Alpha ${atAlphaSign}${at.alpha_vs_nifty_pct}%)</span>
+                            <span>Trades: <strong class="text-white">${at.total_trades}</strong> (<span class="text-emerald-400">${at.profit_trades}P</span> / <span class="text-rose-400">${at.sl_trades}SL</span> / <span class="text-slate-300">${at.neutral_trades}N</span>)</span>
+                            <span>WR: <strong class="text-white">${at.win_rate_pct}%</strong> · PF <strong class="text-amber-300">${at.profit_factor}</strong> · Avg <strong class="text-white">${atAvgSign}${at.avg_return_per_trade_pct}%</strong>/tr</span>
+                            <span>Hold: <strong class="text-emerald-300">${at.avg_hold_profit_days}d</strong> Profit / <strong class="text-white">${at.avg_holding_days}d</strong> All</span>
+                            <span>Max DD: <strong class="text-rose-400">-${at.max_drawdown_pct}%</strong></span>
+                        </div>
+                    </div>`;
+                }
+
+                return `<div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-xs font-bold uppercase tracking-wider ${hk === '10Y' ? 'text-violet-300' : 'text-sky-300'} font-mono">${titles[hk]} · ${hd.start_date} &rarr; ${hd.end_date}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="vt-card p-5 text-center">
+                            <div class="text-xs uppercase tracking-wider text-[#94A3B8] font-semibold">Portfolio Net Return (${hk})</div>
+                            <div class="text-3xl font-bold font-mono mt-2 ${netCls}">${netSign}${hd.net_return_pct}%</div>
+                            <div class="text-xs font-mono text-[#94A3B8] mt-1.5">Gross: ${grossSign}${hd.gross_return_pct}% · Nifty: ${niftySign}${hd.benchmark_return_pct}%</div>
+                        </div>
+                        <div class="vt-card p-5 text-center">
+                            <div class="text-xs uppercase tracking-wider text-[#94A3B8] font-semibold">Trade Breakdown &amp; Win Rate</div>
+                            <div class="text-3xl font-bold font-mono text-white mt-2">${hd.total_trades} Trades</div>
+                            <div class="text-xs font-mono mt-1.5">
+                                <span class="text-emerald-400 font-semibold">${pCnt} Profit</span> ·
+                                <span class="text-rose-400 font-semibold">${slCnt} SL/Loss</span> ·
+                                <span class="text-slate-300">${nCnt} Neutral</span>
+                            </div>
+                            <div class="text-[11px] font-mono text-[#94A3B8] mt-1">WR ${hd.win_rate_pct}% · PF ${hd.profit_factor} · Avg ${avgSign}${hd.avg_return_per_trade_pct}%/tr</div>
+                        </div>
+                        <div class="vt-card p-5 text-center">
+                            <div class="text-xs uppercase tracking-wider text-[#94A3B8] font-semibold">Drawdown &amp; Holding Time</div>
+                            <div class="text-3xl font-bold font-mono text-rose-400 mt-2">-${hd.max_drawdown_pct}%</div>
+                            <div class="text-xs font-mono text-[#94A3B8] mt-1.5">
+                                Hold Profit: <span class="text-emerald-300 font-semibold">${hd.avg_hold_profit_days ?? hd.avg_holding_days}d</span> ·
+                                Hold All: <span class="text-white font-semibold">${hd.avg_holding_days}d</span>
+                            </div>
+                            <div class="text-[11px] font-mono text-[#64748B] mt-1">Signals: ${hd.total_signals_detected}</div>
+                        </div>
+                        <div class="vt-card p-5 text-center">
+                            <div class="text-xs uppercase tracking-wider text-[#94A3B8] font-semibold">Final Equity &amp; Costs</div>
+                            <div class="text-3xl font-bold font-mono text-sky-400 mt-2">₹${Number(hd.final_equity).toLocaleString('en-IN')}</div>
+                            <div class="text-xs font-mono text-[#94A3B8] mt-1.5">${hd.open_positions_count} open · Comm ₹${Number(hd.commission_paid_rs).toLocaleString('en-IN')}</div>
+                        </div>
+                    </div>
+                    ${allTrigStrip}
+                </div>`;
+            }).join('');
+        }
+
+        function selectHorizon(hk) {
+            activeHorizon = hk;
+            ['1Y', '3Y', '5Y', '10Y'].forEach(k => {
+                const btn = document.getElementById(`hBtn-${k}`);
+                if (btn) btn.classList.toggle('active', k === hk);
+            });
+            document.querySelectorAll('.activeHorizonLbl').forEach(el => { el.innerText = hk; });
+            if (!currentBatchResult || !currentBatchResult.strategies || !currentBatchResult.strategies[activeTabIndex]) return;
+            const st = currentBatchResult.strategies[activeTabIndex];
+            const hd = (st.horizons || {})[hk];
+            if (!hd) return;
+
+            document.getElementById('chartRangeLbl').innerText = `${hd.start_date} → ${hd.end_date}`;
+            renderEquityChart(hd.equity_curve || [], (hd.all_triggers && hd.all_triggers.equity_curve) || []);
+        }
+
+        function renderEquityChart(curve, allTrigCurve = []) {
+            const ctx = document.getElementById('strategyEquityChart').getContext('2d');
+            if (equityChartInstance) equityChartInstance.destroy();
+            const datasets = [
+                {
+                    label: 'Portfolio Equity (₹, Capped)',
+                    data: curve.map(p => p.strategy_equity),
+                    borderColor: '#38BDF8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                    borderWidth: 2,
+                    fill: true,
+                    pointRadius: 0,
+                    tension: 0.15,
+                },
+            ];
+            if (Array.isArray(allTrigCurve) && allTrigCurve.length > 0) {
+                const atMap = new Map(allTrigCurve.map(p => [p.date, p.strategy_equity]));
+                datasets.push({
+                    label: 'All Triggers Equity (₹, Unconstrained)',
+                    data: curve.map(p => atMap.get(p.date) ?? null),
+                    borderColor: '#F59E0B',
+                    borderWidth: 1.8,
+                    fill: false,
+                    pointRadius: 0,
+                    tension: 0.15,
+                });
+            }
+            datasets.push({
+                label: 'Nifty 50 Benchmark (₹)',
+                data: curve.map(p => p.benchmark_equity),
+                borderColor: '#64748B',
+                borderWidth: 1.5,
+                borderDash: [4, 4],
+                fill: false,
+                pointRadius: 0,
+                tension: 0.15,
+            });
+            equityChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: curve.map(p => p.date),
+                    datasets,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#CBD5E1', font: { family: 'JetBrains Mono', size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#64748B', maxTicksLimit: 10, font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        function updateExportButtonState() {
+            const btn = document.getElementById('btnExportExcel');
+            if (!btn) return;
+            const ready = !!(currentBatchResult && Array.isArray(currentBatchResult.strategies) && currentBatchResult.strategies.length > 0);
+            btn.disabled = !ready;
+            if (ready) {
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.classList.add('cursor-pointer');
+                btn.title = `Export ${currentBatchResult.strategies.length} analyzed strategy result(s) to Excel (.xlsx)`;
+            } else {
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.classList.remove('cursor-pointer');
+                btn.title = 'Run analysis on 1 or more strategies to enable Excel export';
+            }
+        }
+
+        function exportResultsExcel() {
+            const btn = document.getElementById('btnExportExcel');
+            if (!btn || btn.disabled) return;
+            if (!currentBatchResult || !Array.isArray(currentBatchResult.strategies) || currentBatchResult.strategies.length === 0) return;
+            if (activeSavedId) {
+                window.location.href = `/api/strategy-tester/saved/export-excel?ids=${encodeURIComponent(activeSavedId)}`;
+                return;
+            }
+            window.location.href = '/api/strategy-tester/export-excel';
+        }
+
+        function showSaveMessage(msg, ok = true) {
+            const el = document.getElementById('saveActionBanner');
+            if (!el) return;
+            el.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+            if (ok) {
+                el.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+            } else {
+                el.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+            }
+            el.innerText = msg;
+        }
+
+        function toggleAllBatchCheckboxes(checked) {
+            document.querySelectorAll('.batch-save-chk').forEach(ch => { ch.checked = !!checked; });
+        }
+
+        function toggleAllSavedCheckboxes(checked) {
+            document.querySelectorAll('.saved-export-chk').forEach(ch => { ch.checked = !!checked; });
+        }
+
+        async function saveStrategiesPayload(payloadBody) {
+            try {
+                const res = await fetch('/api/strategy-tester/saved/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloadBody),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status !== 'SUCCESS') {
+                    showSaveMessage(data.message || 'Failed to save strategy.', false);
+                    return;
+                }
+                savedStrategiesCache = data.saved_strategies || [];
+                renderSavedStrategies();
+                showSaveMessage(data.message || 'Saved successfully!', true);
+            } catch (err) {
+                showSaveMessage(`Save error: ${err}`, false);
+            }
+        }
+
+        function saveCurrentStrategy() {
+            if (!currentBatchResult || !currentBatchResult.strategies || !currentBatchResult.strategies[activeTabIndex]) return;
+            const st = currentBatchResult.strategies[activeTabIndex];
+            saveStrategiesPayload({ strategies: [st] });
+        }
+
+        function saveSelectedBatchStrategies() {
+            if (!currentBatchResult || !currentBatchResult.strategies) return;
+            const checkedIds = Array.from(document.querySelectorAll('.batch-save-chk:checked')).map(el => el.getAttribute('data-tab-id'));
+            if (!checkedIds.length) {
+                showSaveMessage('Please tick at least 1 strategy checkbox to save.', false);
+                return;
+            }
+            const selected = currentBatchResult.strategies.filter(st => checkedIds.includes(String(st.tab_id)));
+            saveStrategiesPayload({ strategies: selected });
+        }
+
+        async function run10YearForCurrentStrategy() {
+            if (!currentBatchResult || !currentBatchResult.strategies || !currentBatchResult.strategies[activeTabIndex]) return;
+            const st = currentBatchResult.strategies[activeTabIndex];
+            const btn10 = document.getElementById('btnRun10Y');
+            const btnRun = document.getElementById('btnRunBacktest');
+            if (btn10) btn10.disabled = true;
+            if (btnRun) btnRun.disabled = true;
+            document.getElementById('testerProgressWrap').classList.remove('hidden');
+
+            try {
+                const res = await fetch('/api/strategy-tester/run-10y', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        strategy_index: activeTabIndex,
+                        saved_id: activeSavedId || st.saved_id || '',
+                        source: st.source || document.getElementById('pineSourceInput').value,
+                        filename: st.filename,
+                        symbol_scope: st.symbol_scope,
+                        initial_capital: st.initial_capital,
+                        commission_pct: st.commission_pct,
+                        max_positions: st.max_positions,
+                        direction_mode: st.direction_mode,
+                        input_overrides: st.input_overrides || null,
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || data.status === 'ERROR') {
+                    showValidationBanner(false, data.message || 'Could not start 10-Year analysis.');
+                    if (btn10) btn10.disabled = false;
+                    if (btnRun) btnRun.disabled = false;
+                    return;
+                }
+                activeHorizon = '10Y';
+                startStatusPolling();
+            } catch (err) {
+                showValidationBanner(false, `10-Year trigger error: ${err}`);
+                if (btn10) btn10.disabled = false;
+                if (btnRun) btnRun.disabled = false;
+            }
+        }
+
+        async function refreshSavedStrategies() {
+            try {
+                const res = await fetch('/api/strategy-tester/saved');
+                const data = await res.json();
+                if (data.status === 'SUCCESS') {
+                    savedStrategiesCache = data.saved_strategies || [];
+                    renderSavedStrategies();
+                }
+            } catch (e) {
+                console.debug('Saved list fetch error:', e);
+            }
+        }
+
+        function renderSavedStrategies() {
+            const list = savedStrategiesCache || [];
+            document.getElementById('savedCountBadge').innerText = list.length;
+            const emptyEl = document.getElementById('savedStrategiesEmpty');
+            const wrapEl = document.getElementById('savedStrategiesTableWrap');
+            const btnExp = document.getElementById('btnExportSavedExcel');
+
+            if (!list.length) {
+                emptyEl.classList.remove('hidden');
+                wrapEl.classList.add('hidden');
+                if (btnExp) {
+                    btnExp.disabled = true;
+                    btnExp.classList.add('opacity-50', 'cursor-not-allowed');
+                    btnExp.classList.remove('cursor-pointer');
+                }
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            wrapEl.classList.remove('hidden');
+            if (btnExp) {
+                btnExp.disabled = false;
+                btnExp.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnExp.classList.add('cursor-pointer');
+            }
+
+            const fmtRet = (hObj) => {
+                if (!hObj) return '<span class="text-[#64748B]">--</span>';
+                const v = hObj.net_return_pct ?? 0;
+                const cls = v >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+                return `<span class="${cls}">${v >= 0 ? '+' : ''}${v}%</span>`;
+            };
+
+            document.getElementById('savedStrategiesRows').innerHTML = list.map(item => {
+                const hz = item.horizons_summary || {};
+                const ref = hz['5Y'] || hz['10Y'] || hz['3Y'] || hz['1Y'] || {};
+                const pCnt = ref.profit_trades ?? 0;
+                const slCnt = ref.sl_trades ?? 0;
+                const nCnt = ref.neutral_trades ?? 0;
+                const needsUpd = !!item.needs_update;
+                const at5Txt = (ref.all_triggers_net_pct !== null && ref.all_triggers_net_pct !== undefined)
+                    ? ` <span class="text-[10px] text-amber-300">(All: ${ref.all_triggers_net_pct >= 0 ? '+' : ''}${ref.all_triggers_net_pct}% / ${ref.all_triggers_trades || 0}tr)</span>`
+                    : '';
+                const actionBtn = needsUpd
+                    ? `<button type="button" onclick="updateSavedStrategy('${escapeHtml(item.saved_id)}')" class="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold cursor-pointer">Update</button>`
+                    : `<button type="button" onclick="openSavedStrategy('${escapeHtml(item.saved_id)}')" class="px-2.5 py-1 rounded bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] font-semibold cursor-pointer">Open</button>`;
+                const updBadge = needsUpd
+                    ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px]">Update Required</span>'
+                    : '';
+                return `<tr class="hover:bg-white/[0.03]">
+                    <td class="py-2.5 px-2"><input type="checkbox" class="saved-export-chk accent-emerald-400 cursor-pointer" data-saved-id="${escapeHtml(item.saved_id)}" ${needsUpd ? 'disabled title="Update required before export"' : 'checked'}></td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-bold text-white">${escapeHtml(item.strategy_title || item.filename)}</div>
+                        <div class="text-[11px] text-sky-300">${escapeHtml(item.pine_filename)} ${item.has_10y ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-400/30 text-[10px]">10Y</span>' : ''}${updBadge}</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-[#94A3B8]">${escapeHtml(item.symbol_scope)} (${item.symbols_tested || 0})</td>
+                    <td class="py-2.5 px-3">${fmtRet(hz['1Y'])}</td>
+                    <td class="py-2.5 px-3">${fmtRet(hz['3Y'])}</td>
+                    <td class="py-2.5 px-3">${fmtRet(hz['5Y'])}${at5Txt}</td>
+                    <td class="py-2.5 px-3">${fmtRet(hz['10Y'])}</td>
+                    <td class="py-2.5 px-3 text-white">${ref.total_trades ?? 0} (<span class="text-emerald-400">${pCnt}P</span>/<span class="text-rose-400">${slCnt}SL</span>/<span class="text-slate-400">${nCnt}N</span>)</td>
+                    <td class="py-2.5 px-3 text-neutral-300">${ref.avg_holding_days ?? 0}d / <span class="text-emerald-300">${ref.avg_hold_profit_days ?? 0}d</span></td>
+                    <td class="py-2.5 px-3 text-[#94A3B8]">${escapeHtml(item.saved_at)}</td>
+                    <td class="py-2.5 px-3">
+                        <div class="inline-flex items-center gap-1.5">
+                            ${actionBtn}
+                            <button type="button" onclick="deleteSavedStrategy('${escapeHtml(item.saved_id)}')" class="px-2.5 py-1 rounded bg-rose-600/30 hover:bg-rose-600/60 text-rose-300 text-[11px] cursor-pointer">Delete</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function updateSavedStrategy(savedId) {
+            const btnRun = document.getElementById('btnRunBacktest');
+            if (btnRun) btnRun.disabled = true;
+            document.getElementById('testerProgressWrap').classList.remove('hidden');
+            try {
+                const res = await fetch(`/api/strategy-tester/saved/${encodeURIComponent(savedId)}/update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                });
+                const data = await res.json();
+                if (!res.ok || data.status === 'ERROR') {
+                    showSaveMessage(data.message || 'Could not start update.', false);
+                    if (btnRun) btnRun.disabled = false;
+                    return;
+                }
+                activeSavedId = savedId;
+                startStatusPolling();
+            } catch (err) {
+                showSaveMessage(`Update error: ${err}`, false);
+                if (btnRun) btnRun.disabled = false;
+            }
+        }
+
+        async function openSavedStrategy(savedId) {
+            try {
+                const res = await fetch(`/api/strategy-tester/saved/${encodeURIComponent(savedId)}`);
+                const data = await res.json();
+                if (!res.ok || data.status !== 'SUCCESS' || !data.strategy) {
+                    showSaveMessage(data.message || 'Could not load saved strategy.', false);
+                    return;
+                }
+                const st = data.strategy;
+                activeSavedId = st.saved_id || savedId;
+                if (st.source) {
+                    document.getElementById('pineSourceInput').value = st.source;
+                    document.getElementById('editorHeaderLabel').innerText = `Loaded Saved: ${st.pine_filename || st.filename}`;
+                    updateLineCount();
+                }
+                currentBatchResult = {
+                    status: 'SUCCESS',
+                    mode: 'SAVED_VIEW',
+                    symbol_scope: st.symbol_scope,
+                    symbols_tested: st.symbols_tested,
+                    initial_capital: st.initial_capital,
+                    strategies: [st],
+                    validation_results: [],
+                };
+                activeTabIndex = 0;
+                activeHorizon = (st.horizons || {})['10Y'] ? '10Y' : '1Y';
+                renderBatchResults(currentBatchResult);
+                document.getElementById('resultsDashboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err) {
+                showSaveMessage(`Load error: ${err}`, false);
+            }
+        }
+
+        async function deleteSavedStrategy(savedId) {
+            try {
+                const res = await fetch(`/api/strategy-tester/saved/${encodeURIComponent(savedId)}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.status === 'SUCCESS') {
+                    savedStrategiesCache = data.saved_strategies || [];
+                    if (activeSavedId === savedId) activeSavedId = null;
+                    renderSavedStrategies();
+                }
+            } catch (e) {
+                console.debug('Delete error:', e);
+            }
+        }
+
+        function exportSavedStrategiesExcel() {
+            const btn = document.getElementById('btnExportSavedExcel');
+            if (!btn || btn.disabled) return;
+            const checked = Array.from(document.querySelectorAll('.saved-export-chk:checked')).map(el => el.getAttribute('data-saved-id')).filter(Boolean);
+            const q = checked.length > 0 ? `?ids=${encodeURIComponent(checked.join(','))}` : '';
+            window.location.href = `/api/strategy-tester/saved/export-excel${q}`;
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateLineCount();
+            updateExportButtonState();
+            renderSavedStrategies();
+            const initJob = {{ (initial_status or {}) | tojson }};
+            if (initJob && initJob.status === 'RUNNING') {
+                document.getElementById('btnRunBacktest').disabled = true;
+                startStatusPolling();
+            } else if (initJob && initJob.status === 'COMPLETED' && initJob.result) {
+                currentBatchResult = normalizeResultToStrategies(initJob.result);
+                activeTabIndex = 0;
+                renderBatchResults(currentBatchResult);
+            }
+        });
+    </script>
+</body>
+</html>

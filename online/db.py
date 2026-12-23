@@ -188,6 +188,10 @@ class DatabaseManager:
     def stock_chart_cache(self):
         return self.get_collection("stock_chart_cache")
 
+    @property
+    def daily_orders_audit(self):
+        return self.get_collection("daily_orders_audit")
+
 
 # Export singleton instance
 db_manager = DatabaseManager()

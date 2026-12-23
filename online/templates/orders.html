@@ -140,6 +140,7 @@
                         <span>Orders</span>
                         <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">{{ nav_orders_count if nav_orders_count is defined else stats.armed_orders_count }}</span>
                     </a>
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Previous Orders</a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Execution Plan</a>
                     <a href="/megabull" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">MegaBull</a>
                     <a href="/strategies" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E] flex items-center space-x-1.5">
@@ -1173,6 +1174,7 @@
                             <select id="manualStrategy" class="w-full bg-[#07090E] hairline-border rounded-lg px-3 py-1.5 text-xs text-neutral-200 focus:outline-none focus:border-blue-500/50">
                                 <option value="Global Strategy">Global Strategy</option>
                                 <option value="Pair Trading">Pair Trading</option>
+                                <option value="RSI Strategy">RSI Strategy</option>
                                 <option value="Custom Discretionary">Custom Discretionary</option>
                             </select>
                         </div>

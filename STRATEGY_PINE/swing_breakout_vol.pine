@@ -1,0 +1,32 @@
+//@version=6
+strategy("Swing Stock Breakout", overlay=true, initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1, slippage=1, process_orders_on_close=false)
+
+stopLossPct = input.float(7.0, "Stop Loss % (0 = Off)", minval=0.0, step=0.5)
+takeProfitPct = input.float(20.0, "Take Profit % (0 = Off)", minval=0.0, step=1.0)
+exitBelowSma = input.bool(true, "Exit on Close Below SMA 30")
+
+sma30 = ta.sma(close, 30)
+sma50 = ta.sma(close, 50)
+sma100 = ta.sma(close, 100)
+sma200 = ta.sma(close, 200)
+
+breakoutCond = close >= sma30 and close >= sma50 and close >= sma100 and close >= sma200 and volume > volume[1]
+entryCond = breakoutCond and strategy.position_size == 0
+
+avgPx = strategy.position_avg_price
+slHit = stopLossPct > 0.0 and strategy.position_size > 0 and close <= avgPx * (1.0 - stopLossPct / 100.0)
+tpHit = takeProfitPct > 0.0 and strategy.position_size > 0 and close >= avgPx * (1.0 + takeProfitPct / 100.0)
+trendExit = exitBelowSma and strategy.position_size > 0 and close < sma30
+exitCond = slHit or tpHit or trendExit
+
+if entryCond
+    strategy.entry("Long", strategy.long)
+
+if exitCond
+    strategy.close_all(comment=tpHit ? "Target" : slHit ? "StopLoss" : "Below SMA30")
+
+plot(sma30, title="SMA 30", color=color.green)
+plot(sma50, title="SMA 50", color=color.blue)
+plot(sma200, title="SMA 200", color=color.orange)
+plotshape(entryCond, title="Buy", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="BUY")
+plotshape(exitCond, title="Sell", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="SELL")

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Previous Orders & Signal Audit — {{ app_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace !important; font-variant-numeric: tabular-nums; }
+        .vt-card { background-color: #121722; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; }
+        .vt-control { background-color: #19202E; border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 8px; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 h-14 bg-[#0A0D14]/95 border-b border-white/[0.08]">
+        <div class="max-w-[1400px] mx-auto px-6 h-full flex items-center justify-between gap-4 flex-nowrap">
+            <div class="flex items-center space-x-6 min-w-0">
+                <a href="/" class="flex items-center space-x-2.5 shrink-0">
+                    <div class="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white">
+                        <i data-lucide="crosshair" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-sm font-semibold tracking-tight text-[#F1F5F9] whitespace-nowrap">VectorTrade</span>
+                    <span class="px-2 py-0.5 text-[11px] font-medium rounded bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">CLOUD</span>
+                </a>
+                <nav class="hidden md:flex items-center space-x-1 flex-nowrap">
+                    <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60">Home</a>
+                    <a href="/orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-1.5">
+                        <span>Orders</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
+                    </a>
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.12]">Previous Orders</a>
+                    <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60">Execution Plan</a>
+                    <a href="/megabull" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60">MegaBull</a>
+                    <a href="/strategies" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 flex items-center space-x-1.5">
+                        <span>Strategies</span>
+                        <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#19202E] text-[#94A3B8] border border-white/[0.08]">{{ strategies_count or 3 }}</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="flex items-center space-x-2.5 shrink-0">
+                <div class="px-2.5 py-1 rounded-lg vt-control text-xs font-mono text-[#94A3B8]">{{ user or 'root' }}</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1400px] w-full mx-auto px-6 py-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+            <div class="space-y-1">
+                <h1 class="text-2xl font-bold tracking-tight text-[#F1F5F9]">Previous Orders &amp; Daily Model Audit</h1>
+                <p class="text-sm text-[#94A3B8]">Select any calendar date to inspect every candidate signal across Global Strategy, Pair Trading &amp; RSI Strategy (Selected vs Not Selected).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex items-center space-x-2 vt-control px-3 py-1.5">
+                    <i data-lucide="calendar" class="w-4 h-4 text-[#38BDF8]"></i>
+                    <input type="date" id="prevOrderDateInput" value="{{ query_date }}" class="bg-transparent text-xs font-mono text-white focus:outline-none cursor-pointer" />
+                </div>
+                <button id="showOrdersBtn" onclick="fetchOrdersByDate()" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center space-x-1.5 cursor-pointer">
+                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                    <span>Show</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Recent Date Pills -->
+        <div id="availableDatesWrap" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[#64748B] font-mono mr-1">Available Dates:</span>
+            {% for dt in (audit_data.available_dates or [])[:10] %}
+            <button onclick="selectQuickDate('{{ dt }}')" class="px-2.5 py-1 rounded font-mono text-[11px] {{ 'bg-blue-600/30 text-sky-300 border border-blue-500/40' if dt == query_date else 'bg-[#19202E] text-[#94A3B8] border border-white/10 hover:text-white' }} cursor-pointer">{{ dt }}</button>
+            {% endfor %}
+        </div>
+
+        {% set sum = audit_data.summary or {} %}
+        {% set by_s = sum.by_strategy or {} %}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="vt-card p-4">
+                <span class="text-xs text-[#94A3B8]">Total Tracked Candidates</span>
+                <div id="kpiTotal" class="text-2xl font-bold font-mono text-white mt-1">{{ sum.total_candidates or 0 }}</div>
+                <span id="kpiDateMeta" class="text-[11px] font-mono text-[#64748B]">Date: {{ audit_data.execution_date or query_date }} &middot; {{ audit_data.source_mode or '' }}</span>
+            </div>
+            <div class="vt-card p-4">
+                <span class="text-xs text-[#94A3B8]">Selected / Confirmed</span>
+                <div id="kpiSelected" class="text-2xl font-bold font-mono text-emerald-400 mt-1">{{ sum.selected_count or 0 }}</div>
+                <span class="text-[11px] font-mono text-[#64748B]">Passed strategy &amp; budget gates</span>
+            </div>
+            <div class="vt-card p-4">
+                <span class="text-xs text-[#94A3B8]">Not Selected (Skipped)</span>
+                <div id="kpiNotSelected" class="text-2xl font-bold font-mono text-rose-400 mt-1">{{ sum.not_selected_count or 0 }}</div>
+                <span class="text-[11px] font-mono text-[#64748B]">ML gate skip / capital shortfall</span>
+            </div>
+            <div class="vt-card p-4">
+                <span class="text-xs text-[#94A3B8]">Strategy Split (Sel / Tot)</span>
+                <div id="kpiBreakdown" class="text-xs font-mono text-white mt-1.5 space-y-0.5">
+                    <div>Global: <span class="text-emerald-400">{{ (by_s.get('Global Strategy') or {}).get('selected', 0) }}</span> / {{ (by_s.get('Global Strategy') or {}).get('total', 0) }}</div>
+                    <div>Pairs: <span class="text-purple-300">{{ (by_s.get('Pair Trading') or {}).get('selected', 0) }}</span> / {{ (by_s.get('Pair Trading') or {}).get('total', 0) }}</div>
+                    <div>RSI: <span class="text-sky-300">{{ (by_s.get('RSI Strategy') or {}).get('selected', 0) }}</span> / {{ (by_s.get('RSI Strategy') or {}).get('total', 0) }}</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Client-side Filters: Strategy + Selection + Search -->
+        <section class="vt-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="setStrategyFilter('ALL')" data-strat-btn="ALL" class="strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white cursor-pointer">All Strategies</button>
+                <button onclick="setStrategyFilter('Global Strategy')" data-strat-btn="Global Strategy" class="strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-white cursor-pointer">Global Strategy</button>
+                <button onclick="setStrategyFilter('Pair Trading')" data-strat-btn="Pair Trading" class="strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-white cursor-pointer">Pair Trading</button>
+                <button onclick="setStrategyFilter('RSI Strategy')" data-strat-btn="RSI Strategy" class="strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-white cursor-pointer">RSI Strategy</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="stageFilter" onchange="renderOrdersTable()" class="vt-control px-3 py-1.5 text-xs text-white focus:outline-none">
+                    <option value="ALL">All Stages (Selected &amp; Not Selected)</option>
+                    <option value="SELECTED">Selected Only</option>
+                    <option value="NOT_SELECTED">Not Selected Only</option>
+                </select>
+                <input type="text" id="symSearch" oninput="renderOrdersTable()" placeholder="Search symbol / pair..." class="vt-control px-3 py-1.5 text-xs font-mono text-white placeholder-[#64748B] focus:outline-none w-48" />
+            </div>
+        </section>
+
+        <!-- Audit Table -->
+        <section class="vt-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-[#0E131D] text-[#94A3B8] border-b border-white/[0.08]">
+                        <tr>
+                            <th class="px-4 py-3">Symbol / Pair</th>
+                            <th class="px-4 py-3">Strategy &amp; Model</th>
+                            <th class="px-4 py-3">Side</th>
+                            <th class="px-4 py-3">Entry / SL / Target</th>
+                            <th class="px-4 py-3">Qty</th>
+                            <th class="px-4 py-3">ML Score</th>
+                            <th class="px-4 py-3">Selection</th>
+                            <th class="px-4 py-3">Broker Status</th>
+                            <th class="px-4 py-3">Reason / Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prevOrdersTbody" class="divide-y divide-white/[0.05] font-mono"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        if (window.lucide) lucide.createIcons();
+        let currentPayload = {{ audit_data | tojson }};
+        let activeStrategyFilter = 'ALL';
+
+        function setStrategyFilter(strat) {
+            activeStrategyFilter = strat;
+            document.querySelectorAll('.strat-filter-btn').forEach(b => {
+                const match = b.getAttribute('data-strat-btn') === strat;
+                b.className = match
+                    ? 'strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white cursor-pointer'
+                    : 'strat-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium vt-control text-[#94A3B8] hover:text-white cursor-pointer';
+            });
+            renderOrdersTable();
+        }
+
+        function selectQuickDate(dt) {
+            document.getElementById('prevOrderDateInput').value = dt;
+            fetchOrdersByDate();
+        }
+
+        async function fetchOrdersByDate() {
+            const dt = document.getElementById('prevOrderDateInput').value;
+            if (!dt) return;
+            const btn = document.getElementById('showOrdersBtn');
+            btn.disabled = true;
+            try {
+                const url = `/api/previous-orders?date=${encodeURIComponent(dt)}`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+                currentPayload = data;
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState({}, '', `/previous-orders?date=${encodeURIComponent(dt)}`);
+                }
+                updateSummaryCards(data);
+                renderOrdersTable();
+            } catch (e) {
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function updateSummaryCards(data) {
+            const s = (data && data.summary) ? data.summary : {};
+            const byS = s.by_strategy || {};
+            document.getElementById('kpiTotal').textContent = s.total_candidates || 0;
+            document.getElementById('kpiSelected').textContent = s.selected_count || 0;
+            document.getElementById('kpiNotSelected').textContent = s.not_selected_count || 0;
+            document.getElementById('kpiDateMeta').textContent = `Date: ${data.execution_date || data.query_date || ''} · ${data.source_mode || ''}`;
+            const g = byS['Global Strategy'] || {}, p = byS['Pair Trading'] || {}, r = byS['RSI Strategy'] || {};
+            document.getElementById('kpiBreakdown').innerHTML = `
+                <div>Global: <span class="text-emerald-400">${g.selected || 0}</span> / ${g.total || 0}</div>
+                <div>Pairs: <span class="text-purple-300">${p.selected || 0}</span> / ${p.total || 0}</div>
+                <div>RSI: <span class="text-sky-300">${r.selected || 0}</span> / ${r.total || 0}</div>
+            `;
+        }
+
+        function renderOrdersTable() {
+            const tbody = document.getElementById('prevOrdersTbody');
+            const stageVal = document.getElementById('stageFilter').value;
+            const q = (document.getElementById('symSearch').value || '').trim().toUpperCase();
+            const rows = (currentPayload && currentPayload.orders) ? currentPayload.orders : [];
+
+            const filtered = rows.filter(r => {
+                if (activeStrategyFilter !== 'ALL' && r.strategy !== activeStrategyFilter) return false;
+                if (stageVal !== 'ALL' && r.selection_stage !== stageVal) return false;
+                if (q) {
+                    const txt = `${r.symbol || ''} ${r.pair_id || ''} ${r.strategy || ''}`.toUpperCase();
+                    if (!txt.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-[#64748B] font-sans">No candidate orders found for ${currentPayload?.query_date || 'selected date'} with active filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const isSel = (r.selection_stage === 'SELECTED');
+                const selBadge = isSel
+                    ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">SELECTED</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">NOT SELECTED</span>`;
+                const sideCls = r.action === 'BUY' ? 'text-emerald-400' : 'text-rose-400';
+                const stratBadge = r.strategy === 'RSI Strategy'
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                    : (r.strategy === 'Pair Trading' ? 'bg-purple-500/15 text-purple-300 border-purple-500/30' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30');
+                const scoreTxt = (r.ml_prob !== null && r.ml_prob !== undefined)
+                    ? `${(Number(r.ml_prob) * 100).toFixed(1)}%`
+                    : (r.zscore !== null && r.zscore !== undefined ? `Z=${Number(r.zscore).toFixed(2)}` : '--');
+                const pairSub = r.pair_id ? `<div class="text-[10px] text-purple-300">${r.pair_id} (Leg ${r.leg_num || ''})</div>` : '';
+
+                return `
+                    <tr class="hover:bg-white/[0.02]">
+                        <td class="px-4 py-3 font-bold text-white">${r.symbol || ''}${pairSub}</td>
+                        <td class="px-4 py-3 font-sans">
+                            <span class="px-2 py-0.5 rounded border text-[11px] font-semibold ${stratBadge}">${r.strategy || ''}</span>
+                            <div class="text-[10px] text-[#64748B] mt-1">${r.model_name || ''}</div>
+                        </td>
+                        <td class="px-4 py-3 font-bold ${sideCls}">${r.action || 'BUY'}</td>
+                        <td class="px-4 py-3">₹${r.entry_price ?? '--'} <span class="text-rose-400">/ ₹${r.sl_price ?? '--'}</span> <span class="text-emerald-400">/ ₹${r.target_price ?? '--'}</span></td>
+                        <td class="px-4 py-3">${r.quantity || 0}</td>
+                        <td class="px-4 py-3 text-sky-300">${scoreTxt}</td>
+                        <td class="px-4 py-3">${selBadge}</td>
+                        <td class="px-4 py-3 text-[#94A3B8]">${r.broker_status || '--'}</td>
+                        <td class="px-4 py-3 font-sans text-[#94A3B8] max-w-xs">${r.selection_reason || ''}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        renderOrdersTable();
+    </script>
+</body>
+</html>

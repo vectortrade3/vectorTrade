@@ -1,0 +1,6 @@
+( {cash} (  daily close >=  daily sma ( close,30 ) and  daily close >=  daily sma ( close,50 ) and  daily close >=  daily sma ( close,100 ) and  daily close >=  daily sma ( close,200 ) and  daily volume >  1 day ago volume ) ) 
+ Daily Close >=  Daily Sma ( close,30 ) 
+ Daily Close >=  Daily Sma ( close,50 ) 
+ Daily Close >=  Daily Sma ( close,100 ) 
+ Daily Close >=  Daily Sma ( close,200 ) 
+ Daily Volume >  1 day ago Volume 

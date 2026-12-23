@@ -36,6 +36,21 @@ class OrdersService:
         self._journal_cache_time = 0.0
 
     @staticmethod
+    def _normalize_strategy_name(raw_strat: Any) -> str:
+        """Maps raw strategy IDs and aliases consistently to canonical display names."""
+        s = str(raw_strat or "").strip()
+        sl = s.lower()
+        if "rsi" in sl or "dip_ladder" in sl or "dip ladder" in sl:
+            return "RSI Strategy"
+        if "pair" in sl:
+            return "Pair Trading"
+        if s in ("GLOBAL_FORECAST", "Global Forecast", "", "50MA_PULLBACK", "50_MA_SETUP"):
+            return "Global Strategy"
+        if "global" in sl:
+            return "Global Strategy"
+        return s or "Global Strategy"
+
+    @staticmethod
     def normalize_order(doc: Dict[str, Any], trading_settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Converts MongoDB document into a normalized UI/API order object.
@@ -50,14 +65,7 @@ class OrdersService:
         sector = str(doc.get("sector", "General")).strip()
         date = str(doc.get("valid_for_date", doc.get("date", ""))).strip()
 
-        strategy = str(doc.get("strategy", doc.get("strategy_id", "Global Strategy"))).strip()
-        # Clean up strategy name display
-        if strategy in ("GLOBAL_FORECAST", "Global Forecast"):
-            strategy = "Global Strategy"
-        elif strategy in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
-            strategy = "Pair Trading"
-        elif not strategy or strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
-            strategy = "Global Strategy"
+        strategy = OrdersService._normalize_strategy_name(doc.get("strategy", doc.get("strategy_id", "Global Strategy")))
 
         setup_subclass = str(doc.get("setup_subclass", "")).strip()
         setup_num = int(doc.get("setup_num", 1))
@@ -489,13 +497,7 @@ class OrdersService:
                     active_count += 1
 
                 # Strategy name clean up
-                strat = str(d.get("strategy", d.get("strategy_id", "Global Strategy"))).strip()
-                if strat in ("GLOBAL_FORECAST", "Global Forecast"):
-                    strat = "Global Strategy"
-                elif strat in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
-                    strat = "Pair Trading"
-                elif not strat or strat in ("50MA_PULLBACK", "50_MA_SETUP"):
-                    strat = "Global Strategy"
+                strat = OrdersService._normalize_strategy_name(d.get("strategy", d.get("strategy_id", "Global Strategy")))
                 strat_counts[strat] = strat_counts.get(strat, 0) + 1
 
                 setup_sub = str(d.get("setup_subclass", "")).strip()
@@ -630,13 +632,9 @@ class OrdersService:
             buy_date = ""
 
         # 3. Strategy Name
-        strategy = str(trade.get("strategy_name", trade.get("strategy", trade.get("strategy_id", "Global Strategy")))).strip()
-        if strategy in ("GLOBAL_FORECAST", "Global Forecast"):
-            strategy = "Global Strategy"
-        elif strategy in ("PAIRS", "PAIR_TRADING", "Pair Strategy S1"):
-            strategy = "Pair Trading"
-        elif not strategy or strategy in ("50MA_PULLBACK", "50_MA_SETUP"):
-            strategy = "Global Strategy"
+        strategy = OrdersService._normalize_strategy_name(
+            trade.get("strategy_name", trade.get("strategy", trade.get("strategy_id", "Global Strategy")))
+        )
 
         # 4. Timeframe (TF)
         tf = str(trade.get("tf", "Daily")).strip() or "Daily"
@@ -1006,6 +1004,224 @@ class OrdersService:
             f.write(csv_content)
         logger.info(f"Saved trades record CSV to {filepath}")
         return filepath
+
+    def get_previous_orders_by_date(self, query_date: Optional[str] = None) -> Dict[str, Any]:
+        """
+        Queries MongoDB Atlas (`daily_orders_audit`, with fallback/enrichment across `signals_watchlist`,
+        `staged_orders`, `trade_history`, and `daily_analysis_signals`) for a chosen calendar date
+        (`YYYY-MM-DD`) and returns every candidate order across Global Strategy, Pair Trading, and
+        RSI Strategy, clearly distinguishing SELECTED vs NOT_SELECTED and live execution status.
+        """
+        q_date = str(query_date or "").strip()[:10]
+        if not q_date:
+            q_date = get_ist_today().strftime("%Y-%m-%d")
+
+        records: List[Dict[str, Any]] = []
+        signal_date_found = ""
+        execution_date_found = q_date
+        source_mode = "NO_RECORDS"
+        available_dates: List[str] = []
+
+        # Collect live staged_orders & trade_history execution lookup for enrichment
+        staged_by_sym_date: Dict[tuple, Dict[str, Any]] = {}
+        history_by_sym_date: Dict[tuple, Dict[str, Any]] = {}
+        try:
+            if db_manager.staged_orders is not None:
+                for so in db_manager.staged_orders.find(
+                    {"$or": [{"execution_date": q_date}, {"valid_for_date": q_date}, {"date": q_date}]}
+                ):
+                    sym = str(so.get("symbol", "")).strip().upper()
+                    strat = self._normalize_strategy_name(so.get("strategy", ""))
+                    if sym:
+                        staged_by_sym_date[(strat, sym)] = so
+                        staged_by_sym_date[("", sym)] = so
+            if db_manager.trade_history is not None:
+                for th in db_manager.trade_history.find(
+                    {"$or": [{"buy_date": q_date}, {"execution_date": q_date}, {"valid_for_date": q_date}, {"date": q_date}]}
+                ):
+                    sym = str(th.get("symbol", th.get("stock_name", ""))).strip().upper()
+                    strat = self._normalize_strategy_name(th.get("strategy_name", th.get("strategy", "")))
+                    if sym:
+                        history_by_sym_date[(strat, sym)] = th
+                        history_by_sym_date[("", sym)] = th
+        except Exception as exc:
+            logger.debug(f"Could not inspect staged/history enrichment for {q_date}: {exc}")
+
+        # Collect recent available dates from audit + signals collections for quick calendar jump hints
+        try:
+            dates_set: set = set()
+            if db_manager.daily_orders_audit is not None:
+                for ad in db_manager.daily_orders_audit.find({}, {"execution_date": 1, "signal_date": 1}).sort("execution_date", -1).limit(30):
+                    if ad.get("execution_date"):
+                        dates_set.add(str(ad["execution_date"])[:10])
+                    if ad.get("signal_date"):
+                        dates_set.add(str(ad["signal_date"])[:10])
+            if db_manager.signals_watchlist is not None:
+                for sd in db_manager.signals_watchlist.find({}, {"valid_for_date": 1, "execution_date": 1}).limit(150):
+                    dt = str(sd.get("execution_date") or sd.get("valid_for_date") or "")[:10]
+                    if dt:
+                        dates_set.add(dt)
+            available_dates = sorted([d for d in dates_set if len(d) == 10], reverse=True)[:20]
+        except Exception:
+            available_dates = []
+
+        # 1. Primary lookup: daily_orders_audit (tracks Selected AND Not Selected across all 3 strategies)
+        try:
+            audit_col = db_manager.daily_orders_audit
+            if audit_col is not None:
+                adoc = audit_col.find_one({"execution_date": q_date})
+                if not adoc:
+                    adoc = audit_col.find_one({"signal_date": q_date})
+                if isinstance(adoc, dict) and adoc.get("records"):
+                    source_mode = "AUDIT_COLLECTION"
+                    signal_date_found = str(adoc.get("signal_date", "") or "")
+                    execution_date_found = str(adoc.get("execution_date", q_date) or q_date)
+                    for raw_rec in adoc.get("records") or []:
+                        rec = dict(raw_rec)
+                        rec["strategy"] = self._normalize_strategy_name(rec.get("strategy", "Global Strategy"))
+                        records.append(rec)
+        except Exception as exc:
+            logger.debug(f"Could not query daily_orders_audit for {q_date}: {exc}")
+
+        # 2. Fallback for older dates before daily_orders_audit existed
+        if not records:
+            seen_fallback: set = set()
+            try:
+                if db_manager.signals_watchlist is not None:
+                    sig_docs = list(db_manager.signals_watchlist.find(
+                        {"$or": [{"execution_date": q_date}, {"valid_for_date": q_date}, {"signal_date": q_date}, {"date": q_date}]}
+                    ))
+                    for d in sig_docs:
+                        sym = str(d.get("symbol", "")).strip().upper()
+                        strat = self._normalize_strategy_name(d.get("strategy", d.get("strategy_id", "Global Strategy")))
+                        pid = str(d.get("pair_id") or "").strip().upper()
+                        k = (strat, sym, pid)
+                        if not sym or k in seen_fallback:
+                            continue
+                        seen_fallback.add(k)
+                        st_u = str(d.get("status", "ARMED")).strip().upper()
+                        is_sel = st_u not in ("EXPIRED", "CANCELLED", "REJECTED", "SUPERSEDED", "SKIPPED_ML_GATE")
+                        records.append({
+                            "symbol": sym,
+                            "pair_id": pid or None,
+                            "leg_num": d.get("leg_num"),
+                            "strategy": strat,
+                            "model_name": (
+                                "RSI LightGBM + XGBoost (50/50)" if strat == "RSI Strategy"
+                                else ("Pair Trading S1 (90D OLS)" if strat == "Pair Trading" else "Global XGB-Top80 V4")
+                            ),
+                            "action": str(d.get("action", "BUY")).upper(),
+                            "sector": str(d.get("sector", "General")),
+                            "signal_date": str(d.get("signal_date", "")),
+                            "execution_date": str(d.get("execution_date") or d.get("valid_for_date") or q_date)[:10],
+                            "entry_price": round(float(d.get("entry_price", 0.0) or 0.0), 2),
+                            "sl_price": round(float(d.get("sl_price", 0.0) or 0.0), 2),
+                            "target_price": round(float(d.get("target_price", 0.0) or 0.0), 2),
+                            "risk_per_share": round(float(d.get("risk_per_share", 0.0) or 0.0), 2),
+                            "quantity": int(d.get("quantity", 0) or 0),
+                            "investment_amount": 0.0,
+                            "ml_prob": d.get("ml_prob", d.get("ml_confidence")),
+                            "lgbm_prob": d.get("lgbm_prob"),
+                            "xgb_prob": d.get("xgb_prob"),
+                            "optimal_threshold": d.get("optimal_threshold"),
+                            "ml_decision": "TAKE" if is_sel else "SKIP",
+                            "selection_stage": "SELECTED" if is_sel else "NOT_SELECTED",
+                            "allocation_status": st_u,
+                            "selection_reason": str(d.get("rationale") or f"Synced watchlist signal ({st_u})."),
+                        })
+                    if records:
+                        source_mode = "SIGNALS_FALLBACK"
+            except Exception as exc:
+                logger.debug(f"Could not fallback to signals_watchlist for {q_date}: {exc}")
+
+            if not records:
+                for (strat, sym), doc in list(staged_by_sym_date.items()) + list(history_by_sym_date.items()):
+                    if not strat or not sym:
+                        continue
+                    pid = str(doc.get("pair_id") or "").strip().upper()
+                    k = (strat, sym, pid)
+                    if k in seen_fallback:
+                        continue
+                    seen_fallback.add(k)
+                    qty = abs(int(doc.get("quantity", doc.get("qty", 0)) or 0))
+                    ep = round(float(doc.get("entry_price", doc.get("price", 0.0)) or 0.0), 2)
+                    records.append({
+                        "symbol": sym,
+                        "pair_id": pid or None,
+                        "leg_num": doc.get("leg_num"),
+                        "strategy": strat,
+                        "model_name": (
+                            "RSI LightGBM + XGBoost (50/50)" if strat == "RSI Strategy"
+                            else ("Pair Trading S1 (90D OLS)" if strat == "Pair Trading" else "Global XGB-Top80 V4")
+                        ),
+                        "action": str(doc.get("action", "BUY")).upper(),
+                        "sector": str(doc.get("sector", "General")),
+                        "signal_date": str(doc.get("signal_date", "")),
+                        "execution_date": q_date,
+                        "entry_price": ep,
+                        "sl_price": round(float(doc.get("sl_price", doc.get("stoploss", 0.0)) or 0.0), 2),
+                        "target_price": round(float(doc.get("target_price", 0.0) or 0.0), 2),
+                        "risk_per_share": round(float(doc.get("risk_per_share", 0.0) or 0.0), 2),
+                        "quantity": qty,
+                        "investment_amount": round(qty * ep, 2),
+                        "ml_prob": doc.get("ml_prob"),
+                        "lgbm_prob": doc.get("lgbm_prob"),
+                        "xgb_prob": doc.get("xgb_prob"),
+                        "optimal_threshold": doc.get("optimal_threshold"),
+                        "ml_decision": "TAKE",
+                        "selection_stage": "SELECTED",
+                        "allocation_status": str(doc.get("status", "EXECUTED")).upper(),
+                        "selection_reason": str(doc.get("stage_reason") or "Broker/staged historical record."),
+                    })
+                if records:
+                    source_mode = "EXECUTION_HISTORY_FALLBACK"
+
+        # Enrich SELECTED records with live execution outcome if placed/completed
+        for rec in records:
+            if str(rec.get("selection_stage", "")).upper() == "NOT_SELECTED":
+                rec["broker_status"] = "NOT_PLACED"
+                continue
+            strat = self._normalize_strategy_name(rec.get("strategy", "Global Strategy"))
+            sym = str(rec.get("symbol", "")).strip().upper()
+            stg = staged_by_sym_date.get((strat, sym)) or staged_by_sym_date.get(("", sym))
+            hist = history_by_sym_date.get((strat, sym)) or history_by_sym_date.get(("", sym))
+            if hist:
+                rec["broker_status"] = str(hist.get("status", "COMPLETED")).upper()
+                if not rec.get("quantity"):
+                    rec["quantity"] = abs(int(hist.get("qty", hist.get("quantity", 0)) or 0))
+                rec["exit_price"] = hist.get("exit_price")
+                rec["net_pnl"] = hist.get("net_pnl")
+            elif stg:
+                rec["broker_status"] = str(stg.get("status", "STAGED_OFFMARKET")).upper()
+                if not rec.get("quantity"):
+                    rec["quantity"] = abs(int(stg.get("quantity", 0) or 0))
+                if stg.get("stage_reason"):
+                    rec["broker_note"] = str(stg.get("stage_reason"))
+            else:
+                rec["broker_status"] = str(rec.get("allocation_status", "WATCHLIST"))
+
+        # Sort cleanly: Selected first, then strategy name, then ml_prob descending
+        records.sort(
+            key=lambda r: (
+                0 if str(r.get("selection_stage", "")).upper() == "SELECTED" else 1,
+                str(r.get("strategy", "")),
+                -float(r.get("ml_prob") or 0.0),
+                str(r.get("symbol", "")),
+            )
+        )
+
+        from offline.mongo_syncer import MongoSyncer
+        summary = MongoSyncer._summarize_audit_records(records)
+        return {
+            "status": "SUCCESS",
+            "query_date": q_date,
+            "execution_date": execution_date_found,
+            "signal_date": signal_date_found,
+            "source_mode": source_mode,
+            "available_dates": available_dates,
+            "summary": summary,
+            "orders": records,
+        }
 
 
 orders_service = OrdersService()

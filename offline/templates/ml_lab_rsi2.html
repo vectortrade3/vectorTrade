@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSI-2 ML Lab (1Y Comparison) — VectorTrade Offline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0A0D14; color: #F1F5F9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .vt-card { background: #121722; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+        .vt-subcard { background: #0A0D14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; }
+        .vt-input {
+            background: #0A0D14; color: #F1F5F9; border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px; padding: 7px 12px; font-size: 12px;
+        }
+        .vt-input:focus { outline: none; border-color: #10B981; }
+        .toggle-btn {
+            padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.10); background: #0A0D14; color: #94A3B8; cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .toggle-btn:hover { color: #F1F5F9; border-color: rgba(255,255,255,0.22); }
+        .toggle-btn.active-em { background: rgba(16,185,129,0.18); color: #6EE7B7; border-color: rgba(16,185,129,0.45); }
+        .toggle-btn.active-slate { background: #1E293B; color: #FFFFFF; border-color: rgba(148,163,184,0.45); }
+        th.sortable { cursor: pointer; user-select: none; }
+        th.sortable:hover { color: #F1F5F9; }
+    </style>
+</head>
+<body class="min-h-screen">
+    {% include '_offline_nav.html' %}
+
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {% if load_error or not comparison_data %}
+        <div class="vt-card p-8 text-center space-y-3 border border-amber-500/30 bg-amber-500/5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                READ-ONLY SANDBOX · DATA NOT FOUND
+            </div>
+            <h1 class="text-xl font-bold text-white">Dip Ladder RSI-2 — 1-Year Evaluation Not Generated Yet</h1>
+            <p class="text-sm text-[#94A3B8] max-w-2xl mx-auto font-mono">{{ load_error }}</p>
+        </div>
+        {% else %}
+        {% set meta = comparison_data.metadata or {} %}
+        {% set dr = meta.test_date_range or {} %}
+        {% set bw = meta.blend_weights or model_meta.blend_weights or {} %}
+        {% set tdr = (model_meta or {}).train_date_range or {} %}
+        {% set wo = comparison_data.summary_without_ml or {} %}
+        {% set wi = comparison_data.summary_with_ml or {} %}
+        {% set d = comparison_data.deltas or {} %}
+        {% set diag = comparison_data.ml_diagnostics or {} %}
+        {% set cm = diag.confusion_matrix or {} %}
+
+        <!-- Section 1: Header & Model Snapshot Banner -->
+        <section class="vt-card p-5 space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-2xl font-bold text-white tracking-tight">{{ meta.strategy_name or meta.strategy_id }} — 1-Year Blind Test (Without ML vs With ML)</h1>
+                        <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">READ-ONLY RESEARCH SANDBOX</span>
+                    </div>
+                    <p class="text-xs font-mono text-[#94A3B8]">
+                        Unseen out-of-sample evaluation loaded from <span class="text-sky-300">strategies/{{ meta.strategy_id }}/results/comparison_1y.json</span> — Unit trade sizing: ₹{{ "{:,.0f}".format(meta.unit_trade_allocation_inr) }} ({{ meta.unit_trade_allocation_pct }}%).
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                    <span class="px-2.5 py-1 rounded-lg bg-[#0A0D14] border border-white/10 text-slate-300">
+                        Test Window: <strong class="text-white">{{ dr.window_start or dr.entry_min }} &rarr; {{ dr.exit_max or dr.entry_max }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#0A0D14] border border-white/10 text-slate-300">
+                        Capital: <strong class="text-white">₹{{ "{:,.0f}".format(meta.initial_capital_inr) }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#0A0D14] border border-white/10 text-slate-300">
+                        Cost: <strong class="text-white">{{ meta.cost_label or ("%.2f%% (Gross Strategy Only)"|format(meta.cost_per_trade_pct or 0.0) if (meta.cost_per_trade_pct or 0.0) == 0 else "%.2f%% RT"|format(meta.cost_per_trade_pct)) }}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#0A0D14] border border-white/10 text-slate-300">
+                        Ensemble: <strong class="text-sky-300">LightGBM ({{ "%.0f"|format((bw.lgbm or 0) * 100) }}%) + XGBoost ({{ "%.0f"|format((bw.xgb or 0) * 100) }}%)</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                        Optimal Threshold: <strong>&ge; {{ "%.2f"|format(meta.optimal_threshold) }}</strong>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Side-by-Side KPI Comparison Cards (6 Cards) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Card 1: Net Return % & Final Equity -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Net Return % &amp; Final Equity</span>
+                    {% set r_delta = d.net_return_delta_pct or 0 %}
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold {{ 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' if r_delta >= 0 else 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }}">
+                        {{ '+' if r_delta >= 0 else '' }}{{ "%.2f"|format(r_delta) }}% Delta
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="vt-subcard p-3">
+                        <div class="text-[11px] font-mono text-[#94A3B8]">Without ML</div>
+                        <div class="text-xl font-bold font-mono mt-1 {{ 'text-emerald-400' if (wo.total_net_return_pct or 0) >= 0 else 'text-rose-400' }}">
+                            {{ '+' if (wo.total_net_return_pct or 0) >= 0 else '' }}{{ "%.2f"|format(wo.total_net_return_pct or 0) }}%
+                        </div>
+                        <div class="text-[11px] font-mono text-[#64748B] mt-0.5">₹{{ "{:,.2f}".format(wo.final_equity_inr) }}</div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25">
+                        <div class="text-[11px] font-mono text-emerald-300">With ML</div>
+                        <div class="text-xl font-bold font-mono mt-1 {{ 'text-emerald-400' if (wi.total_net_return_pct or 0) >= 0 else 'text-rose-400' }}">
+                            {{ '+' if (wi.total_net_return_pct or 0) >= 0 else '' }}{{ "%.2f"|format(wi.total_net_return_pct or 0) }}%
+                        </div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">₹{{ "{:,.2f}".format(wi.final_equity_inr) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Win Rate % -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Win Rate % (Net &gt; 0%)</span>
+                    {% set wr_delta = d.win_rate_delta_pct or 0 %}
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold {{ 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' if wr_delta >= 0 else 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }}">
+                        {{ '+' if wr_delta >= 0 else '' }}{{ "%.2f"|format(wr_delta) }}% Delta
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="vt-subcard p-3">
+                        <div class="text-[11px] font-mono text-[#94A3B8]">Without ML</div>
+                        <div class="text-xl font-bold font-mono text-white mt-1">{{ "%.2f"|format(wo.win_rate_pct or 0) }}%</div>
+                        <div class="text-[11px] font-mono text-[#64748B] mt-0.5">Avg {{ '+' if (wo.avg_return_per_trade_pct or 0) >= 0 else '' }}{{ "%.3f"|format(wo.avg_return_per_trade_pct or 0) }}%/tr</div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25">
+                        <div class="text-[11px] font-mono text-emerald-300">With ML</div>
+                        <div class="text-xl font-bold font-mono text-emerald-400 mt-1">{{ "%.2f"|format(wi.win_rate_pct or 0) }}%</div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">Avg {{ '+' if (wi.avg_return_per_trade_pct or 0) >= 0 else '' }}{{ "%.3f"|format(wi.avg_return_per_trade_pct or 0) }}%/tr</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Profit Factor -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Profit Factor</span>
+                    {% set pf_delta = d.profit_factor_delta or 0 %}
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold {{ 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' if pf_delta >= 0 else 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }}">
+                        {{ '+' if pf_delta >= 0 else '' }}{{ "%.2f"|format(pf_delta) }} PF
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="vt-subcard p-3">
+                        <div class="text-[11px] font-mono text-[#94A3B8]">Without ML</div>
+                        <div class="text-xl font-bold font-mono text-white mt-1">{{ "%.2f"|format(wo.profit_factor or 0) }}</div>
+                        <div class="text-[11px] font-mono text-[#64748B] mt-0.5">Avg Hold {{ "%.1f"|format(wo.avg_holding_days or 0) }}d</div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25">
+                        <div class="text-[11px] font-mono text-emerald-300">With ML</div>
+                        <div class="text-xl font-bold font-mono text-emerald-400 mt-1">{{ "%.2f"|format(wi.profit_factor or 0) }}</div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">Avg Hold {{ "%.1f"|format(wi.avg_holding_days or 0) }}d</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4: Max Drawdown % -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Max Drawdown %</span>
+                    {% set dd_delta = d.max_dd_delta_pct or 0 %}
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold {{ 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' if dd_delta <= 0 else 'bg-rose-500/15 text-rose-300 border border-rose-500/30' }}">
+                        {{ '+' if dd_delta > 0 else '' }}{{ "%.2f"|format(dd_delta) }}% DD
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="vt-subcard p-3">
+                        <div class="text-[11px] font-mono text-[#94A3B8]">Without ML</div>
+                        <div class="text-xl font-bold font-mono text-rose-400 mt-1">-{{ "%.2f"|format(wo.max_drawdown_pct or 0) }}%</div>
+                        <div class="text-[11px] font-mono text-[#64748B] mt-0.5">Unfiltered Peak-to-Trough</div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25">
+                        <div class="text-[11px] font-mono text-emerald-300">With ML</div>
+                        <div class="text-xl font-bold font-mono text-emerald-400 mt-1">-{{ "%.2f"|format(wi.max_drawdown_pct or 0) }}%</div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">ML Filtered Equity DD</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5: Total Trades Taken -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Total Trades Taken</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                        Skipped: {{ "{:,}".format(wi.trades_skipped or 0) }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="vt-subcard p-3">
+                        <div class="text-[11px] font-mono text-[#94A3B8]">Without ML</div>
+                        <div class="text-xl font-bold font-mono text-white mt-1">{{ "{:,}".format(wo.total_trades or 0) }}</div>
+                        <div class="text-[11px] font-mono text-[#64748B] mt-0.5">100.0% Triggers</div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25">
+                        <div class="text-[11px] font-mono text-emerald-300">With ML</div>
+                        <div class="text-xl font-bold font-mono text-sky-400 mt-1">{{ "{:,}".format(wi.total_trades or 0) }}</div>
+                        {% set kept_pct = ((wi.total_trades or 0) / (wo.total_trades or 1) * 100.0) %}
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">{{ "%.1f"|format(kept_pct) }}% Selected</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 6: Trade Outcome Breakdown -->
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Trade Outcome Breakdown</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 bg-white/5">PROFIT / LOSS / NEUT</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1 text-xs font-mono">
+                    <div class="vt-subcard p-3 space-y-1">
+                        <div class="text-[11px] text-[#94A3B8]">Without ML</div>
+                        <div class="flex justify-between"><span class="text-emerald-400">Profit:</span><strong class="text-white">{{ wo.profit_trades or 0 }}</strong></div>
+                        <div class="flex justify-between"><span class="text-rose-400">Loss:</span><strong class="text-white">{{ wo.loss_trades or 0 }}</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Neutral:</span><strong class="text-white">{{ wo.neutral_trades or 0 }}</strong></div>
+                    </div>
+                    <div class="vt-subcard p-3 border border-emerald-500/25 space-y-1">
+                        <div class="text-[11px] text-emerald-300">With ML</div>
+                        <div class="flex justify-between"><span class="text-emerald-400">Profit:</span><strong class="text-emerald-300">{{ wi.profit_trades or 0 }}</strong></div>
+                        <div class="flex justify-between"><span class="text-rose-400">Loss:</span><strong class="text-rose-300">{{ wi.loss_trades or 0 }}</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Neutral:</span><strong class="text-slate-200">{{ wi.neutral_trades or 0 }}</strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Interactive Dual Equity Curve & Drawdown Chart -->
+        <section class="vt-card p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">1-Year Out-of-Sample Performance Curve (<span id="chartModeTitle">Equity Curve ₹</span>)</h2>
+                    <p class="text-xs font-mono text-[#94A3B8]">Daily cumulative realized progression from ₹{{ "{:,.0f}".format(meta.initial_capital_inr) }} starting capital</p>
+                </div>
+                <div class="inline-flex items-center gap-1.5 bg-[#07090E] p-1 rounded-xl border border-white/10">
+                    <button id="btnChartEq" type="button" onclick="setChartMode('equity')" class="toggle-btn active-em">Equity Curve (₹)</button>
+                    <button id="btnChartDd" type="button" onclick="setChartMode('drawdown')" class="toggle-btn">Drawdown (%)</button>
+                </div>
+            </div>
+            <div class="h-80">
+                <canvas id="rsi2ComparisonChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Section 4: ML Prediction Diagnostics & Feature Importance Strip -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Confusion Matrix Summary (5 cols) -->
+            <div class="lg:col-span-5 vt-card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-white">ML Confusion Matrix &amp; Classification</h2>
+                    <span class="px-2.5 py-0.5 rounded text-xs font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                        ROC-AUC: {{ "%.4f"|format(diag.roc_auc or 0) }}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-center font-mono">
+                    <div class="vt-subcard p-4 border border-emerald-500/25">
+                        <div class="text-[11px] text-emerald-300 uppercase">True Positives (TP)</div>
+                        <div class="text-2xl font-bold text-emerald-400 mt-1">{{ cm.TP or 0 }}</div>
+                        <div class="text-[11px] text-[#94A3B8] mt-1">Took &amp; Won</div>
+                    </div>
+                    <div class="vt-subcard p-4 border border-rose-500/25">
+                        <div class="text-[11px] text-rose-300 uppercase">False Positives (FP)</div>
+                        <div class="text-2xl font-bold text-rose-400 mt-1">{{ cm.FP or 0 }}</div>
+                        <div class="text-[11px] text-[#94A3B8] mt-1">Took &amp; Lost</div>
+                    </div>
+                    <div class="vt-subcard p-4 border border-sky-500/20">
+                        <div class="text-[11px] text-sky-300 uppercase">True Negatives (TN)</div>
+                        <div class="text-2xl font-bold text-sky-400 mt-1">{{ cm.TN or 0 }}</div>
+                        <div class="text-[11px] text-[#94A3B8] mt-1">Skipped &amp; Would Lose</div>
+                    </div>
+                    <div class="vt-subcard p-4 border border-amber-500/20">
+                        <div class="text-[11px] text-amber-300 uppercase">False Negatives (FN)</div>
+                        <div class="text-2xl font-bold text-amber-400 mt-1">{{ cm.FN or 0 }}</div>
+                        <div class="text-[11px] text-[#94A3B8] mt-1">Skipped &amp; Would Win</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs pt-1">
+                    <div class="vt-subcard p-2.5">
+                        <div class="text-[#94A3B8] text-[10px]">Precision (Win % Taken)</div>
+                        <div class="text-emerald-400 font-bold text-sm mt-0.5">{{ "%.2f"|format(diag.precision_pct or 0) }}%</div>
+                    </div>
+                    <div class="vt-subcard p-2.5">
+                        <div class="text-[#94A3B8] text-[10px]">Recall</div>
+                        <div class="text-white font-bold text-sm mt-0.5">{{ "%.2f"|format(diag.recall_pct or 0) }}%</div>
+                    </div>
+                    <div class="vt-subcard p-2.5">
+                        <div class="text-[#94A3B8] text-[10px]">Overall Accuracy</div>
+                        <div class="text-sky-300 font-bold text-sm mt-0.5">{{ "%.2f"|format(diag.accuracy_pct or 0) }}%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Top 10 Features Horizontal Bar Chart (7 cols) -->
+            <div class="lg:col-span-7 vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-white">Top 10 Features (Combined LGBM + XGB Gain Importance)</h2>
+                    <span class="text-xs font-mono text-[#94A3B8]">Fit on {{ "{:,}".format(model_meta.train_rows or 0) }} Train rows ({{ tdr.entry_min }} &rarr; {{ tdr.entry_max }})</span>
+                </div>
+                <div class="h-72">
+                    <canvas id="topFeaturesChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Interactive Trade Log Table (2-Button Mode Toggle + Search + Outcome Filter) -->
+        <section class="vt-card p-5 space-y-4">
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-base font-bold text-white">1-Year Out-of-Sample Trade Log</h2>
+                    <div class="inline-flex items-center gap-1.5 bg-[#07090E] p-1 rounded-xl border border-white/10">
+                        <button id="btnLogWithoutMl" type="button" onclick="setTradeMode('without_ml')" class="toggle-btn active-slate">
+                            Without ML (<span id="cntWithoutMl">{{ wo.total_trades or 0 }}</span>)
+                        </button>
+                        <button id="btnLogWithMl" type="button" onclick="setTradeMode('with_ml')" class="toggle-btn">
+                            With ML (<span id="cntWithMl">{{ wi.total_trades or 0 }}</span>)
+                        </button>
+                    </div>
+                    <span id="visibleRowCountBadge" class="px-2.5 py-1 rounded-full text-xs font-mono bg-white/5 text-sky-300 border border-white/10">
+                        0 rows
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <input id="tradeSearchInput" type="text" oninput="applyTradeFilters()" placeholder="Search symbol or sector..." class="vt-input font-mono w-56">
+                    <select id="tradeOutcomeFilter" onchange="applyTradeFilters()" class="vt-input font-mono">
+                        <option value="ALL">Outcome: All</option>
+                        <option value="PROFIT">PROFIT</option>
+                        <option value="LOSS">LOSS</option>
+                        <option value="NEUTRAL">NEUTRAL</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[560px]">
+                <table class="w-full text-center text-xs font-mono whitespace-nowrap">
+                    <thead class="sticky top-0 bg-[#121722] z-10">
+                        <tr class="text-[#94A3B8] border-b border-white/10 uppercase">
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('entry_date')">Entry Date &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('exit_date')">Exit Date &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('symbol')">Symbol &amp; Sector &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('entry_price')">Entry (₹) &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('stop_loss_price')">Stop Loss (₹) &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('exit_price')">Target / Exit (₹) &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('holding_days')">Hold &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('net_pnl_pct')">Net P&amp;L % &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('outcome')">Outcome &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('ml_prob')">ML Prob &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('ml_decision')">ML Decision &#8597;</th>
+                            <th class="py-2.5 px-3 sortable" onclick="sortTradeTable('ml_correct')">ML Correct? &#8597;</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradeLogBody" class="divide-y divide-white/[0.05]"></tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    {% if not load_error and comparison_data %}
+    <script>
+        const COMP_DATA = {{ comparison_data | tojson }};
+        const META_DATA = {{ (model_meta or {}) | tojson }};
+
+        let chartMode = 'equity';
+        let equityChart = null;
+        let featChart = null;
+        let tradeMode = 'without_ml';
+        let sortField = 'entry_date';
+        let sortAsc = false;
+
+        function setChartMode(mode) {
+            chartMode = mode;
+            const bEq = document.getElementById('btnChartEq');
+            const bDd = document.getElementById('btnChartDd');
+            bEq.className = 'toggle-btn ' + (mode === 'equity' ? 'active-em' : '');
+            bDd.className = 'toggle-btn ' + (mode === 'drawdown' ? 'active-em' : '');
+            document.getElementById('chartModeTitle').innerText = mode === 'equity' ? 'Equity Curve ₹' : 'Drawdown %';
+            renderComparisonChart();
+        }
+
+        function renderComparisonChart() {
+            const curve = COMP_DATA.equity_curve || [];
+            const initCap = Number((COMP_DATA.metadata || {}).initial_capital_inr);
+            const ctx = document.getElementById('rsi2ComparisonChart').getContext('2d');
+            if (equityChart) equityChart.destroy();
+
+            const labels = curve.map(p => p.date);
+            let datasets = [];
+
+            if (chartMode === 'equity') {
+                datasets = [
+                    {
+                        label: 'With ML Equity (₹)',
+                        data: curve.map(p => p.equity_with_ml),
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 2.2,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.15,
+                    },
+                    {
+                        label: 'Without ML Equity (₹)',
+                        data: curve.map(p => p.equity_without_ml),
+                        borderColor: '#94A3B8',
+                        borderWidth: 1.8,
+                        borderDash: [5, 4],
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.15,
+                    },
+                    {
+                        label: `₹${initCap.toLocaleString('en-IN')} Starting Capital`,
+                        data: curve.map(() => initCap),
+                        borderColor: 'rgba(255,255,255,0.22)',
+                        borderWidth: 1,
+                        borderDash: [2, 3],
+                        fill: false,
+                        pointRadius: 0,
+                    },
+                ];
+            } else {
+                datasets = [
+                    {
+                        label: 'With ML Drawdown (%)',
+                        data: curve.map(p => p.drawdown_with_ml_pct),
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                        borderWidth: 2,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.15,
+                    },
+                    {
+                        label: 'Without ML Drawdown (%)',
+                        data: curve.map(p => p.drawdown_without_ml_pct),
+                        borderColor: '#F43F5E',
+                        borderWidth: 1.8,
+                        borderDash: [5, 4],
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.15,
+                    },
+                ];
+            }
+
+            equityChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: '#CBD5E1', font: { family: 'JetBrains Mono', size: 11 } } },
+                        tooltip: {
+                            backgroundColor: '#0D111A',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            borderWidth: 1,
+                            titleFont: { family: 'JetBrains Mono', size: 11 },
+                            bodyFont: { family: 'JetBrains Mono', size: 11 },
+                            callbacks: {
+                                afterBody: (items) => {
+                                    if (!items.length || chartMode !== 'equity') return '';
+                                    const idx = items[0].dataIndex;
+                                    const pt = curve[idx];
+                                    if (!pt) return '';
+                                    const diff = (pt.equity_with_ml || 0) - (pt.equity_without_ml || 0);
+                                    const sign = diff >= 0 ? '+' : '-';
+                                    return `Difference (With ML - Without ML): ${sign}₹${Math.abs(diff).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#64748B', maxTicksLimit: 12, font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    }
+                }
+            });
+        }
+
+        function renderFeatureImportanceChart() {
+            const rawTop = ((COMP_DATA.ml_diagnostics || {}).top_10_features) || ((COMP_DATA.ml_diagnostics || {}).top_features) || (META_DATA.feature_importance || []).slice(0, 10);
+            const top10 = rawTop.slice(0, 10);
+            const ctx = document.getElementById('topFeaturesChart').getContext('2d');
+            if (featChart) featChart.destroy();
+            featChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(f => f.feature),
+                    datasets: [{
+                        label: 'Combined Gain Share',
+                        data: top10.map(f => Number((f.combined_gain_importance || 0) * 100).toFixed(2)),
+                        backgroundColor: 'rgba(56, 189, 248, 0.72)',
+                        borderColor: '#38BDF8',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            ticks: { color: '#94A3B8', callback: v => `${v}%`, font: { family: 'JetBrains Mono', size: 10 } },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                        },
+                        y: {
+                            ticks: { color: '#E2E8F0', font: { family: 'JetBrains Mono', size: 11 } },
+                            grid: { display: false },
+                        }
+                    }
+                }
+            });
+        }
+
+        function setTradeMode(mode) {
+            tradeMode = mode;
+            document.getElementById('btnLogWithoutMl').className = 'toggle-btn ' + (mode === 'without_ml' ? 'active-slate' : '');
+            document.getElementById('btnLogWithMl').className = 'toggle-btn ' + (mode === 'with_ml' ? 'active-em' : '');
+            applyTradeFilters();
+        }
+
+        function sortTradeTable(field) {
+            if (sortField === field) {
+                sortAsc = !sortAsc;
+            } else {
+                sortField = field;
+                sortAsc = field === 'symbol';
+            }
+            applyTradeFilters();
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function applyTradeFilters() {
+            const baseRows = tradeMode === 'with_ml' ? (COMP_DATA.trades_with_ml || []) : (COMP_DATA.trades_without_ml || []);
+            const q = (document.getElementById('tradeSearchInput').value || '').trim().toLowerCase();
+            const outF = document.getElementById('tradeOutcomeFilter').value;
+
+            let filtered = baseRows.filter(tr => {
+                if (outF !== 'ALL' && tr.outcome !== outF) return false;
+                if (q) {
+                    const hay = `${tr.symbol || ''} ${tr.sector || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                let va = a[sortField];
+                let vb = b[sortField];
+                if (typeof va === 'number' && typeof vb === 'number') {
+                    return sortAsc ? va - vb : vb - va;
+                }
+                if (typeof va === 'boolean' && typeof vb === 'boolean') {
+                    return sortAsc ? (va === vb ? 0 : va ? 1 : -1) : (va === vb ? 0 : va ? -1 : 1);
+                }
+                return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+            });
+
+            document.getElementById('visibleRowCountBadge').innerText = `Showing ${filtered.length} of ${baseRows.length} trades`;
+
+            const tbody = document.getElementById('tradeLogBody');
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="12" class="py-8 text-[#94A3B8]">No trades match the selected filter.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(tr => {
+                const pnlCls = tr.net_pnl_pct > 0 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                const pnlSign = tr.net_pnl_pct > 0 ? '+' : '';
+                const outCls = tr.outcome === 'PROFIT' ? 'text-emerald-400' : (tr.outcome === 'LOSS' ? 'text-rose-400' : 'text-slate-300');
+                const probPct = Math.max(0, Math.min(100, Math.round((tr.ml_prob || 0) * 100)));
+                const decBadge = tr.ml_decision === 'TAKE'
+                    ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">TAKE</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-white/5 text-[#94A3B8] border border-white/10 text-[10px]">SKIP</span>';
+                const corrCell = tr.ml_correct
+                    ? '<span class="text-emerald-400 font-bold text-sm" title="ML prediction matched actual outcome">&#10003;</span>'
+                    : '<span class="text-rose-400 font-bold text-sm" title="ML prediction missed actual outcome">&#10007;</span>';
+
+                return `<tr class="hover:bg-white/[0.03]">
+                    <td class="py-2.5 px-3 text-slate-300">${escapeHtml(tr.entry_date)}</td>
+                    <td class="py-2.5 px-3 text-slate-400">${escapeHtml(tr.exit_date)}</td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-bold text-white">${escapeHtml(tr.symbol)}</div>
+                        <div class="text-[10px] text-[#64748B]">${escapeHtml(tr.sector)}</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-200">₹${Number(tr.entry_price).toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-rose-300">₹${Number(tr.stop_loss_price).toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-sky-300">
+                        <div>₹${Number(tr.exit_price).toFixed(2)}</div>
+                        <div class="text-[10px] text-[#64748B]">T1 ₹${Number(tr.target_price).toFixed(2)}</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-300">${tr.holding_days}d</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded border text-[11px] font-bold ${pnlCls}">${pnlSign}${Number(tr.net_pnl_pct).toFixed(2)}%</span></td>
+                    <td class="py-2.5 px-3 font-bold ${outCls}">${escapeHtml(tr.outcome)}</td>
+                    <td class="py-2.5 px-3">
+                        <div class="inline-flex flex-col items-center gap-1 w-16">
+                            <span class="text-[11px] text-white">${Number(tr.ml_prob).toFixed(2)}</span>
+                            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full ${tr.ml_decision === 'TAKE' ? 'bg-emerald-400' : 'bg-slate-400'}" style="width:${probPct}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-3">${decBadge}</td>
+                    <td class="py-2.5 px-3">${corrCell}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderComparisonChart();
+            renderFeatureImportanceChart();
+            applyTradeFilters();
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

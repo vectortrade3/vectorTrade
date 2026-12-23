@@ -1,0 +1,11 @@
+{
+  "strategy_id": "rsi_strategy",
+  "strategy_name": "RSI Strategy",
+  "name": "RSI Strategy",
+  "display_name": "RSI Strategy",
+  "short_title": "RSI Strategy",
+  "version": "1.0.0",
+  "type": "rsi_strategy",
+  "enabled": true,
+  "description": "Dip Ladder RSI-2 Pullback Strategy (Close > SMA200, RSI(2) < 10) gated by frozen LightGBM + XGBoost (50/50) Meta-Labeling Ensemble."
+}

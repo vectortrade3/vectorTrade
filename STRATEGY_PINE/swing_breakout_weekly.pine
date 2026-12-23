@@ -1,0 +1,40 @@
+//@version=6
+strategy("Swing Breakout 10-20 Gains Weekly", overlay=true, initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1, slippage=1, process_orders_on_close=false)
+
+minPrice = input.float(100.0, "Min Stock Price", step=10.0)
+minWeeklyVol = input.float(100000.0, "Min Weekly Volume", step=10000.0)
+takeProfitPct = input.float(18.0, "Target Gain %", minval=1.0, step=1.0)
+stopLossPct = input.float(8.0, "Stop Loss %", minval=0.5, step=0.5)
+
+mult = timeframe.isweekly ? 1 : 5
+smaW10 = ta.sma(close, 10 * mult)
+smaW21 = ta.sma(close, 21 * mult)
+smaW30 = ta.sma(close, 30 * mult)
+smaW50 = ta.sma(close, 50 * mult)
+smaW100 = ta.sma(close, 100 * mult)
+smaW200 = ta.sma(close, 200 * mult)
+weeklyVol = timeframe.isweekly ? volume : ta.sma(volume, 5) * 5.0
+
+maCrossUp = ta.crossover(smaW10, smaW21)
+aboveStack = close >= smaW30 and close >= smaW50 and close >= smaW100 and (na(smaW200) or close >= smaW200)
+priceVolOk = close > minPrice and close > close[1] and weeklyVol > minWeeklyVol
+
+entryCond = aboveStack and maCrossUp and priceVolOk and strategy.position_size == 0
+
+avgPx = strategy.position_avg_price
+tpHit = takeProfitPct > 0.0 and strategy.position_size > 0 and close >= avgPx * (1.0 + takeProfitPct / 100.0)
+slHit = stopLossPct > 0.0 and strategy.position_size > 0 and close <= avgPx * (1.0 - stopLossPct / 100.0)
+crossDown = strategy.position_size > 0 and ta.crossunder(smaW10, smaW21)
+exitCond = tpHit or slHit or crossDown
+
+if entryCond
+    strategy.entry("Long", strategy.long)
+
+if exitCond
+    strategy.close_all(comment=tpHit ? "Target" : slHit ? "StopLoss" : "Weekly CrossDown")
+
+plot(smaW10, title="Weekly SMA 10", color=color.green)
+plot(smaW21, title="Weekly SMA 21", color=color.red)
+plot(smaW50, title="Weekly SMA 50", color=color.blue)
+plotshape(entryCond, title="Buy", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="BUY")
+plotshape(exitCond, title="Sell", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="SELL")

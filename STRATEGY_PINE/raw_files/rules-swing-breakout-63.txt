@@ -1,0 +1,9 @@
+( {cash} (  daily close >  1 week ago close and  daily close >  30 and  daily close >  1 day ago close and  daily close >  1 day ago close *  1.01 and  daily close >  daily ema (  daily close , 5 ) and  daily ema (  daily close , 5 ) >  daily ema (  daily close , 20 ) and  daily ema (  daily close , 20 ) >  daily sma (  daily close , 50 ) and  daily volume >  1000000 ) ) 
+ Daily Close >  1 week ago Close 
+ Daily Close >  30 
+ Daily Close >  1 day ago Close 
+ Daily Close >  1 day ago Close *  1.01 
+ Daily Close >  Daily Ema (  Daily Close , 5 ) 
+ Daily Ema (  Daily Close , 5 ) >  Daily Ema (  Daily Close , 20 ) 
+ Daily Ema (  Daily Close , 20 ) >  Daily Sma (  Daily Close , 50 ) 
+ Daily Volume >  1000000 

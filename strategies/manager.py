@@ -181,6 +181,9 @@ class StrategyManager:
         if "pair" in q and "failed" not in q:
             if "pair_trading" in cls._all_strategies:
                 return "pair_trading"
+        if "rsi" in q or "dip_ladder" in q or "dip ladder" in q:
+            if "rsi_strategy" in cls._all_strategies:
+                return "rsi_strategy"
 
         # Match by strategy name or display_name
         for s_id, strat in cls._all_strategies.items():

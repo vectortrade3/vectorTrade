@@ -57,6 +57,13 @@ class RiskCalculator:
         # Fallback to default if broker offline
         return DEFAULT_BASE_CAPITAL
 
+    def invalidate_cache(self) -> None:
+        """Clears cached broker balance and trading settings so fresh allocation reflects latest state."""
+        self._cached_broker_capital = None
+        self._broker_cache_time = 0.0
+        self._cached_trading_settings = None
+        self._settings_cache_time = 0.0
+
     def get_trading_settings(self, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Retrieves current trading capital settings from MongoDB Atlas
@@ -1090,6 +1097,13 @@ class RiskCalculator:
         today_ist_str = today_ist_dt.strftime("%Y-%m-%d")
         valid_exec_dates = [d for d in exec_dates if d >= today_ist_str]
         sched_exec_date = valid_exec_dates[0] if valid_exec_dates else (exec_dates[-1] if exec_dates else "")
+
+        if auto_stage_confirmed and sched_exec_date:
+            try:
+                from offline.mongo_syncer import MongoSyncer
+                MongoSyncer().update_daily_audit_allocation(sched_exec_date, confirmed_orders, skipped_orders)
+            except Exception as aud_upd_err:
+                logger.debug(f"Could not reconcile daily_orders_audit after allocation: {aud_upd_err}")
         is_due_today = any(
             is_execution_date_due(str(o.get("execution_date") or "").strip(), ref_date=today_ist_dt)
             for o in confirmed_orders

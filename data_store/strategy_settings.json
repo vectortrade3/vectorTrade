@@ -1,9 +1,12 @@
 {
-  "global_regime": true,
-  "ma50_setup": false,
+  "rsi_strategy": true,
+  "ema200_macd": false,
   "global": true,
+  "global2": false,
+  "global_regime": true,
   "ma50": false,
-  "pairs": true,
+  "ma50_setup": true,
+  "ma_regime_sop": false,
   "pair_trading": true,
-  "global2": false
+  "pairs": true
 }

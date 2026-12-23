@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-12-23 21:27:48",
+  "strategy_dir": "strategies/dip_ladder_rsi2",
+  "stocks_scanned": 207,
+  "market_date_range": {
+    "min": "2016-09-19",
+    "max": "2026-12-11",
+    "total_trading_days": 2528
+  },
+  "split": {
+    "test_horizon_trading_days": 252,
+    "test_start_date": "2025-12-04",
+    "purged_overlap_rows": 21
+  },
+  "datasets": {
+    "all_triggers_10y": {
+      "rows": 11556,
+      "profit_count": 7653,
+      "loss_count": 3863,
+      "neutral_count": 40,
+      "win_rate_pct": 66.23,
+      "avg_net_return_pct": 0.5048,
+      "avg_gross_return_pct": 0.5048,
+      "avg_holding_days": 5.07,
+      "entry_date_min": "2017-07-12",
+      "entry_date_max": "2026-12-09"
+    },
+    "train_9y": {
+      "rows": 10394,
+      "profit_count": 6901,
+      "loss_count": 3455,
+      "neutral_count": 38,
+      "win_rate_pct": 66.39,
+      "avg_net_return_pct": 0.5329,
+      "avg_gross_return_pct": 0.5329,
+      "avg_holding_days": 5.08,
+      "entry_date_min": "2017-07-12",
+      "entry_date_max": "2025-12-02",
+      "exit_date_max": "2025-12-03"
+    },
+    "test_1y": {
+      "rows": 1141,
+      "profit_count": 743,
+      "loss_count": 396,
+      "neutral_count": 2,
+      "win_rate_pct": 65.12,
+      "avg_net_return_pct": 0.2871,
+      "avg_gross_return_pct": 0.2871,
+      "avg_holding_days": 4.92,
+      "entry_date_min": "2025-12-04",
+      "entry_date_max": "2026-12-09",
+      "exit_date_max": "2026-12-11"
+    }
+  },
+  "feature_count": 20,
+  "feature_columns": [
+    "sma_200",
+    "dist_sma_200_pct",
+    "sma_5",
+    "dist_sma_5_pct",
+    "sma_5_vs_sma_200_pct",
+    "rsi_2",
+    "rsi_2_delta_1d",
+    "rsi_2_delta_2d",
+    "stop_dist_pct",
+    "t1_dist_pct",
+    "return_1d_pct",
+    "return_3d_pct",
+    "return_5d_pct",
+    "high_low_range_pct",
+    "close_pos_in_bar",
+    "volume_ratio_20d",
+    "atr_14",
+    "atr_pct",
+    "day_of_week",
+    "month"
+  ],
+  "commission_per_leg": 0.0,
+  "round_trip_cost_pct": 0.0,
+  "slippage": 0.0,
+  "taxes": 0.0
+}

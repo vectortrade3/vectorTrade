@@ -138,6 +138,7 @@
                         <span>Orders</span>
                         <span class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">{{ nav_orders_count if nav_orders_count is defined else stats.armed_orders_count }}</span>
                     </a>
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-[13px] font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]">Previous Orders</a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-[13px] font-semibold bg-[#19202E] text-[#F1F5F9] border border-white/[0.11] flex items-center space-x-1.5">
                         <span>Execution Plan</span>
                         <span id="navConfirmedBadge" class="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/25">{{ 0 if (liquidation_status and liquidation_status.armed) else plan.confirmed_orders_count }}</span>

@@ -1,0 +1,10 @@
+( {cash} (  weekly close >=  weekly sma ( close,30 ) and  weekly close >=  weekly sma ( close,50 ) and  weekly close >=  weekly sma ( close,100 ) and  weekly close >=  weekly sma ( close,200 ) and  weekly sma ( close,10 ) >  weekly sma ( close,21 ) and  1 week ago  sma ( close,10 )<=  1 week ago  sma ( close,21 ) and  weekly close >  100 and  weekly close >  1 day ago close and  weekly volume >  100000 and  market cap >  4000 ) ) 
+ Weekly Close >=  Weekly Sma ( close,30 ) 
+ Weekly Close >=  Weekly Sma ( close,50 ) 
+ Weekly Close >=  Weekly Sma ( close,100 ) 
+ Weekly Close >=  Weekly Sma ( close,200 ) 
+ Weekly Sma ( close,10 ) crossed_above  Weekly Sma ( close,21 ) 
+ Weekly Close >  100 
+ Weekly Close >  1 day ago Close 
+ Weekly Volume >  100000 
+ Market Cap >  4000 

@@ -1,0 +1,22 @@
+[
+  "sma_200",
+  "dist_sma_200_pct",
+  "sma_5",
+  "dist_sma_5_pct",
+  "sma_5_vs_sma_200_pct",
+  "rsi_2",
+  "rsi_2_delta_1d",
+  "rsi_2_delta_2d",
+  "stop_dist_pct",
+  "t1_dist_pct",
+  "return_1d_pct",
+  "return_3d_pct",
+  "return_5d_pct",
+  "high_low_range_pct",
+  "close_pos_in_bar",
+  "volume_ratio_20d",
+  "atr_14",
+  "atr_pct",
+  "day_of_week",
+  "month"
+]

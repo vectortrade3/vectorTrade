@@ -362,24 +362,30 @@ class MongoSyncer:
         global_payload: Optional[Dict[str, Any]] = None,
         pair_payload: Optional[Dict[str, Any]] = None,
         execution_date: Optional[str] = None,
+        rsi_payload: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
-        Normalizes Global ML BUY setups + Pair Trading (S1) 2-leg setups, sets
-        `execution_date` (`valid_for_date`) = next working day (skipping Saturday/Sunday -> Monday),
-        saves `data_store/daily_analysis.json`, and syncs to MongoDB Atlas (`signals_watchlist`
-        and `daily_analysis_signals`) for the Online application.
+        Normalizes Global ML BUY setups + Pair Trading (S1) 2-leg setups + RSI Strategy setups,
+        sets `execution_date` (`valid_for_date`) = next working day (skipping Saturday/Sunday -> Monday),
+        saves `data_store/daily_analysis.json`, syncs to MongoDB Atlas (`signals_watchlist`,
+        `daily_analysis_signals`), and persists full Selected vs Not-Selected audit logs
+        into `daily_orders_audit` for the Previous Orders dashboard.
         """
         from offline import json_manager
 
         exec_date = str(execution_date or get_next_working_date().strftime("%Y-%m-%d")).strip()
         g_data = global_payload or {}
         p_data = pair_payload or {}
+        r_data = rsi_payload or {}
         up_signals = g_data.get("up_signals") or []
         pair_signals = p_data.get("pair_signals") or []
+        rsi_take_signals = r_data.get("up_signals") or r_data.get("take_signals") or []
+        rsi_rejected_signals = r_data.get("rejected_signals") or []
+        rsi_all_candidates = r_data.get("all_candidates") or (list(rsi_take_signals) + list(rsi_rejected_signals))
 
         signal_dates = [
             str(d)
-            for d in (g_data.get("signal_date"), p_data.get("signal_date"))
+            for d in (g_data.get("signal_date"), p_data.get("signal_date"), r_data.get("signal_date"))
             if d and str(d) != "--"
         ]
         latest_signal_date = max(signal_dates) if signal_dates else get_ist_today().strftime("%Y-%m-%d")
@@ -387,6 +393,8 @@ class MongoSyncer:
         combined_trades: List[Dict[str, Any]] = []
         valid_up_signals: List[Dict[str, Any]] = []
         valid_pairs: List[Dict[str, Any]] = []
+        valid_rsi_signals: List[Dict[str, Any]] = []
+        audit_records: List[Dict[str, Any]] = []
 
         for s in up_signals:
             sym_g = str(s.get("symbol", "")).strip().upper()
@@ -398,6 +406,7 @@ class MongoSyncer:
                 continue
             valid_up_signals.append(s)
             rps = round(float(s.get("risk_per_share", max(0.01, entry_px - sl_px))), 2)
+            sig_dt = str(s.get("date") or latest_signal_date)
             combined_trades.append({
                 "symbol": sym_g,
                 "name": sym_g,
@@ -414,12 +423,37 @@ class MongoSyncer:
                 "profit_pct": float(s.get("pred_gain_pct", 0.0)),
                 "predicted_r": float(s.get("rr_ratio", 2.0)),
                 "ml_confidence": float(s.get("prob_up", 0.5)),
-                "signal_date": str(s.get("date") or latest_signal_date),
+                "signal_date": sig_dt,
                 "execution_date": exec_date,
                 "date": exec_date,
                 "outcome": "ARMED",
                 "is_latest": True,
                 "rationale": f"Global ML BUY setup ({s.get('consensus_pct', 0)}% consensus) scheduled for {exec_date}.",
+            })
+            audit_records.append({
+                "symbol": sym_g,
+                "pair_id": None,
+                "leg_num": None,
+                "strategy": "Global Strategy",
+                "model_name": "Global XGB-Top80 V4",
+                "action": "BUY",
+                "sector": str(s.get("sector", "General")),
+                "signal_date": sig_dt,
+                "execution_date": exec_date,
+                "entry_price": entry_px,
+                "sl_price": sl_px,
+                "target_price": target_px,
+                "risk_per_share": rps,
+                "quantity": 0,
+                "investment_amount": 0.0,
+                "ml_prob": round(float(s.get("prob_up", 0.5)), 4),
+                "lgbm_prob": None,
+                "xgb_prob": round(float(s.get("prob_up", 0.5)), 4),
+                "optimal_threshold": None,
+                "ml_decision": "TAKE",
+                "selection_stage": "SELECTED",
+                "allocation_status": "PENDING_ALLOCATION",
+                "selection_reason": f"Selected by Global ML consensus ({s.get('consensus_pct', 0)}% consensus, prob_up={s.get('prob_up_pct', 0)}%).",
             })
 
         def _geom_ok(side: str, entry: float, sl: float, tgt: float) -> bool:
@@ -476,6 +510,114 @@ class MongoSyncer:
                     "is_latest": True,
                     "rationale": f"Pair S1 ({pid}, Z={z_val:+.2f}, β={beta_val:.2f}, HL={hl_val:.1f}d) {side} leg for {exec_date}.",
                 })
+                audit_records.append({
+                    "symbol": sym,
+                    "pair_id": pid,
+                    "leg_num": leg_num,
+                    "strategy": "Pair Trading",
+                    "model_name": "Pair Trading S1 (90D OLS)",
+                    "action": side,
+                    "sector": str(pair.get("sector", "Pairs")),
+                    "signal_date": p_sig_date,
+                    "execution_date": exec_date,
+                    "entry_price": entry_px,
+                    "sl_price": sl_px,
+                    "target_price": target_px,
+                    "risk_per_share": rps,
+                    "quantity": 0,
+                    "investment_amount": 0.0,
+                    "ml_prob": None,
+                    "lgbm_prob": None,
+                    "xgb_prob": None,
+                    "optimal_threshold": None,
+                    "zscore": round(z_val, 3),
+                    "ml_decision": "TAKE",
+                    "selection_stage": "SELECTED",
+                    "allocation_status": "PENDING_ALLOCATION",
+                    "selection_reason": f"Selected Pair S1 ({pid}, |Z|={abs(z_val):.2f} >= 2.0, HL={hl_val:.1f}d).",
+                })
+
+        for r in rsi_all_candidates:
+            sym_r = str(r.get("symbol", "")).strip().upper()
+            entry_px = round(float(r.get("entry_price", 0.0) or 0.0), 2)
+            sl_px = round(float(r.get("sl_price", 0.0) or 0.0), 2)
+            target_px = round(float(r.get("target_price", 0.0) or 0.0), 2)
+            if not sym_r or entry_px <= 0 or sl_px <= 0 or target_px <= 0 or not (sl_px < entry_px < target_px):
+                continue
+            rps = round(float(r.get("risk_per_share", max(0.01, entry_px - sl_px))), 2)
+            ml_prob = round(float(r.get("ml_prob", 0.0) or 0.0), 4)
+            lgbm_prob = round(float(r.get("lgbm_prob", 0.0) or 0.0), 4)
+            xgb_prob = round(float(r.get("xgb_prob", 0.0) or 0.0), 4)
+            opt_th = round(float(r.get("optimal_threshold", 0.67) or 0.67), 2)
+            is_take = str(r.get("ml_decision", "TAKE" if r.get("selected", True) else "SKIP")).upper() == "TAKE"
+            sig_dt_r = str(r.get("signal_date") or r.get("date") or latest_signal_date)
+
+            audit_records.append({
+                "symbol": sym_r,
+                "pair_id": None,
+                "leg_num": None,
+                "strategy": "RSI Strategy",
+                "model_name": "RSI LightGBM + XGBoost (50/50)",
+                "action": "BUY",
+                "sector": str(r.get("sector", "General")),
+                "signal_date": sig_dt_r,
+                "execution_date": exec_date,
+                "entry_price": entry_px,
+                "sl_price": sl_px,
+                "target_price": target_px,
+                "risk_per_share": rps,
+                "quantity": 0,
+                "investment_amount": 0.0,
+                "ml_prob": ml_prob,
+                "lgbm_prob": lgbm_prob,
+                "xgb_prob": xgb_prob,
+                "optimal_threshold": opt_th,
+                "rsi_2": round(float(r.get("rsi_2", 0.0) or 0.0), 2),
+                "ml_decision": "TAKE" if is_take else "SKIP",
+                "selection_stage": "SELECTED" if is_take else "NOT_SELECTED",
+                "allocation_status": "PENDING_ALLOCATION" if is_take else "SKIPPED_ML_GATE",
+                "selection_reason": str(
+                    r.get("selection_reason")
+                    or (
+                        f"Selected by RSI ML Ensemble (prob {ml_prob:.4f} >= {opt_th:.2f})"
+                        if is_take
+                        else f"Not Selected by ML Gate (prob {ml_prob:.4f} < {opt_th:.2f})"
+                    )
+                ),
+            })
+            if is_take:
+                valid_rsi_signals.append(r)
+                combined_trades.append({
+                    "symbol": sym_r,
+                    "name": sym_r,
+                    "sector": str(r.get("sector", "General")),
+                    "strategy": "RSI Strategy",
+                    "strategy_id": "RSI_STRATEGY",
+                    "setup_subclass": f"Dip Ladder RSI-2 (prob {ml_prob*100:.1f}%)",
+                    "setup_num": 1,
+                    "action": "BUY",
+                    "entry_price": entry_px,
+                    "sl_price": sl_px,
+                    "target_price": target_px,
+                    "target_1_2": round(float(r.get("target_1_2", target_px) or target_px), 2),
+                    "risk_per_share": rps,
+                    "loss_pct": float(r.get("loss_pct", 0.0)),
+                    "profit_pct": float(r.get("profit_pct", 0.0)),
+                    "predicted_r": float(r.get("predicted_r", 0.75)),
+                    "ml_confidence": ml_prob,
+                    "ml_prob": ml_prob,
+                    "lgbm_prob": lgbm_prob,
+                    "xgb_prob": xgb_prob,
+                    "optimal_threshold": opt_th,
+                    "rsi": float(r.get("rsi_2", 0.0) or 0.0),
+                    "atr": float(r.get("atr_14", 0.0) or 0.0),
+                    "signal_date": sig_dt_r,
+                    "execution_date": exec_date,
+                    "date": exec_date,
+                    "outcome": "ARMED",
+                    "is_latest": True,
+                    "rationale": f"RSI Strategy ML BUY (RSI2={r.get('rsi_2', '--')}, prob={ml_prob*100:.1f}% >= {opt_th*100:.0f}%) for {exec_date}.",
+                })
 
         # Persist locally using filtered valid signals only
         kolkata_tz = pytz.timezone("Asia/Kolkata")
@@ -490,8 +632,13 @@ class MongoSyncer:
             "generated_at": now_ist,
             "global_count": len(valid_up_signals),
             "pair_count": len(valid_pairs),
+            "rsi_count": len(valid_rsi_signals),
+            "rsi_rejected_count": len(rsi_rejected_signals),
             "total_legs": len(combined_trades),
+            "global_signals": valid_up_signals,
             "pair_signals": valid_pairs,
+            "rsi_signals": valid_rsi_signals,
+            "rsi_rejected_signals": rsi_rejected_signals,
             "finalized_trades": combined_trades,
         })
 
@@ -521,10 +668,10 @@ class MongoSyncer:
         signals_sync_res = (
             self.sync_trades(combined_trades, session_date=exec_date)
             if combined_trades
-            else {"status": "SUCCESS", "synced_count": 0, "message": "0 directional/pair trades active."}
+            else {"status": "SUCCESS", "synced_count": 0, "message": "0 directional/pair/RSI trades active."}
         )
 
-        # Store structured Home snapshot in daily_analysis_signals using filtered valid lists
+        # Store structured Home snapshot in daily_analysis_signals & full candidate audit in daily_orders_audit
         db = self.get_db()
         snapshot_saved = False
         if db is not None:
@@ -537,9 +684,13 @@ class MongoSyncer:
                     "synced_at": now_ist,
                     "global_count": len(valid_up_signals),
                     "pair_count": len(valid_pairs),
+                    "rsi_count": len(valid_rsi_signals),
+                    "rsi_rejected_count": len(rsi_rejected_signals),
                     "total_legs": len(combined_trades),
                     "global_signals": valid_up_signals,
                     "pair_signals": valid_pairs,
+                    "rsi_signals": valid_rsi_signals,
+                    "rsi_rejected_signals": rsi_rejected_signals,
                     "status": "READY",
                 }
                 snap_col.update_one({"_id": f"HOME_{exec_date}"}, {"$set": snap_payload}, upsert=True)
@@ -547,6 +698,23 @@ class MongoSyncer:
                 snapshot_saved = True
             except Exception as snap_err:
                 logger.warning(f"Could not write daily_analysis_signals snapshot to MongoDB: {snap_err}")
+
+            try:
+                audit_summary = self._summarize_audit_records(audit_records)
+                db["daily_orders_audit"].update_one(
+                    {"_id": f"AUDIT_{exec_date}"},
+                    {"$set": {
+                        "_id": f"AUDIT_{exec_date}",
+                        "execution_date": exec_date,
+                        "signal_date": latest_signal_date,
+                        "updated_at": now_ist,
+                        "summary": audit_summary,
+                        "records": audit_records,
+                    }},
+                    upsert=True,
+                )
+            except Exception as aud_err:
+                logger.warning(f"Could not write daily_orders_audit to MongoDB: {aud_err}")
 
         sync_status = signals_sync_res.get("status", "OFFLINE_FALLBACK")
         if db is None:
@@ -558,14 +726,170 @@ class MongoSyncer:
             "signal_date": latest_signal_date,
             "global_count": len(valid_up_signals),
             "pair_count": len(valid_pairs),
+            "rsi_count": len(valid_rsi_signals),
+            "rsi_rejected_count": len(rsi_rejected_signals),
+            "audit_records_count": len(audit_records),
             "synced_count": int(signals_sync_res.get("synced_count", 0) or 0),
             "snapshot_saved": snapshot_saved,
             "message": (
-                f"Synced {len(valid_up_signals)} Global BUY + {len(valid_pairs)} Pair S1 setups to MongoDB for execution date {exec_date}."
+                f"Synced {len(valid_up_signals)} Global BUY + {len(valid_pairs)} Pair S1 + {len(valid_rsi_signals)} RSI setups to MongoDB for execution date {exec_date}."
                 if snapshot_saved
                 else f"Saved local Home snapshot for {exec_date}; MongoDB sync returned {sync_status}: {signals_sync_res.get('message', '')}"
             ),
         }
+
+    @staticmethod
+    def _summarize_audit_records(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Aggregates selected vs not-selected counts overall and per strategy."""
+        by_strategy: Dict[str, Dict[str, int]] = {
+            "Global Strategy": {"selected": 0, "not_selected": 0, "total": 0},
+            "Pair Trading": {"selected": 0, "not_selected": 0, "total": 0},
+            "RSI Strategy": {"selected": 0, "not_selected": 0, "total": 0},
+        }
+        selected_cnt = 0
+        not_selected_cnt = 0
+        for rec in records:
+            strat = str(rec.get("strategy") or "Global Strategy")
+            if strat not in by_strategy:
+                by_strategy[strat] = {"selected": 0, "not_selected": 0, "total": 0}
+            stage = str(rec.get("selection_stage") or "SELECTED").upper()
+            by_strategy[strat]["total"] += 1
+            if stage == "SELECTED":
+                selected_cnt += 1
+                by_strategy[strat]["selected"] += 1
+            else:
+                not_selected_cnt += 1
+                by_strategy[strat]["not_selected"] += 1
+        return {
+            "total_candidates": len(records),
+            "selected_count": selected_cnt,
+            "not_selected_count": not_selected_cnt,
+            "by_strategy": by_strategy,
+        }
+
+    def update_daily_audit_allocation(
+        self,
+        execution_date: str,
+        confirmed_orders: List[Dict[str, Any]],
+        skipped_orders: List[Dict[str, Any]],
+    ) -> None:
+        """
+        Reconciles `daily_orders_audit` after `risk_calculator` applies portfolio caps & atomic sizing,
+        updating `selection_stage` (SELECTED vs NOT_SELECTED), `quantity`, `investment_amount`, and reasons.
+        """
+        exec_dt = str(execution_date or "").strip()[:10]
+        if not exec_dt:
+            return
+        db = self.get_db()
+        if db is None:
+            return
+        try:
+            col = db["daily_orders_audit"]
+            doc_id = f"AUDIT_{exec_dt}"
+            existing = col.find_one({"_id": doc_id})
+            records: List[Dict[str, Any]] = list(existing.get("records") or []) if isinstance(existing, dict) else []
+
+            def _key(item: Dict[str, Any]) -> tuple:
+                return (
+                    str(item.get("strategy") or "").strip().lower(),
+                    str(item.get("symbol") or "").strip().upper(),
+                    str(item.get("pair_id") or "").strip().upper(),
+                )
+
+            conf_map = {_key(o): o for o in confirmed_orders if o.get("symbol")}
+            skip_map = {_key(o): o for o in skipped_orders if o.get("symbol")}
+            skipped_pairs = {
+                str(o.get("pair_id") or "").strip().upper(): o
+                for o in skipped_orders if o.get("pair_id")
+            }
+
+            updated_keys: set = set()
+            for rec in records:
+                k = _key(rec)
+                rec_pid = str(rec.get("pair_id") or "").strip().upper()
+                if k in conf_map:
+                    o = conf_map[k]
+                    rec["quantity"] = int(o.get("quantity", 0) or 0)
+                    rec["investment_amount"] = round(float(o.get("investment_amount", 0.0) or 0.0), 2)
+                    rec["selection_stage"] = "SELECTED"
+                    rec["allocation_status"] = str(o.get("allocation_status", "CONFIRMED"))
+                    rec["selection_reason"] = str(o.get("reason") or rec.get("selection_reason") or "Confirmed in execution plan.")
+                    updated_keys.add(k)
+                elif k in skip_map:
+                    o = skip_map[k]
+                    rec["quantity"] = int(o.get("quantity", 0) or 0)
+                    rec["investment_amount"] = round(float(o.get("investment_amount", 0.0) or 0.0), 2)
+                    rec["selection_stage"] = "NOT_SELECTED"
+                    rec["allocation_status"] = str(o.get("allocation_status", "SKIPPED"))
+                    rec["selection_reason"] = str(o.get("reason") or rec.get("selection_reason") or "Skipped during allocation.")
+                    updated_keys.add(k)
+                elif rec_pid and rec_pid in skipped_pairs:
+                    po = skipped_pairs[rec_pid]
+                    rec["quantity"] = 0
+                    rec["investment_amount"] = 0.0
+                    rec["selection_stage"] = "NOT_SELECTED"
+                    rec["allocation_status"] = str(po.get("allocation_status", "SKIPPED_PAIR_INCOMPLETE"))
+                    rec["selection_reason"] = str(po.get("reason") or f"Pair {rec_pid} skipped atomically.")
+                    updated_keys.add(k)
+                elif str(rec.get("allocation_status", "")).upper() == "PENDING_ALLOCATION":
+                    rec["quantity"] = 0
+                    rec["investment_amount"] = 0.0
+                    rec["selection_stage"] = "NOT_SELECTED"
+                    rec["allocation_status"] = "SKIPPED_ALREADY_IN_PORTFOLIO"
+                    rec["selection_reason"] = "Already active/open in MegaBull portfolio or filtered before allocation."
+                    updated_keys.add(k)
+
+            # Ensure any candidate present in allocation plan but absent in initial audit doc is also appended
+            for is_conf, mapping in ((True, conf_map), (False, skip_map)):
+                for k, o in mapping.items():
+                    if k in updated_keys:
+                        continue
+                    strat = str(o.get("strategy") or "Global Strategy")
+                    records.append({
+                        "symbol": str(o.get("symbol", "")).strip().upper(),
+                        "pair_id": o.get("pair_id"),
+                        "leg_num": o.get("leg_num"),
+                        "strategy": strat,
+                        "model_name": (
+                            "RSI LightGBM + XGBoost (50/50)" if "rsi" in strat.lower()
+                            else ("Pair Trading S1 (90D OLS)" if "pair" in strat.lower() else "Global XGB-Top80 V4")
+                        ),
+                        "action": str(o.get("action", "BUY")).upper(),
+                        "sector": str(o.get("sector", "General")),
+                        "signal_date": str(existing.get("signal_date", "") if isinstance(existing, dict) else ""),
+                        "execution_date": exec_dt,
+                        "entry_price": round(float(o.get("entry_price", 0.0) or 0.0), 2),
+                        "sl_price": round(float(o.get("sl_price", 0.0) or 0.0), 2),
+                        "target_price": round(float(o.get("target_price", 0.0) or 0.0), 2),
+                        "risk_per_share": round(float(o.get("sl_rupee_per_share", 0.0) or 0.0), 2),
+                        "quantity": int(o.get("quantity", 0) or 0),
+                        "investment_amount": round(float(o.get("investment_amount", 0.0) or 0.0), 2),
+                        "ml_prob": None,
+                        "lgbm_prob": None,
+                        "xgb_prob": None,
+                        "optimal_threshold": None,
+                        "ml_decision": "TAKE",
+                        "selection_stage": "SELECTED" if is_conf else "NOT_SELECTED",
+                        "allocation_status": str(o.get("allocation_status", "CONFIRMED" if is_conf else "SKIPPED")),
+                        "selection_reason": str(o.get("reason") or ""),
+                    })
+
+            kolkata_tz = pytz.timezone("Asia/Kolkata")
+            now_ist = datetime.now(kolkata_tz).isoformat()
+            col.update_one(
+                {"_id": doc_id},
+                {"$set": {
+                    "_id": doc_id,
+                    "execution_date": exec_dt,
+                    "signal_date": str(existing.get("signal_date", exec_dt) if isinstance(existing, dict) else exec_dt),
+                    "updated_at": now_ist,
+                    "summary": self._summarize_audit_records(records),
+                    "records": records,
+                }},
+                upsert=True,
+            )
+        except Exception as exc:
+            logger.debug(f"Could not update daily_orders_audit for {exec_dt}: {exc}")
 
     def sync_from_json_file(self, json_path: Optional[Path] = None) -> Dict[str, Any]:
         """Reads trades from daily_analysis.json and syncs them to MongoDB."""

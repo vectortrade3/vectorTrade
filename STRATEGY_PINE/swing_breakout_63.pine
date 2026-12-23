@@ -1,0 +1,36 @@
+//@version=6
+strategy("Swing Breakout 63", overlay=true, initial_capital=100000, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1, slippage=1, process_orders_on_close=false)
+
+minPrice = input.float(30.0, "Min Close Price", step=5.0)
+minDailyGainPct = input.float(1.0, "Min 1-Day Gain %", minval=0.0, step=0.25)
+minVol = input.float(1000000.0, "Min Daily Volume", step=100000.0)
+stopLossPct = input.float(6.0, "Stop Loss % (0 = Off)", minval=0.0, step=0.5)
+takeProfitPct = input.float(18.0, "Take Profit % (0 = Off)", minval=0.0, step=1.0)
+
+ema5 = ta.ema(close, 5)
+ema20 = ta.ema(close, 20)
+sma50 = ta.sma(close, 50)
+
+priceOk = close > close[5] and close > minPrice and close > close[1] * (1.0 + minDailyGainPct / 100.0)
+maStack = close > ema5 and ema5 > ema20 and ema20 > sma50
+volOk = volume > minVol
+
+entryCond = priceOk and maStack and volOk and strategy.position_size == 0
+
+avgPx = strategy.position_avg_price
+slHit = stopLossPct > 0.0 and strategy.position_size > 0 and close <= avgPx * (1.0 - stopLossPct / 100.0)
+tpHit = takeProfitPct > 0.0 and strategy.position_size > 0 and close >= avgPx * (1.0 + takeProfitPct / 100.0)
+trendExit = strategy.position_size > 0 and (ta.crossunder(ema5, ema20) or close < sma50)
+exitCond = slHit or tpHit or trendExit
+
+if entryCond
+    strategy.entry("Long", strategy.long)
+
+if exitCond
+    strategy.close_all(comment=tpHit ? "Target" : slHit ? "StopLoss" : "TrendExit")
+
+plot(ema5, title="EMA 5", color=color.green)
+plot(ema20, title="EMA 20", color=color.blue)
+plot(sma50, title="SMA 50", color=color.orange)
+plotshape(entryCond, title="Buy", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="BUY")
+plotshape(exitCond, title="Sell", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="SELL")

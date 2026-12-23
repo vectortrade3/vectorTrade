@@ -996,8 +996,12 @@ def start_home_market_pipeline():
                 dl_msg = dl_res.get("message") or "Raw CSV files synchronized."
                 exec_date = get_next_working_date().strftime("%Y-%m-%d")
 
+                from offline import rsi_live_service
+                from strategies.manager import StrategyManager
+                StrategyManager.initialize(force_reload=True)
                 global_on = strategy_registry.is_strategy_active("global")
                 pairs_on = strategy_registry.is_strategy_active("pairs")
+                rsi_on = StrategyManager.is_strategy_enabled("rsi_strategy") or StrategyManager.is_strategy_enabled("RSI Strategy")
 
                 ml_res: Dict[str, Any] = {
                     "status": "SKIPPED",
@@ -1124,31 +1128,75 @@ def start_home_market_pipeline():
                         pair_res.setdefault("pair_signals", [])
                         pair_res.setdefault("pair_signals_count", 0)
 
+                rsi_res: Dict[str, Any] = {
+                    "status": "SKIPPED",
+                    "source": "DISABLED",
+                    "signal_date": pair_res.get("signal_date", ml_res.get("signal_date", "--")),
+                    "execution_date": exec_date,
+                    "evaluated_stocks": 0,
+                    "triggered_count": 0,
+                    "up_signals_count": 0,
+                    "rejected_count": 0,
+                    "up_signals": [],
+                    "rejected_signals": [],
+                    "all_candidates": [],
+                }
+                if rsi_on:
+                    _write_home_pipeline_progress({
+                        "status": "RUNNING",
+                        "phase": "Step 4/6 · Analysing RSI Strategy (LGBM + XGB)",
+                        "step": "RSI_ANALYSIS",
+                        "percentage": 85.0,
+                        "current_stock": "",
+                        "rows_appended": rows_appended,
+                        "execution_date": exec_date,
+                        "message": "Evaluating NSE 200 equities with Dip Ladder RSI-2 & scoring frozen LightGBM+XGBoost ensemble...",
+                    })
+
+                    def _rsi_progress_cb(stage: str, idx: int, total: int, sym: str):
+                        if stage == "COMPUTING_RSI":
+                            frac = idx / max(1, total)
+                            _write_home_pipeline_progress({
+                                "status": "RUNNING",
+                                "phase": "Step 4/6 · Analysing RSI Strategy (LGBM + XGB)",
+                                "step": "RSI_ANALYSIS",
+                                "percentage": round(85.0 + frac * 5.0, 1),
+                                "current_stock": sym,
+                                "rows_appended": rows_appended,
+                                "execution_date": exec_date,
+                                "message": f"Scoring RSI-2 & ATR features for {sym} ({idx}/{total})...",
+                            })
+
+                    rsi_res = rsi_live_service.run_rsi_live_inference(progress_cb=_rsi_progress_cb)
+
                 _write_home_pipeline_progress({
                     "status": "RUNNING",
-                    "phase": "Step 4/5 · Syncing Signals to MongoDB",
+                    "phase": "Step 5/6 · Syncing Signals & Audit to MongoDB",
                     "step": "MONGO_SYNC",
-                    "percentage": 90.0,
+                    "percentage": 92.0,
                     "current_stock": exec_date,
                     "rows_appended": rows_appended,
                     "execution_date": exec_date,
-                    "message": f"Pushing Global BUY + Pair S1 setups to MongoDB for execution date {exec_date}...",
+                    "message": f"Pushing Global BUY + Pair S1 + RSI Strategy setups to MongoDB for execution date {exec_date}...",
                 })
 
                 mongo_res = MongoSyncer().sync_home_analysis_to_mongo(
                     global_payload=ml_res,
                     pair_payload=pair_res,
                     execution_date=exec_date,
+                    rsi_payload=rsi_res,
                 )
 
                 up_count = int(ml_res.get("up_signals_count", 0) or 0)
                 eval_count = int(ml_res.get("evaluated_stocks", 0) or 0)
                 pair_count = int(pair_res.get("pair_signals_count", 0) or 0)
                 eval_pairs = int(pair_res.get("evaluated_pairs", 0) or 0)
+                rsi_count = int(rsi_res.get("up_signals_count", 0) or 0)
+                rsi_rej = int(rsi_res.get("rejected_count", 0) or 0)
                 sig_date = (
                     ml_res.get("signal_date")
                     if ml_res.get("signal_date") not in (None, "--")
-                    else pair_res.get("signal_date", "--")
+                    else (rsi_res.get("signal_date") if rsi_res.get("signal_date") not in (None, "--") else pair_res.get("signal_date", "--"))
                 )
                 skip_note = "Skipped network download (already synced today); " if dl_skipped else f"{rows_appended} bars appended; "
                 mongo_note = (
@@ -1159,7 +1207,7 @@ def start_home_market_pipeline():
 
                 _write_home_pipeline_progress({
                     "status": "COMPLETED",
-                    "phase": "Step 5/5 · Results Ready",
+                    "phase": "Step 6/6 · Results Ready",
                     "step": "COMPLETED",
                     "percentage": 100.0,
                     "current_stock": "ALL",
@@ -1167,19 +1215,23 @@ def start_home_market_pipeline():
                     "download_skipped": dl_skipped,
                     "global_enabled": global_on,
                     "pairs_enabled": pairs_on,
+                    "rsi_enabled": rsi_on,
                     "signal_date": sig_date,
                     "execution_date": exec_date,
                     "evaluated_stocks": eval_count,
                     "up_signals_count": up_count,
                     "evaluated_pairs": eval_pairs,
                     "pair_signals_count": pair_count,
+                    "rsi_signals_count": rsi_count,
+                    "rsi_rejected_count": rsi_rej,
                     "mongo_sync_status": mongo_res.get("status"),
                     "mongo_synced_count": mongo_res.get("synced_count", 0),
                     "saved_features_path": ml_res.get("saved_features_path", ""),
                     "saved_pair_features_path": pair_res.get("saved_features_path", ""),
+                    "saved_rsi_features_path": rsi_res.get("saved_features_path", ""),
                     "message": (
                         f"Done ({skip_note}signal date {sig_date}, order date {exec_date}): "
-                        f"{up_count} Global BUY setups & {pair_count} Pair S1 setups ready · {mongo_note}."
+                        f"{up_count} Global BUY, {pair_count} Pair S1 & {rsi_count} RSI BUY ({rsi_rej} ML-skipped) · {mongo_note}."
                     ),
                 })
             except Exception as e:
@@ -2999,14 +3051,17 @@ def run_app(host: str = "127.0.0.1", port: int = 30307):
             pass
 
     try:
-        # Start 4:00 PM Daily Scheduler background thread
-        try:
-            from offline.scheduler import get_daily_scheduler
-            daily_sched = get_daily_scheduler(check_interval_seconds=60)
-            daily_sched.start()
-            logger.info("4:00 PM Daily Automated Scheduler background thread started.")
-        except Exception as sched_e:
-            logger.warning(f"Could not start background daily scheduler: {sched_e}")
+        # Offline app is strictly manual-only (no background auto-scheduler unless explicitly opted in)
+        if str(os.environ.get("OFFLINE_AUTO_SCHEDULER_ENABLED", "false")).strip().lower() in ("1", "true", "yes", "on"):
+            try:
+                from offline.scheduler import get_daily_scheduler
+                daily_sched = get_daily_scheduler(check_interval_seconds=60)
+                daily_sched.start()
+                logger.info("4:00 PM Daily Automated Scheduler background thread started.")
+            except Exception as sched_e:
+                logger.warning(f"Could not start background daily scheduler: {sched_e}")
+        else:
+            logger.info("Manual-only mode active: offline background auto-scheduler disabled at startup.")
 
         json_manager.log_app_event(
             event="APP_STARTED",
@@ -3130,6 +3185,276 @@ def api_filter_lab_load(strategy_name: str, slug: str):
     if not res:
         return jsonify({"status": "ERROR", "message": "Saved custom strategy not found."}), 404
     return jsonify({"status": "SUCCESS", "data": res})
+
+
+# ---------------------------------------------------------------------------
+# TRADINGVIEW PINE SCRIPT STRATEGY TESTER (MANUAL-ONLY, 1Y / 3Y / 5Y)
+# ---------------------------------------------------------------------------
+
+@app.get("/strategy-tester")
+def strategy_tester_page():
+    from offline.strategy_tester import list_available_symbols, get_job_status, list_saved_strategies
+    return render_template(
+        "strategy_tester.html",
+        app_name="VectorTrade Offline",
+        active_page="strategy_tester",
+        workspace_strategies=strategy_registry.list_workspace_strategies(),
+        available_symbols=list_available_symbols(),
+        initial_status=get_job_status(),
+        saved_strategies=list_saved_strategies(),
+    )
+
+
+@app.post("/api/strategy-tester/validate")
+def api_strategy_tester_validate():
+    from offline.strategy_tester import validate_script_payload
+    payload = request.get_json(silent=True) or {}
+    source = str(payload.get("source") or "")
+    overrides = payload.get("input_overrides") if isinstance(payload.get("input_overrides"), dict) else None
+    res = validate_script_payload(source, input_overrides=overrides)
+    code = 200 if res.get("valid") else 400
+    return jsonify(res), code
+
+
+@app.post("/api/strategy-tester/validate-batch")
+def api_strategy_tester_validate_batch():
+    from offline.strategy_tester import validate_batch_scripts
+    payload = request.get_json(silent=True) or {}
+    scripts = payload.get("scripts") or []
+    res = validate_batch_scripts(scripts)
+    return jsonify(res), 200
+
+
+@app.post("/api/strategy-tester/run")
+@app.post("/api/strategy-tester/run-batch")
+def api_strategy_tester_run():
+    from offline.strategy_tester import start_batch_backtest_job
+    payload = request.get_json(silent=True) or {}
+    res = start_batch_backtest_job(payload)
+    if res.get("status") == "ERROR":
+        return jsonify(res), 400
+    return jsonify(res)
+
+
+@app.get("/api/strategy-tester/status")
+def api_strategy_tester_status():
+    from offline.strategy_tester import get_job_status
+    return jsonify({"status": "SUCCESS", "job": get_job_status()})
+
+
+@app.get("/api/strategy-tester/export-excel")
+def api_strategy_tester_export_excel():
+    from io import BytesIO
+    from flask import send_file
+    from offline.strategy_tester import get_job_status, build_excel_workbook_bytes
+
+    job = get_job_status()
+    if job.get("status") != "COMPLETED" or not job.get("result"):
+        return jsonify({
+            "status": "ERROR",
+            "message": "No analyzed strategy results available to export yet.",
+        }), 400
+
+    exported = build_excel_workbook_bytes(job["result"])
+    if not exported:
+        return jsonify({
+            "status": "ERROR",
+            "message": "Failed to build Excel workbook from current results.",
+        }), 400
+
+    xlsx_bytes, dl_name = exported
+    return send_file(
+        BytesIO(xlsx_bytes),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=dl_name,
+    )
+
+
+@app.post("/api/strategy-tester/run-10y")
+def api_strategy_tester_run_10y():
+    from offline.strategy_tester import start_10y_backtest_job
+    payload = request.get_json(silent=True) or {}
+    res = start_10y_backtest_job(payload)
+    if res.get("status") == "ERROR":
+        return jsonify(res), 400
+    return jsonify(res)
+
+
+@app.get("/api/strategy-tester/saved")
+def api_strategy_tester_saved_list():
+    from offline.strategy_tester import list_saved_strategies
+    return jsonify({"status": "SUCCESS", "saved_strategies": list_saved_strategies()})
+
+
+@app.post("/api/strategy-tester/saved/save")
+def api_strategy_tester_saved_save():
+    from offline.strategy_tester import (
+        get_job_status,
+        save_strategies_to_library,
+        list_saved_strategies,
+    )
+    payload = request.get_json(silent=True) or {}
+    explicit_strats = payload.get("strategies")
+    tab_ids = payload.get("tab_ids")
+
+    to_save = []
+    if isinstance(explicit_strats, list) and explicit_strats:
+        to_save = explicit_strats
+    else:
+        job = get_job_status()
+        res = job.get("result") or {}
+        strats = res.get("strategies") or []
+        if not strats and res.get("horizons"):
+            strats = [{
+                "tab_id": "strat_0",
+                "filename": "Pasted Script.pine",
+                "strategy_title": (res.get("inspection") or {}).get("title", "Strategy Results"),
+                "symbol_scope": res.get("symbol_scope", "ALL"),
+                "symbols_tested": res.get("symbols_tested", 0),
+                "initial_capital": res.get("initial_capital", 100000.0),
+                "commission_pct": res.get("commission_pct", 0.1),
+                "max_positions": res.get("max_positions", 10),
+                "pyramiding": res.get("pyramiding", 1),
+                "direction_mode": res.get("direction_mode", "long_only"),
+                "source": res.get("source", ""),
+                "input_overrides": res.get("input_overrides"),
+                "inspection": res.get("inspection") or {},
+                "horizons": res.get("horizons") or {},
+            }]
+        if isinstance(tab_ids, list) and tab_ids:
+            wanted = set(str(t) for t in tab_ids)
+            to_save = [s for s in strats if str(s.get("tab_id")) in wanted]
+        else:
+            to_save = strats
+
+    if not to_save:
+        return jsonify({
+            "status": "ERROR",
+            "message": "No analyzed strategy selected or available to save.",
+        }), 400
+
+    saved = save_strategies_to_library(to_save)
+    if not saved:
+        return jsonify({"status": "ERROR", "message": "Failed to save strategy details."}), 400
+    return jsonify({
+        "status": "SUCCESS",
+        "saved": saved,
+        "saved_strategies": list_saved_strategies(),
+        "message": f"Saved {len(saved)} strategy(s) (.pine + metrics) into offline/saved_strategies/.",
+    })
+
+
+@app.get("/api/strategy-tester/saved/<saved_id>")
+def api_strategy_tester_saved_get(saved_id: str):
+    from offline.strategy_tester import get_saved_strategy
+    rec = get_saved_strategy(saved_id)
+    if not rec:
+        return jsonify({"status": "ERROR", "message": "Saved strategy not found."}), 404
+    if rec.get("needs_update"):
+        return jsonify({
+            "status": "UPDATE_REQUIRED",
+            "needs_update": True,
+            "saved_id": saved_id,
+            "message": "This saved strategy uses an older schema and must be updated before opening.",
+        }), 409
+    return jsonify({"status": "SUCCESS", "strategy": rec})
+
+
+@app.post("/api/strategy-tester/saved/<saved_id>/update")
+def api_strategy_tester_saved_update(saved_id: str):
+    from offline.strategy_tester import start_update_saved_strategy_job
+    res = start_update_saved_strategy_job(saved_id)
+    if res.get("status") == "ERROR":
+        return jsonify(res), 400
+    return jsonify(res)
+
+
+@app.delete("/api/strategy-tester/saved/<saved_id>")
+def api_strategy_tester_saved_delete(saved_id: str):
+    from offline.strategy_tester import delete_saved_strategy, list_saved_strategies
+    ok = delete_saved_strategy(saved_id)
+    if not ok:
+        return jsonify({"status": "ERROR", "message": "Saved strategy not found."}), 404
+    return jsonify({"status": "SUCCESS", "saved_strategies": list_saved_strategies()})
+
+
+@app.get("/api/strategy-tester/saved/export-excel")
+def api_strategy_tester_saved_export_excel():
+    from io import BytesIO
+    from flask import send_file
+    from offline.strategy_tester import build_saved_strategies_excel
+
+    ids_param = str(request.args.get("ids") or "").strip()
+    saved_ids = [s.strip() for s in ids_param.split(",") if s.strip()] if ids_param else None
+    exported, err_msg = build_saved_strategies_excel(saved_ids=saved_ids)
+    if not exported:
+        return jsonify({
+            "status": "ERROR",
+            "message": err_msg or "No saved strategies found to export.",
+        }), 400
+
+    xlsx_bytes, dl_name = exported
+    return send_file(
+        BytesIO(xlsx_bytes),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=dl_name,
+    )
+
+
+# ---------------------------------------------------------------------------
+# READ-ONLY RSI-2 ML LAB (1Y BLIND COMPARISON: WITHOUT ML vs WITH ML)
+# ---------------------------------------------------------------------------
+
+def _load_rsi2_ml_lab_data():
+    base_dir = Path(__file__).resolve().parent.parent / "strategies" / "dip_ladder_rsi2"
+    comp_path = base_dir / "results" / "comparison_1y.json"
+    meta_path = base_dir / "models" / "model_metadata.json"
+
+    if not comp_path.exists():
+        return None, None, (
+            "comparison_1y.json not found at strategies/dip_ladder_rsi2/results/comparison_1y.json. "
+            "Please run Part 3 (python strategies/dip_ladder_rsi2/scripts/03_evaluate_1y.py) first."
+        )
+    try:
+        comp_data = json.loads(comp_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return None, None, f"Failed to parse comparison_1y.json: {exc}"
+
+    meta_data = {}
+    if meta_path.exists():
+        try:
+            meta_data = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception:
+            meta_data = {}
+    return comp_data, meta_data, None
+
+
+@app.get("/ml-lab/dip-ladder-rsi2")
+def ml_lab_dip_ladder_rsi2_page():
+    comp_data, meta_data, load_err = _load_rsi2_ml_lab_data()
+    return render_template(
+        "ml_lab_rsi2.html",
+        app_name="VectorTrade Offline",
+        active_page="ml_lab_rsi2",
+        workspace_strategies=strategy_registry.list_workspace_strategies(),
+        comparison_data=comp_data,
+        model_meta=meta_data,
+        load_error=load_err,
+    )
+
+
+@app.get("/api/ml-lab/dip-ladder-rsi2/data")
+def api_ml_lab_dip_ladder_rsi2_data():
+    comp_data, meta_data, load_err = _load_rsi2_ml_lab_data()
+    if load_err or not comp_data:
+        return jsonify({"status": "ERROR", "message": load_err or "Data unavailable."}), 404
+    return jsonify({
+        "status": "SUCCESS",
+        "comparison": comp_data,
+        "model_metadata": meta_data,
+    })
 
 
 if __name__ == "__main__":

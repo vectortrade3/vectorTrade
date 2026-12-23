@@ -71,6 +71,9 @@
                         <span>Orders</span>
                         <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#06231A] text-[#10B981] border border-[#0B5E43]">{{ nav_orders_count if nav_orders_count is defined else (armed_orders_count or 0) }}</span>
                     </a>
+                    <a href="/previous-orders" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
+                        Previous Orders
+                    </a>
                     <a href="/plan" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#19202E]/60 transition-colors duration-150 whitespace-nowrap">
                         Execution Plan
                     </a>
@@ -152,14 +155,15 @@
             <div class="vt-card p-4 space-y-1">
                 <span class="text-xs font-medium text-[#94A3B8] block">Active Strategy Engines</span>
                 <div class="text-xl font-semibold font-mono text-[#F1F5F9]">{{ active_strategies_count if active_strategies_count is defined else (strategies_count or 0) }} Configured</div>
-                <span class="text-xs text-[#64748B]">Global Strategy &amp; Pair Trading (S1)</span>
+                <span class="text-xs text-[#64748B]">Global Strategy &middot; Pair Trading &middot; RSI Strategy</span>
             </div>
         </section>
 
-        <!-- Today's 1-Day Signals Preview (Global BUY + Pair Trading S1) -->
+        <!-- Today's 1-Day Signals Preview (Global BUY + Pair Trading S1 + RSI Strategy) -->
         {% set g_sigs = (home_pipeline_progress.global_live.up_signals if (home_pipeline_progress and home_pipeline_progress.global_live) else []) or [] %}
         {% set p_sigs = (home_pipeline_progress.pair_live.pair_signals if (home_pipeline_progress and home_pipeline_progress.pair_live) else []) or [] %}
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {% set r_sigs = (home_pipeline_progress.rsi_live.up_signals if (home_pipeline_progress and home_pipeline_progress.rsi_live) else []) or [] %}
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="vt-card p-5 space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
@@ -216,6 +220,30 @@
                     </table>
                 </div>
             </div>
+
+            <div class="vt-card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-[#F1F5F9]">RSI Strategy BUY (<span id="rsiSigCount">{{ r_sigs|length }}</span>)</h3>
+                        <p class="text-[11px] text-[#64748B]">Dip Ladder RSI-2 + LGBM/XGB Ensemble</p>
+                    </div>
+                    <a href="/strategies/rsi" class="text-xs font-semibold text-[#38BDF8] hover:underline">RSI Details &rarr;</a>
+                </div>
+                <div class="overflow-x-auto max-h-64">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-[#94A3B8] border-b border-white/[0.08]">
+                            <tr><th class="py-1.5">Symbol</th><th class="py-1.5">ML Prob</th><th class="py-1.5">Entry</th><th class="py-1.5">SL</th><th class="py-1.5">T1</th></tr>
+                        </thead>
+                        <tbody id="homeRsiBody" class="font-mono divide-y divide-white/[0.05]">
+                            {% for r in r_sigs %}
+                            <tr><td class="py-1.5 font-bold text-white">{{ r.symbol }}</td><td class="text-sky-300">{{ r.ml_prob_pct }}%</td><td>₹{{ r.entry_price }}</td><td class="text-rose-400">₹{{ r.sl_price }}</td><td class="text-emerald-400">₹{{ r.target_price }}</td></tr>
+                            {% else %}
+                            <tr><td colspan="5" class="py-4 text-center text-[#64748B]">No RSI Strategy BUY setups selected for latest session.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
 
         <!-- 4 Clean Navigation Gateway Cards -->
@@ -263,7 +291,7 @@
                 <div class="space-y-2">
                     <h2 class="text-sm font-semibold text-[#F1F5F9]">Active Strategies</h2>
                     <p class="text-xs text-[#94A3B8] leading-relaxed">
-                        Inspect Global Strategy ML classification and Pair Trading (S1) mean-reversion setups.
+                        Inspect Global Strategy ML, Pair Trading (S1), and RSI Strategy setups &amp; performance.
                     </p>
                 </div>
                 <div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-white/[0.06]">
@@ -339,6 +367,16 @@
                         <td>₹${l2.entry_price}</td><td class="text-rose-400">₹${l2.sl_price}</td><td class="text-emerald-400">₹${l2.target_price}</td><td>₹${l2.risk_per_share}</td></tr>
                     `;
                 }).join('') : '<tr><td colspan="6" class="py-4 text-center text-[#64748B]">0 Pair S1 setups for this session.</td></tr>';
+
+                const rSigs = (d.rsi_live && d.rsi_live.up_signals) ? d.rsi_live.up_signals : [];
+                const rCnt = document.getElementById('rsiSigCount');
+                const rBody = document.getElementById('homeRsiBody');
+                if (rCnt) rCnt.textContent = rSigs.length;
+                if (rBody) {
+                    rBody.innerHTML = rSigs.length ? rSigs.map(r =>
+                        `<tr><td class="py-1.5 font-bold text-white">${r.symbol}</td><td class="text-sky-300">${r.ml_prob_pct}%</td><td>₹${r.entry_price}</td><td class="text-rose-400">₹${r.sl_price}</td><td class="text-emerald-400">₹${r.target_price}</td></tr>`
+                    ).join('') : '<tr><td colspan="5" class="py-4 text-center text-[#64748B]">0 RSI Strategy BUY setups for this session.</td></tr>';
+                }
             }
         }
 

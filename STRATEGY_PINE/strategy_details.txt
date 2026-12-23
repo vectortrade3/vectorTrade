@@ -1,0 +1,12 @@
+sector-momentum-rotational-system - Quantpedia - python to pine - https://quantpedia.com/strategies/sector-momentum-rotational-system
+time-series-momentum-effect - Quantpedia - python to pine - https://quantpedia.com/strategies/time-series-momentum-effect
+
+RULES-SWING_STOCK_BREAKOUT - Chartink - rules to pine - https://chartink.com/screener/swing-breakout-stocks
+rules_swing-trade-pullback - Chartink - rules to pine - https://chartink.com/screener/swing-trade-pull-back
+rules-swing-trade-breakout-10-20-gains - Chartink - rules to pine - https://chartink.com/screener/swing-trade-breakout-strategy-10-20-gains
+rules-swing-trade-breakout-10-20-gains - weekly - Chartink - rules to pine - https://chartink.com/screener/weekly-swing-trade-breakout-strategy-10-20-gains
+rules-swing-breakout-63 - Chartink - rules to pine - https://chartink.com/screener/swing-breakout-63
+
+Dip Ladder RSI-2 Pullback Strategy - tradingview - pine - https://www.tradingview.com/script/1dcXtRTP-Dip-Ladder-RSI-2-Pullback-Strategy-AlgoNexta/
+Seven Low 7-Bar Low Pullback Strategy - tradingview - pine - https://in.tradingview.com/script/Jl1dOthC-Seven-Low-7-Bar-Low-Pullback-Strategy-AlgoNexta/
+I11L - Reversal Trading Ideas by Larry Connors - tradingview - pine - https://in.tradingview.com/script/qvbGDFKf/
