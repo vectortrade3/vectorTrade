@@ -133,8 +133,17 @@ def test_strict_auth_and_global_api_key_lifecycle():
             assert anon.get("/api/stats").status_code == 401
             assert anon.get("/api/orders").status_code == 401
             assert anon.get("/api/admin/api-keys").status_code == 401
-            assert anon.get("/strategies/api/global/RELIANCE").status_code == 401
-            assert anon.get("/strategies/api/global/RELIANCE", headers={"Authorization": "Bearer vt_glb_invalid_token_123456"}).status_code == 401
+            r_no_key = anon.get("/strategies/api/global/RELIANCE")
+            assert r_no_key.status_code == 401
+            assert r_no_key.content == b""
+            assert r_no_key.text == ""
+            r_bad_key = anon.get(
+                "/strategies/api/global/RELIANCE",
+                headers={"Authorization": "Bearer vt_glb_invalid_token_123456"},
+            )
+            assert r_bad_key.status_code == 401
+            assert r_bad_key.content == b""
+            assert r_bad_key.text == ""
 
         with TestClient(app, follow_redirects=False) as admin_client:
             # 3. Root admin logs in
@@ -218,7 +227,13 @@ def test_strict_auth_and_global_api_key_lifecycle():
             finally:
                 global_strategy_service.RAW_DIR = orig_raw_dir
 
-            # 6. Revoking key immediately blocks further token requests
+            # Even a logged-in admin session cannot call Global API without secret key (no output)
+            r_cookie_only = admin_client.get("/strategies/api/global/RELIANCE")
+            assert r_cookie_only.status_code == 401
+            assert r_cookie_only.content == b""
+            assert r_cookie_only.text == ""
+
+            # 6. Revoking key immediately blocks further token requests with empty body
             rev_resp = admin_client.post("/api/admin/api-keys/revoke", json={"key_id": key_id})
             assert rev_resp.status_code == 200
             with TestClient(app, follow_redirects=False) as ext_client2:
@@ -227,6 +242,8 @@ def test_strict_auth_and_global_api_key_lifecycle():
                     headers={"Authorization": f"Bearer {raw_secret}"},
                 )
                 assert r_revoked.status_code == 401
+                assert r_revoked.content == b""
+                assert r_revoked.text == ""
     finally:
         db_manager.reset_client()
         security_service.invalidate_cache()

@@ -98,20 +98,31 @@ async def strict_security_and_auth_middleware(request: Request, call_next):
         token = _extract_secret_api_key(request)
         key_meta = security_service.verify_api_key(token, required_scope=ALLOWED_API_SCOPE)
         if not key_meta:
-            resp = JSONResponse(
-                {"status": "ERROR", "message": "Unauthorized: valid Global Strategy secret API key required."},
+            return Response(
+                content=b"",
                 status_code=401,
-                headers={"WWW-Authenticate": "Bearer"},
+                headers={
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "Cache-Control": "no-store",
+                },
             )
-            resp.headers["X-Content-Type-Options"] = "nosniff"
-            resp.headers["Cache-Control"] = "no-store"
-            return resp
         request.state.api_key_meta = key_meta
     elif not (path.startswith("/static") or path in _PUBLIC_PATHS):
         user = request.session.get("user")
         if not user:
             accept_hdr = request.headers.get("accept", "")
-            if path.startswith("/api/") or path.startswith("/strategies/api/") or (
+            if path.startswith("/strategies/api/"):
+                return Response(
+                    content=b"",
+                    status_code=401,
+                    headers={
+                        "X-Content-Type-Options": "nosniff",
+                        "X-Frame-Options": "DENY",
+                        "Cache-Control": "no-store",
+                    },
+                )
+            if path.startswith("/api/") or (
                 "application/json" in accept_hdr and "text/html" not in accept_hdr
             ):
                 resp = JSONResponse(
@@ -1742,7 +1753,10 @@ def global_single_stock_api(
     """
     Secret-key authenticated single-stock Global Strategy ML inference endpoint.
     Requires `Authorization: Bearer <secret_key>` or `X-API-Key: <secret_key>` (`global_model` scope ONLY).
+    Returns an empty 401 response if requested without a valid secret key.
     """
+    if not getattr(request.state, "api_key_meta", None):
+        return Response(content=b"", status_code=401)
     from offline import global_strategy_service
     res = global_strategy_service.run_global_single_stock_inference(stockname, variant="global", allow_live_fetch=True)
     if res.get("status") != "SUCCESS":
