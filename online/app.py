@@ -107,7 +107,22 @@ async def strict_security_and_auth_middleware(request: Request, call_next):
                     "Cache-Control": "no-store",
                 },
             )
+        allowed, remaining, retry_after = security_service.check_rate_limit(key_meta.get("key_id", ""))
+        if not allowed:
+            return JSONResponse(
+                {"status": "ERROR", "message": "Rate limit exceeded. Maximum 10 requests per minute per secret key."},
+                status_code=429,
+                headers={
+                    "Retry-After": str(retry_after),
+                    "X-RateLimit-Limit": "10",
+                    "X-RateLimit-Remaining": "0",
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "Cache-Control": "no-store",
+                },
+            )
         request.state.api_key_meta = key_meta
+        request.state.rate_limit_remaining = remaining
     elif not (path.startswith("/static") or path in _PUBLIC_PATHS):
         user = request.session.get("user")
         if not user:
@@ -147,6 +162,10 @@ async def strict_security_and_auth_middleware(request: Request, call_next):
     response.headers.setdefault("X-XSS-Protection", "1; mode=block")
     if path.startswith("/api/") or path.startswith("/strategies/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+    rl_rem = getattr(request.state, "rate_limit_remaining", None)
+    if rl_rem is not None:
+        response.headers["X-RateLimit-Limit"] = "10"
+        response.headers["X-RateLimit-Remaining"] = str(rl_rem)
     return response
 
 
@@ -1795,9 +1814,9 @@ async def admin_generate_api_key(request: Request):
     return JSONResponse(created)
 
 
-@app.post("/api/admin/api-keys/revoke")
-async def admin_revoke_api_key(request: Request):
-    """Revokes a previously generated secret API key immediately."""
+@app.post("/api/admin/api-keys/delete")
+async def admin_delete_api_key(request: Request):
+    """Permanently deletes a previously generated secret API key so it is unlisted and immediately invalid."""
     user = request.session.get("user")
     if not security_service.is_admin_user(user):
         return JSONResponse({"status": "ERROR", "message": "Forbidden: root admin access required."}, status_code=403)
@@ -1805,10 +1824,10 @@ async def admin_revoke_api_key(request: Request):
     key_id = str((body or {}).get("key_id", "")).strip()
     if not key_id:
         return JSONResponse({"status": "ERROR", "message": "key_id is required."}, status_code=400)
-    ok = security_service.revoke_api_key(key_id=key_id, admin_user=user)
+    ok = security_service.delete_api_key(key_id=key_id, admin_user=user)
     if not ok:
         return JSONResponse({"status": "ERROR", "message": f"Key '{key_id}' not found."}, status_code=404)
-    return JSONResponse({"status": "SUCCESS", "key_id": key_id, "message": f"Revoked API key {key_id}."})
+    return JSONResponse({"status": "SUCCESS", "key_id": key_id, "message": f"Deleted API key {key_id}."})
 
 
 @app.get("/strategies", response_class=HTMLResponse)

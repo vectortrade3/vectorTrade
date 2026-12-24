@@ -619,7 +619,7 @@
                             <span>Root Admin ({{ admin_username or 'root' }}) &middot; Encrypted Secret Key Vault</span>
                         </div>
                         <h3 class="text-lg font-bold text-white mt-1">Global Model External API Access</h3>
-                        <p class="text-xs text-neutral-400">Generate encrypted secret API keys scoped strictly to <code class="text-sky-300">/strategies/api/global/{stockname}</code>. Raw keys are HMAC-SHA256 hashed + Fernet encrypted at rest and shown only once.</p>
+                        <p class="text-xs text-neutral-400">Generate encrypted secret API keys scoped strictly to <code class="text-sky-300">/strategies/api/global/{stockname}</code> (10 req/min rate limit per key, unlimited daily). Raw keys are HMAC-SHA256 hashed + Fernet encrypted at rest and shown only once.</p>
                     </div>
                     <div class="flex items-center space-x-2 shrink-0">
                         <input id="apiKeyLabelInput" type="text" placeholder="Client label (e.g. Portfolio App)" class="px-3 py-2 rounded-xl bg-[#07090E] hairline-border text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-blue-500/50 w-52" />
@@ -647,7 +647,7 @@
                     <div>GET / POST &nbsp;<span class="text-sky-300">/strategies/api/global/{stockname}</span> &nbsp;<span class="text-neutral-500">(Header: <code>Authorization: Bearer &lt;SECRET_KEY&gt;</code>)</span></div>
                 </div>
 
-                <!-- Active & Revoked Masked Keys Table -->
+                <!-- Active Masked Keys Table -->
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
                         <thead class="text-neutral-400 border-b border-white/[0.08]">
@@ -1078,12 +1078,8 @@
                 return;
             }
             tbody.innerHTML = adminApiKeys.map(k => {
-                const stBadge = k.active
-                    ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">ACTIVE</span>'
-                    : '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">REVOKED</span>';
-                const btn = k.active
-                    ? `<button type="button" onclick="revokeGlobalApiKey('${k.key_id}')" class="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-[11px] cursor-pointer">Revoke</button>`
-                    : '<span class="text-neutral-600">--</span>';
+                const stBadge = '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">ACTIVE</span>';
+                const btn = `<button type="button" onclick="deleteGlobalApiKey('${k.key_id}')" class="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-[11px] cursor-pointer">Delete</button>`;
                 return `<tr>
                     <td class="py-2 text-neutral-300">${k.key_id}</td>
                     <td class="py-2 font-sans text-white">${k.label}</td>
@@ -1134,8 +1130,8 @@
             }
         }
 
-        async function revokeGlobalApiKey(keyId) {
-            const r = await fetch('/api/admin/api-keys/revoke', {
+        async function deleteGlobalApiKey(keyId) {
+            const r = await fetch('/api/admin/api-keys/delete', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ key_id: keyId })

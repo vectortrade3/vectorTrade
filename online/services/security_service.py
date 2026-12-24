@@ -14,12 +14,14 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import secrets
 import threading
 import time
+from collections import deque
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional, Tuple
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -34,14 +36,17 @@ logger.setLevel(logging.INFO)
 
 ALLOWED_API_SCOPE = "global_model"
 TOKEN_PREFIX = "vt_glb_"
+RATE_LIMIT_MAX_REQUESTS = 10
+RATE_LIMIT_WINDOW_SECONDS = 60.0
 
 
 class SecurityService:
-    """Manages admin-issued encrypted API keys, verification cache, and Fernet envelopes."""
+    """Manages admin-issued encrypted API keys, per-key rate limits, verification cache, and Fernet envelopes."""
 
     def __init__(self, cache_ttl_seconds: float = 30.0):
         self._lock = threading.RLock()
         self._verify_cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
+        self._rate_limits: Dict[str, Deque[float]] = {}
         self.cache_ttl = cache_ttl_seconds
 
     @staticmethod
@@ -180,72 +185,102 @@ class SecurityService:
             raise PermissionError("Admin access required.")
 
         raw_docs: List[Dict[str, Any]] = []
+        mongo_ok = False
         try:
             col = db_manager.api_keys
             if col is not None:
                 raw_docs = list(col.find({}))
+                mongo_ok = True
         except Exception as exc:
             logger.debug(f"MongoDB api_keys read failed: {exc}")
 
-        if not raw_docs:
+        if not mongo_ok:
             raw_docs = self._load_local_store()
 
         out: List[Dict[str, Any]] = []
         for d in raw_docs:
+            if not bool(d.get("active", True)):
+                continue
             out.append({
                 "key_id": str(d.get("key_id") or d.get("_id") or ""),
                 "label": str(d.get("label") or "API Key"),
                 "masked_key": str(d.get("masked_key") or "vt_glb_****"),
                 "scope": str(d.get("scope") or ALLOWED_API_SCOPE),
-                "active": bool(d.get("active", True)),
+                "active": True,
                 "created_by": str(d.get("created_by") or "root"),
                 "created_at": str(d.get("created_at") or ""),
                 "last_used_at": str(d.get("last_used_at") or ""),
                 "usage_count": int(d.get("usage_count", 0) or 0),
-                "revoked_at": str(d.get("revoked_at") or ""),
             })
         out.sort(key=lambda x: x.get("created_at", ""), reverse=True)
         return out
 
-    def revoke_api_key(self, key_id: str, admin_user: str) -> bool:
+    def delete_api_key(self, key_id: str, admin_user: str) -> bool:
+        """Permanently deletes an API key from MongoDB / encrypted store so no entry remains."""
         if not self.is_admin_user(admin_user):
             raise PermissionError("Admin access required.")
 
         kid = str(key_id or "").strip()
         if not kid:
             return False
-        now_iso = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
 
-        revoked = False
+        deleted = False
         try:
             col = db_manager.api_keys
             if col is not None:
-                res = col.update_one(
-                    {"key_id": kid},
-                    {"$set": {"active": False, "revoked_at": now_iso, "revoked_by": admin_user}},
-                )
-                matched = getattr(res, "matched_count", None)
-                if matched is None:
-                    revoked = col.find_one({"key_id": kid, "active": False}) is not None
+                existed = col.find_one({"$or": [{"key_id": kid}, {"_id": kid}]}) is not None
+                res = col.delete_many({"$or": [{"key_id": kid}, {"_id": kid}]})
+                del_cnt = getattr(res, "deleted_count", None)
+                if del_cnt is not None:
+                    deleted = del_cnt > 0 or existed
                 else:
-                    revoked = matched > 0
+                    deleted = existed and (col.find_one({"$or": [{"key_id": kid}, {"_id": kid}]}) is None)
         except Exception as exc:
-            logger.debug(f"MongoDB api_keys revoke failed: {exc}")
+            logger.debug(f"MongoDB api_keys delete failed: {exc}")
 
-        if not revoked:
-            with self._lock:
-                docs = self._load_local_store()
-                for d in docs:
-                    if str(d.get("key_id")) == kid:
-                        d["active"] = False
-                        d["revoked_at"] = now_iso
-                        d["revoked_by"] = admin_user
-                        revoked = True
-                if revoked:
-                    self._save_local_store(docs)
+        with self._lock:
+            docs = self._load_local_store()
+            remaining = [d for d in docs if str(d.get("key_id")) != kid and str(d.get("_id")) != kid]
+            if len(remaining) != len(docs):
+                self._save_local_store(remaining)
+                deleted = True
+            self._rate_limits.pop(kid, None)
 
         self.invalidate_cache()
-        return revoked
+        if deleted:
+            logger.info(f"Admin '{admin_user}' permanently deleted API key {kid}.")
+        return deleted
+
+    def revoke_api_key(self, key_id: str, admin_user: str) -> bool:
+        """Backward-compatible alias that permanently deletes the API key."""
+        return self.delete_api_key(key_id=key_id, admin_user=admin_user)
+
+    def check_rate_limit(
+        self,
+        key_id: str,
+        max_requests: int = RATE_LIMIT_MAX_REQUESTS,
+        window_seconds: float = RATE_LIMIT_WINDOW_SECONDS,
+    ) -> Tuple[bool, int, int]:
+        """
+        Enforces a sliding-window per-key rate limit (10 requests / 60s, no daily cap).
+        Returns (allowed, remaining_requests, retry_after_seconds).
+        """
+        kid = str(key_id or "").strip()
+        if not kid:
+            return False, 0, int(window_seconds)
+
+        now = time.time()
+        cutoff = now - float(window_seconds)
+        with self._lock:
+            dq = self._rate_limits.setdefault(kid, deque())
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= max_requests:
+                retry_after = max(1, int(math.ceil((dq[0] + float(window_seconds)) - now)))
+                return False, 0, retry_after
+            dq.append(now)
+            remaining = max(0, int(max_requests - len(dq)))
+            return True, remaining, 0
 
     def verify_api_key(self, raw_token: Optional[str], required_scope: str = ALLOWED_API_SCOPE) -> Optional[Dict[str, Any]]:
         token = str(raw_token or "").strip()

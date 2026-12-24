@@ -1468,10 +1468,149 @@ def get_global_live_predictions(variant: str = "global") -> Dict[str, Any]:
     return json_manager.read_json_file(get_variant_paths(variant)["live_file"], default_val={}) or {}
 
 
+_DEFAULT_RAW_DIR = BASE_DIR / "stocks_past_data" / "raw"
+_DEFAULT_DAILY_CACHE_FILE = GLOBAL_STATE_DIR / "daily_stock_cache.json"
+GLOBAL_DAILY_CACHE_FILE = _DEFAULT_DAILY_CACHE_FILE
+
 _GLOBAL_ASSETS_LOCK = threading.RLock()
 _GLOBAL_ASSETS_CACHE: Dict[str, Dict[str, Any]] = {}
 _SECTOR_PIVOT_CACHE: Dict[str, tuple[float, Any]] = {}
-_SINGLE_STOCK_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
+_DAILY_STOCK_CACHE_MEM: Dict[str, Dict[str, Any]] = {}
+
+
+def _get_ist_market_context(now_ist: Optional[datetime] = None) -> Dict[str, Any]:
+    """Determines IST calendar date and NSE trading session phase (<15:30 live vs >=15:30 EOD)."""
+    try:
+        from core.schedule_utils import get_ist_now
+        dt = now_ist or get_ist_now()
+    except Exception:
+        dt = now_ist or datetime.now()
+    today_str = dt.strftime("%Y-%m-%d")
+    is_weekend = dt.weekday() >= 5
+    hm = dt.hour * 60 + dt.minute
+    market_open_or_pre = (not is_weekend) and (hm < (15 * 60 + 30))
+    market_live = (not is_weekend) and ((9 * 60 + 15) <= hm < (15 * 60 + 30))
+    eod_ready = not market_open_or_pre
+    if market_live:
+        phase = "MARKET_LIVE_LAST_DAY"
+    elif market_open_or_pre:
+        phase = "PRE_MARKET_LAST_DAY"
+    elif is_weekend:
+        phase = "WEEKEND_EOD"
+    else:
+        phase = "POST_MARKET_EOD"
+    return {
+        "now_ist": dt,
+        "today_str": today_str,
+        "is_weekend": is_weekend,
+        "market_live": market_live,
+        "market_open_or_pre": market_open_or_pre,
+        "eod_ready": eod_ready,
+        "market_phase": phase,
+    }
+
+
+def _get_universe_symbols() -> set:
+    """Returns uppercase symbol set of the configured NSE 207 universe (`stocks_list.txt`)."""
+    try:
+        return {str(s).strip().upper() for s in json_manager.get_stocks_list() if str(s).strip()}
+    except Exception:
+        return set()
+
+
+def _can_use_disk_daily_cache(src_dir: Path, variant: str) -> bool:
+    return variant == "global" and (
+        (GLOBAL_DAILY_CACHE_FILE != _DEFAULT_DAILY_CACHE_FILE) or (src_dir == _DEFAULT_RAW_DIR)
+    )
+
+
+def _load_daily_cache(cache_ns: str, today_str: str, use_disk: bool) -> Dict[str, Any]:
+    """Loads same-day Global ML cache (`saved_date == today_str` only; older days discarded)."""
+    with _GLOBAL_ASSETS_LOCK:
+        mem = _DAILY_STOCK_CACHE_MEM.get(cache_ns)
+        if isinstance(mem, dict) and mem.get("saved_date") == today_str:
+            return mem
+        if use_disk and GLOBAL_DAILY_CACHE_FILE.exists():
+            disk = json_manager.read_json_file(GLOBAL_DAILY_CACHE_FILE, default_val={}) or {}
+            if isinstance(disk, dict) and disk.get("saved_date") == today_str and isinstance(disk.get("stocks"), dict):
+                _DAILY_STOCK_CACHE_MEM[cache_ns] = disk
+                return disk
+        fresh = {"saved_date": today_str, "stocks": {}}
+        _DAILY_STOCK_CACHE_MEM[cache_ns] = fresh
+        return fresh
+
+
+def _save_daily_cache_entries(
+    cache_ns: str,
+    today_str: str,
+    entries: Dict[str, Dict[str, Any]],
+    use_disk: bool,
+) -> None:
+    """Stores one or more stocks in today's same-day cache, pruning any stale previous dates."""
+    if not entries:
+        return
+    with _GLOBAL_ASSETS_LOCK:
+        cur = _DAILY_STOCK_CACHE_MEM.get(cache_ns)
+        if not isinstance(cur, dict) or cur.get("saved_date") != today_str:
+            if use_disk and GLOBAL_DAILY_CACHE_FILE.exists():
+                disk = json_manager.read_json_file(GLOBAL_DAILY_CACHE_FILE, default_val={}) or {}
+                if isinstance(disk, dict) and disk.get("saved_date") == today_str and isinstance(disk.get("stocks"), dict):
+                    cur = disk
+                else:
+                    cur = {"saved_date": today_str, "stocks": {}}
+            else:
+                cur = {"saved_date": today_str, "stocks": {}}
+        stocks_map = dict(cur.get("stocks") or {})
+        stocks_map.update(entries)
+        updated = {
+            "saved_date": today_str,
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "stocks": stocks_map,
+        }
+        _DAILY_STOCK_CACHE_MEM[cache_ns] = updated
+        if use_disk:
+            json_manager.write_json_file(GLOBAL_DAILY_CACHE_FILE, updated)
+
+
+def _build_single_stock_payload(
+    scored: Dict[str, Any],
+    cfg: Dict[str, Any],
+    sym_clean: str,
+    data_source: str,
+    exec_date_str: str,
+    mkt_ctx: Dict[str, Any],
+    latency_ms: float,
+    cached: bool = False,
+) -> Dict[str, Any]:
+    direction = scored["pred_direction"]
+    simple_signal = "BUY" if direction == "UP" else ("SELL" if direction == "DOWN" else "HOLD")
+    return {
+        "status": "SUCCESS",
+        "strategy": "Global Strategy",
+        "model_version": str(cfg.get("version", "4.0.0")),
+        "symbol": sym_clean,
+        "data_source": data_source,
+        "saved_date": mkt_ctx["today_str"],
+        "market_phase": mkt_ctx["market_phase"],
+        "signal_date": scored["date"],
+        "execution_date": exec_date_str,
+        "signal": simple_signal,
+        "direction": direction,
+        "close_price": scored["close"],
+        "entry_price": scored["pred_entry_price"],
+        "sl_price": scored["pred_sl_price"],
+        "target_price": scored["pred_target_price"],
+        "risk_per_share": scored["risk_per_share"],
+        "rr_ratio": scored["rr_ratio"],
+        "prob_up_pct": scored["prob_up_pct"],
+        "consensus_pct": scored["consensus_pct"],
+        "prob_overall_pct": scored["prob_overall_pct"],
+        "prob_sl_safe_pct": scored["prob_sl_safe_pct"],
+        "pred_gain_pct": scored["pred_gain_pct"],
+        "pred_sl_pct": scored["pred_sl_pct"],
+        "cached": cached,
+        "latency_ms": round(float(latency_ms), 2),
+    }
 
 
 def _get_cached_global_assets(variant: str = "global") -> Dict[str, Any]:
@@ -1670,37 +1809,78 @@ def _score_live_dataframe(live_df: pd.DataFrame, assets: Dict[str, Any]) -> List
     return signals
 
 
+def _fetch_eod_bars_from_yfinance(sym_clean: str, period: str = "1y") -> Optional[pd.DataFrame]:
+    """Fetches daily OHLCV bars for `<SYMBOL>.NS` from Yahoo Finance cleanly."""
+    try:
+        import yfinance as yf
+        hist = yf.Ticker(f"{sym_clean}.NS").history(period=period, interval="1d", auto_adjust=False)
+        if hist is None or len(hist) == 0:
+            return None
+        hist = hist.reset_index()
+        date_col = "Date" if "Date" in hist.columns else hist.columns[0]
+        return pd.DataFrame({
+            "Date": pd.to_datetime(hist[date_col]).dt.tz_localize(None).dt.strftime("%Y-%m-%d"),
+            "Open": hist["Open"],
+            "High": hist["High"],
+            "Low": hist["Low"],
+            "Close": hist["Close"],
+            "Volume": hist["Volume"],
+            "Sector": "Unknown",
+        })
+    except Exception as exc:
+        logger.debug(f"yfinance fetch failed for {sym_clean}: {exc}")
+        return None
+
+
 def run_global_single_stock_inference(
     symbol: str,
     raw_dir: Optional[Path] = None,
     variant: str = "global",
     allow_live_fetch: bool = True,
+    now_ist: Optional[datetime] = None,
 ) -> Dict[str, Any]:
     """
     Fast single-stock Global Strategy ML inference for `/strategies/api/global/{stockname}`.
-    Reuses cached `.pkl` models + sector pivot, reads only `{SYMBOL}_data.csv` (or falls back to Yahoo Finance),
-    and returns simple JSON analysis in ~5-50ms when cached.
+    Smart Daily Caching & Market-Phase Rules:
+      - Saved predictions are ONLY served when `saved_date == today_ist` AND symbol is in the NSE 207 universe.
+      - Before 15:30 IST on weekdays (market running/pre-open): predicts strictly on the last completed day (`Date < today_ist`), cached with `eod_final=False`.
+      - After 15:30 IST (market paused 15:30-16:00 or post-4PM EOD) or weekends: fetches today's data if missing, computes once, and saves `eod_final=True` for `today_ist` so subsequent API calls AND the 4:00 PM automated script reuse it and skip re-running ML.
+      - Outside the 207-stock universe: always evaluates fresh (no saved-universe shortcut).
     """
     t0 = time.perf_counter()
     sym_clean = re.sub(r"\.(NS|BO)$", "", str(symbol or "").strip().upper())
     if not sym_clean or not re.match(r"^[A-Z0-9&._-]{1,24}$", sym_clean):
         return {"status": "ERROR", "message": f"Invalid stock symbol '{symbol}'."}
 
-    now = time.time()
-    cache_key = f"{variant}:{sym_clean}"
-    with _GLOBAL_ASSETS_LOCK:
-        cached = _SINGLE_STOCK_CACHE.get(cache_key)
-        if cached and (now - cached[0]) < 60.0:
-            res_copy = dict(cached[1])
-            res_copy["cached"] = True
-            res_copy["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
-            return res_copy
+    mkt_ctx = _get_ist_market_context(now_ist)
+    today_str = mkt_ctx["today_str"]
+    eod_ready = mkt_ctx["eod_ready"]
+    src_dir = raw_dir or RAW_DIR
+    cache_ns = f"{variant}:{src_dir}"
+    use_disk = _can_use_disk_daily_cache(src_dir, variant)
+    universe_syms = _get_universe_symbols()
+    in_universe = sym_clean in universe_syms
+
+    # 1. Serve saved same-day prediction ONLY for 207-stock universe when saved_date == today_str
+    if in_universe:
+        daily_cache = _load_daily_cache(cache_ns, today_str, use_disk)
+        entry = (daily_cache.get("stocks") or {}).get(sym_clean)
+        if isinstance(entry, dict) and entry.get("saved_date") == today_str:
+            if (not eod_ready) or bool(entry.get("eod_final", False)):
+                cached_payload = entry.get("data")
+                if isinstance(cached_payload, dict) and cached_payload.get("status") == "SUCCESS":
+                    res_copy = dict(cached_payload)
+                    res_copy["cached"] = True
+                    res_copy["from_daily_cache"] = True
+                    res_copy["saved_date"] = today_str
+                    res_copy["market_phase"] = mkt_ctx["market_phase"]
+                    res_copy["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+                    return res_copy
 
     assets = _get_cached_global_assets(variant)
     if assets.get("status") != "SUCCESS":
         return assets
 
-    src_dir = raw_dir or RAW_DIR
     csv_path = src_dir / f"{sym_clean}_data.csv"
     if not csv_path.exists():
         gen_path = BASE_DIR / "5_year_data" / "generated" / f"{sym_clean}_data.csv"
@@ -1709,35 +1889,40 @@ def run_global_single_stock_inference(
 
     df: Optional[pd.DataFrame] = None
     data_source = "LOCAL_CSV"
+    latest_csv_date = ""
     if csv_path.exists():
         try:
             df = pd.read_csv(csv_path)
             if len(df) > 300:
                 df = df.tail(300).copy()
+            if not df.empty and "Date" in df.columns:
+                latest_csv_date = pd.to_datetime(df["Date"]).max().strftime("%Y-%m-%d")
         except Exception as exc:
             logger.debug(f"Failed reading {csv_path}: {exc}")
             df = None
 
-    if (df is None or len(df) < 60) and allow_live_fetch:
-        try:
-            import yfinance as yf
-            ticker_obj = yf.Ticker(f"{sym_clean}.NS")
-            hist = ticker_obj.history(period="1y", interval="1d", auto_adjust=False)
-            if hist is not None and len(hist) >= 60:
-                hist = hist.reset_index()
-                date_col = "Date" if "Date" in hist.columns else hist.columns[0]
-                df = pd.DataFrame({
-                    "Date": pd.to_datetime(hist[date_col]).dt.tz_localize(None).dt.strftime("%Y-%m-%d"),
-                    "Open": hist["Open"],
-                    "High": hist["High"],
-                    "Low": hist["Low"],
-                    "Close": hist["Close"],
-                    "Volume": hist["Volume"],
-                    "Sector": "Unknown",
-                })
+    need_full_yf = (df is None or len(df) < 60)
+    need_eod_topup = (
+        (df is not None and len(df) >= 60)
+        and eod_ready
+        and (not mkt_ctx["is_weekend"])
+        and bool(latest_csv_date)
+        and (latest_csv_date < today_str)
+        and (src_dir == _DEFAULT_RAW_DIR)
+    )
+    if allow_live_fetch and (need_full_yf or need_eod_topup):
+        yf_df = _fetch_eod_bars_from_yfinance(sym_clean, period=("1y" if need_full_yf else "5d"))
+        if yf_df is not None and not yf_df.empty:
+            if need_full_yf and len(yf_df) >= 60:
+                df = yf_df
                 data_source = "YFINANCE_LIVE"
-        except Exception as exc:
-            logger.debug(f"yfinance fallback failed for {sym_clean}: {exc}")
+            elif df is not None and not yf_df.empty:
+                sector_val = df["Sector"].iloc[-1] if "Sector" in df.columns else "Unknown"
+                yf_df["Sector"] = sector_val
+                yf_df = yf_df[yf_df["Date"] <= today_str]
+                if not yf_df.empty:
+                    df = pd.concat([df, yf_df], ignore_index=True)
+                    data_source = "LOCAL_CSV+LIVE_EOD"
 
     if df is None or len(df) < 60:
         return {
@@ -1748,13 +1933,19 @@ def run_global_single_stock_inference(
 
     try:
         from core.schedule_utils import get_next_working_date
-        exec_date_str = get_next_working_date().strftime("%Y-%m-%d")
+        exec_date_str = get_next_working_date(mkt_ctx["now_ist"].date()).strftime("%Y-%m-%d")
     except Exception:
         exec_date_str = ""
 
     try:
         df["Date"] = pd.to_datetime(df["Date"])
         df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date")
+        # If market is still open / pre-close (< 15:30 IST), strictly predict using last completed day (< today_str)
+        if mkt_ctx["market_open_or_pre"]:
+            df_pre = df[df["Date"] < pd.Timestamp(today_str)]
+            if len(df_pre) >= 60:
+                df = df_pre
+
         df_tail = df.tail(120).set_index("Date")
         sector_pivot = _get_cached_sector_pivot(src_dir)
         df_feat = calculate_features(df_tail, sector_pivot).reset_index()
@@ -1770,36 +1961,36 @@ def run_global_single_stock_inference(
             return {"status": "ERROR", "symbol": sym_clean, "message": f"Failed computing live features for '{sym_clean}'."}
 
         scored = _score_live_dataframe(last_bar, assets)[0]
-        direction = scored["pred_direction"]
-        simple_signal = "BUY" if direction == "UP" else ("SELL" if direction == "DOWN" else "HOLD")
         cfg = assets["cfg"]
-        payload = {
-            "status": "SUCCESS",
-            "strategy": "Global Strategy",
-            "model_version": str(cfg.get("version", "4.0.0")),
-            "symbol": sym_clean,
-            "data_source": data_source,
-            "signal_date": scored["date"],
-            "execution_date": exec_date_str,
-            "signal": simple_signal,
-            "direction": direction,
-            "close_price": scored["close"],
-            "entry_price": scored["pred_entry_price"],
-            "sl_price": scored["pred_sl_price"],
-            "target_price": scored["pred_target_price"],
-            "risk_per_share": scored["risk_per_share"],
-            "rr_ratio": scored["rr_ratio"],
-            "prob_up_pct": scored["prob_up_pct"],
-            "consensus_pct": scored["consensus_pct"],
-            "prob_overall_pct": scored["prob_overall_pct"],
-            "prob_sl_safe_pct": scored["prob_sl_safe_pct"],
-            "pred_gain_pct": scored["pred_gain_pct"],
-            "pred_sl_pct": scored["pred_sl_pct"],
-            "cached": False,
-            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-        }
-        with _GLOBAL_ASSETS_LOCK:
-            _SINGLE_STOCK_CACHE[cache_key] = (now, payload)
+        payload = _build_single_stock_payload(
+            scored=scored,
+            cfg=cfg,
+            sym_clean=sym_clean,
+            data_source=data_source,
+            exec_date_str=exec_date_str,
+            mkt_ctx=mkt_ctx,
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            cached=False,
+        )
+        payload["from_daily_cache"] = False
+
+        if in_universe:
+            _save_daily_cache_entries(
+                cache_ns=cache_ns,
+                today_str=today_str,
+                entries={
+                    sym_clean: {
+                        "saved_date": today_str,
+                        "eod_final": bool(eod_ready),
+                        "market_phase": mkt_ctx["market_phase"],
+                        "signal_date": scored["date"],
+                        "data_source": data_source,
+                        "raw_signal": scored,
+                        "data": payload,
+                    }
+                },
+                use_disk=use_disk,
+            )
         return payload
     except Exception as exc:
         logger.error(f"Single stock Global ML inference error for {sym_clean}: {exc}", exc_info=True)
@@ -1811,15 +2002,15 @@ def run_global_live_inference(
     variant: str = "global",
     progress_cb: Optional[Callable[[str, int, int, str], None]] = None,
     save_features_csv: bool = True,
+    now_ist: Optional[datetime] = None,
 ) -> Dict[str, Any]:
     """
     Executes LIVE daily predictions directly from saved `.pkl` ML models in isolated models_dir.
     Workflow:
-      1. Reads latest raw stock CSVs (stocks_past_data/raw/*_data.csv)
-      2. Computes trailing technical + engineered features cleanly and saves `live_features_dataset.csv`
-      3. Feeds ONLY today's / latest bar per stock (`tail(1)`) into ALL trained `.pkl` ML models
-      4. Saves BUY (`UP`) signals with Entry Price, SL, Target, and Risk/Share to `live_predictions.json`
-    Never reads static results.json backtest results.
+      1. Skips stocks already evaluated & saved today post-market (`saved_date == today_ist` & `eod_final=True`)
+      2. Reads raw CSVs (`stocks_past_data/raw/*_data.csv`) for remaining stocks
+      3. Computes trailing technical + engineered features cleanly and scores via `.pkl` ML models
+      4. Saves ALL evaluated stocks into today's `daily_stock_cache.json` and writes BUY/DOWN signals to `live_predictions.json`
     """
     paths = get_variant_paths(variant)
     variant = paths["variant"]
@@ -1836,15 +2027,46 @@ def run_global_live_inference(
     if not raw_files:
         return {"status": "ERROR", "message": f"No raw stock CSVs found in {src_dir}."}
 
+    mkt_ctx = _get_ist_market_context(now_ist)
+    today_str = mkt_ctx["today_str"]
+    eod_ready = mkt_ctx["eod_ready"]
+    cache_ns = f"{variant}:{src_dir}"
+    use_disk = _can_use_disk_daily_cache(src_dir, variant)
+    universe_syms = _get_universe_symbols()
+    daily_cache = _load_daily_cache(cache_ns, today_str, use_disk)
+    existing_stocks = daily_cache.get("stocks") or {}
+
     cfg = assets["cfg"]
     sl_cfg = assets["sl_cfg"]
     sector_pivot = _get_cached_sector_pivot(src_dir)
     all_feature_frames: List[pd.DataFrame] = []
     latest_rows: List[pd.DataFrame] = []
+    cached_signals: List[Dict[str, Any]] = []
+    skipped_already_done = 0
     total_files = len(raw_files)
 
     for idx, fpath in enumerate(raw_files, 1):
         sym = Path(fpath).name.replace("_data.csv", "").upper()
+
+        # Check if today's post-market analysis was ALREADY run & saved for this stock (e.g. 15:30-16:00 single-stock query)
+        c_entry = existing_stocks.get(sym)
+        if (
+            eod_ready
+            and (sym in universe_syms)
+            and isinstance(c_entry, dict)
+            and c_entry.get("saved_date") == today_str
+            and bool(c_entry.get("eod_final", False))
+            and isinstance(c_entry.get("raw_signal"), dict)
+        ):
+            cached_signals.append(dict(c_entry["raw_signal"]))
+            skipped_already_done += 1
+            if callable(progress_cb) and (idx == 1 or idx % 2 == 0 or idx == total_files):
+                try:
+                    progress_cb("COMPUTING_FEATURES", idx, total_files, f"{sym} (cached)")
+                except Exception:
+                    pass
+            continue
+
         if callable(progress_cb) and (idx == 1 or idx % 2 == 0 or idx == total_files):
             try:
                 progress_cb("COMPUTING_FEATURES", idx, total_files, sym)
@@ -1858,6 +2080,10 @@ def run_global_live_inference(
                 continue
             df["Date"] = pd.to_datetime(df["Date"])
             df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date")
+            if mkt_ctx["market_open_or_pre"]:
+                df_pre = df[df["Date"] < pd.Timestamp(today_str)]
+                if len(df_pre) >= 60:
+                    df = df_pre
             # Keep trailing 120 bars so rolling ATR/MA50/anti-trap indicators are exact, then pick ONLY today's latest bar
             df_tail = df.tail(120).set_index("Date")
             df_feat = calculate_features(df_tail, sector_pivot).reset_index()
@@ -1876,7 +2102,7 @@ def run_global_live_inference(
         except Exception as e:
             logger.debug(f"[LiveInference] Skipping {sym}: {e}")
 
-    if not latest_rows:
+    if not latest_rows and not cached_signals:
         return {"status": "ERROR", "message": "Could not compute live features for any stock."}
 
     if callable(progress_cb):
@@ -1898,8 +2124,52 @@ def run_global_live_inference(
         except Exception:
             pass
 
-    live_df = pd.concat(latest_rows, ignore_index=True)
-    signals = _score_live_dataframe(live_df, assets)
+    newly_scored: List[Dict[str, Any]] = []
+    model_input_rows = 0
+    if latest_rows:
+        live_df = pd.concat(latest_rows, ignore_index=True)
+        model_input_rows = int(len(live_df))
+        newly_scored = _score_live_dataframe(live_df, assets)
+
+    # Save ALL newly scored universe stocks into today's daily cache so external API calls reuse saved results
+    try:
+        from core.schedule_utils import get_next_working_date
+        exec_date_str = get_next_working_date(mkt_ctx["now_ist"].date()).strftime("%Y-%m-%d")
+    except Exception:
+        exec_date_str = ""
+
+    if newly_scored:
+        new_cache_entries: Dict[str, Dict[str, Any]] = {}
+        for s in newly_scored:
+            sym_s = str(s.get("symbol", "")).upper()
+            if sym_s in universe_syms:
+                spayload = _build_single_stock_payload(
+                    scored=s,
+                    cfg=cfg,
+                    sym_clean=sym_s,
+                    data_source="LOCAL_CSV",
+                    exec_date_str=exec_date_str,
+                    mkt_ctx=mkt_ctx,
+                    latency_ms=0.0,
+                    cached=False,
+                )
+                new_cache_entries[sym_s] = {
+                    "saved_date": today_str,
+                    "eod_final": bool(eod_ready),
+                    "market_phase": mkt_ctx["market_phase"],
+                    "signal_date": s["date"],
+                    "data_source": "LOCAL_CSV",
+                    "raw_signal": s,
+                    "data": spayload,
+                }
+        _save_daily_cache_entries(
+            cache_ns=cache_ns,
+            today_str=today_str,
+            entries=new_cache_entries,
+            use_disk=use_disk,
+        )
+
+    signals = cached_signals + newly_scored
 
     up_signals = sorted([s for s in signals if s["pred_direction"] == "UP"], key=lambda x: x["consensus_pct"], reverse=True)
     down_signals = sorted([s for s in signals if s["pred_direction"] == "DOWN"], key=lambda x: x["prob_up_pct"])
@@ -1913,7 +2183,8 @@ def run_global_live_inference(
         "models_dir": str(models_dir),
         "saved_features_path": str(live_features_csv) if save_features_csv else "",
         "saved_feature_rows": saved_feature_rows,
-        "model_input_rows": int(len(live_df)),
+        "model_input_rows": model_input_rows,
+        "skipped_already_done_count": skipped_already_done,
         "signal_date": latest_date,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "evaluated_stocks": len(signals),
