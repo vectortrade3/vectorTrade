@@ -44,7 +44,7 @@ class DatabaseManager:
         self._mock_mode = False
         self._cached_ping: Optional[Dict[str, Any]] = None
         self._ping_cache_time: float = 0.0
-        self.ping_cache_ttl: float = 5.0
+        self.ping_cache_ttl: float = 20.0
 
     @property
     def client(self) -> Optional[MongoClient]:
@@ -191,6 +191,10 @@ class DatabaseManager:
     @property
     def daily_orders_audit(self):
         return self.get_collection("daily_orders_audit")
+
+    @property
+    def api_keys(self):
+        return self.get_collection("api_keys")
 
 
 # Export singleton instance

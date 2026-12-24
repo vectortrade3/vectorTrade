@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     auth_password: str = os.getenv("AUTH_PASSWORD", "root")
     session_secret_key: str = os.getenv("SESSION_SECRET_KEY", "vectortrade-cloud-session-secret-2026-secure")
     session_max_age_seconds: int = int(os.getenv("SESSION_MAX_AGE_SECONDS", "604800"))  # 7 days
+    session_https_only: bool = os.getenv("SESSION_HTTPS_ONLY", "false").lower() in ("1", "true", "yes")
+    api_encryption_secret: str = os.getenv("API_ENCRYPTION_SECRET", "")
+    api_key_pepper: str = os.getenv("API_KEY_PEPPER", "")
 
     # MegaBull Broker Configuration
     megabull_api_key: str = os.getenv("MEGABULL_API_KEY", "")

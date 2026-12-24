@@ -15,10 +15,12 @@ and simulates 1-Year Chronological Portfolio Performance with constant risk-per-
 
 from __future__ import annotations
 import sys
+import re
 import json
 import glob
 import math
 import time
+import threading
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -1466,27 +1468,17 @@ def get_global_live_predictions(variant: str = "global") -> Dict[str, Any]:
     return json_manager.read_json_file(get_variant_paths(variant)["live_file"], default_val={}) or {}
 
 
-def run_global_live_inference(
-    raw_dir: Optional[Path] = None,
-    variant: str = "global",
-    progress_cb: Optional[Callable[[str, int, int, str], None]] = None,
-    save_features_csv: bool = True,
-) -> Dict[str, Any]:
-    """
-    Executes LIVE daily predictions directly from saved `.pkl` ML models in isolated models_dir.
-    Workflow:
-      1. Reads latest raw stock CSVs (stocks_past_data/raw/*_data.csv)
-      2. Computes trailing technical + engineered features cleanly and saves `live_features_dataset.csv`
-      3. Feeds ONLY today's / latest bar per stock (`tail(1)`) into ALL trained `.pkl` ML models
-      4. Saves BUY (`UP`) signals with Entry Price, SL, Target, and Risk/Share to `live_predictions.json`
-    Never reads static results.json backtest results.
-    """
+_GLOBAL_ASSETS_LOCK = threading.RLock()
+_GLOBAL_ASSETS_CACHE: Dict[str, Dict[str, Any]] = {}
+_SECTOR_PIVOT_CACHE: Dict[str, tuple[float, Any]] = {}
+_SINGLE_STOCK_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
+
+
+def _get_cached_global_assets(variant: str = "global") -> Dict[str, Any]:
+    """Loads and caches trained Global ML `.pkl` models & scalers in RAM to avoid repeated disk I/O."""
     paths = get_variant_paths(variant)
-    variant = paths["variant"]
+    vkey = paths["variant"]
     models_dir: Path = paths["models_dir"]
-    data_dir: Path = paths["data_dir"]
-    data_dir.mkdir(parents=True, exist_ok=True)
-    src_dir = raw_dir or RAW_DIR
     req_files = [
         models_dir / "up_binary_model.pkl",
         models_dir / "direction_3class_model.pkl",
@@ -1506,115 +1498,90 @@ def run_global_live_inference(
     if missing:
         return {"status": "ERROR", "message": f"Trained ML model files missing in {paths['models_rel']}/: {missing}"}
 
-    raw_files = sorted(glob.glob(str(src_dir / "*_data.csv")))
-    if not raw_files:
-        return {"status": "ERROR", "message": f"No raw stock CSVs found in {src_dir}."}
+    latest_mtime = max(f.stat().st_mtime for f in req_files)
+    with _GLOBAL_ASSETS_LOCK:
+        cached = _GLOBAL_ASSETS_CACHE.get(vkey)
+        if cached and cached.get("mtime") == latest_mtime:
+            return cached
 
-    cfg = get_global_config(variant)
-    sl_cfg = cfg["sl_structure"]
-    hp = cfg["model_hyperparameters"]
-    cth = cfg["consensus_thresholds"]
+        cfg = get_global_config(vkey)
+        opt_models = {}
+        for fname, key in (
+            ("extratrees_model.pkl", "et"),
+            ("randomforest_model.pkl", "rf"),
+            ("mlp_model.pkl", "mlp"),
+            ("logreg_model.pkl", "lr"),
+            ("gb_model.pkl", "gb"),
+        ):
+            p = models_dir / fname
+            if p.exists():
+                opt_models[key] = joblib.load(p)
 
-    up_binary_model = joblib.load(models_dir / "up_binary_model.pkl")
-    direction_3class_model = joblib.load(models_dir / "direction_3class_model.pkl")
-    target_model = joblib.load(models_dir / "target_model.pkl")
-    sl_model = joblib.load(models_dir / "sl_model.pkl")
-    sl_safe_model = joblib.load(models_dir / "sl_safe_model.pkl")
-    overall_model = joblib.load(models_dir / "overall_model.pkl")
-    entry_model = joblib.load(models_dir / "entry_model.pkl")
-    imp_main = joblib.load(models_dir / "imputer_main.pkl")
-    scl_main = joblib.load(models_dir / "scaler_main.pkl")
-    imp_sl = joblib.load(models_dir / "imputer_sl.pkl")
-    scl_sl = joblib.load(models_dir / "scaler_sl.pkl")
-    features_main = [x.strip() for x in (models_dir / "features_main.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
-    features_sl = [x.strip() for x in (models_dir / "features_sl.txt").read_text(encoding="utf-8").splitlines() if x.strip()]
+        assets = {
+            "status": "SUCCESS",
+            "mtime": latest_mtime,
+            "paths": paths,
+            "cfg": cfg,
+            "sl_cfg": cfg["sl_structure"],
+            "hp": cfg["model_hyperparameters"],
+            "cth": cfg["consensus_thresholds"],
+            "up_binary_model": joblib.load(models_dir / "up_binary_model.pkl"),
+            "direction_3class_model": joblib.load(models_dir / "direction_3class_model.pkl"),
+            "target_model": joblib.load(models_dir / "target_model.pkl"),
+            "sl_model": joblib.load(models_dir / "sl_model.pkl"),
+            "sl_safe_model": joblib.load(models_dir / "sl_safe_model.pkl"),
+            "overall_model": joblib.load(models_dir / "overall_model.pkl"),
+            "entry_model": joblib.load(models_dir / "entry_model.pkl"),
+            "imp_main": joblib.load(models_dir / "imputer_main.pkl"),
+            "scl_main": joblib.load(models_dir / "scaler_main.pkl"),
+            "imp_sl": joblib.load(models_dir / "imputer_sl.pkl"),
+            "scl_sl": joblib.load(models_dir / "scaler_sl.pkl"),
+            "features_main": [x.strip() for x in (models_dir / "features_main.txt").read_text(encoding="utf-8").splitlines() if x.strip()],
+            "features_sl": [x.strip() for x in (models_dir / "features_sl.txt").read_text(encoding="utf-8").splitlines() if x.strip()],
+            "opt_models": opt_models,
+        }
+        _GLOBAL_ASSETS_CACHE[vkey] = assets
+        return assets
 
-    # Optional multi-family hybrid models if present in isolated models_dir
-    opt_models = {}
-    for fname, key in (
-        ("extratrees_model.pkl", "et"),
-        ("randomforest_model.pkl", "rf"),
-        ("mlp_model.pkl", "mlp"),
-        ("logreg_model.pkl", "lr"),
-        ("gb_model.pkl", "gb"),
-    ):
-        p = models_dir / fname
-        if p.exists():
-            opt_models[key] = joblib.load(p)
 
-    sector_pivot = calculate_sector_metrics(src_dir)
-    all_feature_frames: List[pd.DataFrame] = []
-    latest_rows: List[pd.DataFrame] = []
-    total_files = len(raw_files)
+def _get_cached_sector_pivot(src_dir: Path, ttl: float = 300.0):
+    """Caches NIFTY sector pivot matrix for 5 minutes so single-stock inference stays <50ms."""
+    key = str(src_dir)
+    now = time.time()
+    with _GLOBAL_ASSETS_LOCK:
+        cached = _SECTOR_PIVOT_CACHE.get(key)
+        if cached and (now - cached[0]) < ttl:
+            return cached[1]
+    pivot = calculate_sector_metrics(src_dir)
+    with _GLOBAL_ASSETS_LOCK:
+        _SECTOR_PIVOT_CACHE[key] = (now, pivot)
+    return pivot
 
-    for idx, fpath in enumerate(raw_files, 1):
-        sym = Path(fpath).name.replace("_data.csv", "").upper()
-        if callable(progress_cb) and (idx == 1 or idx % 2 == 0 or idx == total_files):
-            try:
-                progress_cb("COMPUTING_FEATURES", idx, total_files, sym)
-            except Exception:
-                pass
-        try:
-            df = pd.read_csv(fpath)
-            if not save_features_csv and len(df) > 300:
-                df = df.tail(300).copy()
-            if len(df) < 60:
-                continue
-            df["Date"] = pd.to_datetime(df["Date"])
-            df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date")
-            # Keep trailing 120 bars so rolling ATR/MA50/anti-trap indicators are exact, then pick ONLY today's latest bar
-            df_tail = df.tail(120).set_index("Date")
-            df_feat = calculate_features(df_tail, sector_pivot).reset_index()
-            df_feat["date"] = pd.to_datetime(df_feat["Date"]).dt.strftime("%Y-%m-%d")
-            df_feat["symbol"] = sym
-            df_feat["sector"] = df_feat.get("Sector", "Unknown")
-            df_feat = df_feat.rename(columns=COLUMN_MAPPING)
-            df_feat = df_feat.loc[:, ~df_feat.columns.duplicated(keep="first")].copy()
-            df_feat.replace([np.inf, -np.inf], np.nan, inplace=True)
-            df_feat = _prepare_live_feature_rows(df_feat, sl_cfg)
-            if save_features_csv:
-                all_feature_frames.append(df_feat)
-            last_bar = df_feat.tail(1)
-            if not last_bar.empty:
-                latest_rows.append(last_bar)
-        except Exception as e:
-            logger.debug(f"[LiveInference] Skipping {sym}: {e}")
 
-    if not latest_rows:
-        return {"status": "ERROR", "message": "Could not compute live features for any stock."}
-
-    if callable(progress_cb):
-        try:
-            progress_cb("SAVING_FEATURES", total_files, total_files, "ALL")
-        except Exception:
-            pass
-
-    live_features_csv = data_dir / "live_features_dataset.csv"
-    saved_feature_rows = 0
-    if save_features_csv and all_feature_frames:
-        full_features_df = pd.concat(all_feature_frames, ignore_index=True)
-        full_features_df.to_csv(live_features_csv, index=False)
-        saved_feature_rows = int(len(full_features_df))
-
-    if callable(progress_cb):
-        try:
-            progress_cb("SCORING_ML", total_files, total_files, "ALL")
-        except Exception:
-            pass
-
-    live_df = pd.concat(latest_rows, ignore_index=True)
-    for col in set(features_main) | set(features_sl):
-        if col not in live_df.columns:
+def _score_live_dataframe(live_df: pd.DataFrame, assets: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Scores one or more prepared latest bars cleanly using cached Global ML assets."""
+    live_df = live_df.copy()
+    features_main = assets["features_main"]
+    features_sl = assets["features_sl"]
+    missing_cols = [c for c in (set(features_main) | set(features_sl)) if c not in live_df.columns]
+    if missing_cols:
+        for col in missing_cols:
             live_df[col] = np.nan
 
-    X_m = scl_main.transform(imp_main.transform(live_df[features_main]))
-    X_s = scl_sl.transform(imp_sl.transform(live_df[features_sl]))
+    X_m = assets["scl_main"].transform(assets["imp_main"].transform(live_df[features_main]))
+    X_s = assets["scl_sl"].transform(assets["imp_sl"].transform(live_df[features_sl]))
 
-    p_up_bin = up_binary_model.predict_proba(X_m)[:, 1]
-    p3 = direction_3class_model.predict_proba(X_m)
-    p_down3, p_neu3, p_up3 = p3[:, 0], p3[:, 1], p3[:, 2]
-    p_sl_safe = sl_safe_model.predict_proba(X_s)[:, 1]
+    p_up_bin = assets["up_binary_model"].predict_proba(X_m)[:, 1]
+    p3 = assets["direction_3class_model"].predict_proba(X_m)
+    p_down3, _p_neu3, p_up3 = p3[:, 0], p3[:, 1], p3[:, 2]
+    p_sl_safe = assets["sl_safe_model"].predict_proba(X_s)[:, 1]
+    overall_model = assets["overall_model"]
     p_overall_tb = overall_model.predict_proba(X_m)[:, 1] if overall_model.classes_.shape[0] > 1 else np.full(len(live_df), 0.5)
+
+    hp = assets["hp"]
+    sl_cfg = assets["sl_cfg"]
+    cth = assets["cth"]
+    opt_models = assets["opt_models"]
 
     tgt_hp = hp["target_model"]
     ent_hp = hp["entry_model"]
@@ -1623,9 +1590,9 @@ def run_global_live_inference(
     sl_lo, sl_hi = sl_cfg.get("final_sl_bounds_pct", [1.75, 2.8])
     dip_lo, dip_hi = ent_hp.get("clip_pct", [0.0, 0.9])
 
-    pred_gain_pct = np.clip(np.clip(target_model.predict(X_m), 1.0, 20.0) * tgt_scale, float(tgt_lo), float(tgt_hi))
-    pred_drop_pct = np.clip(sl_model.predict(X_s), 0.8, 12.0)
-    pred_dip_pct = np.clip(entry_model.predict(X_m), float(dip_lo), float(dip_hi))
+    pred_gain_pct = np.clip(np.clip(assets["target_model"].predict(X_m), 1.0, 20.0) * tgt_scale, float(tgt_lo), float(tgt_hi))
+    pred_drop_pct = np.clip(assets["sl_model"].predict(X_s), 0.8, 12.0)
+    pred_dip_pct = np.clip(assets["entry_model"].predict(X_m), float(dip_lo), float(dip_hi))
 
     w_struct = float(sl_cfg.get("structural_weight", 0.65))
     drop_scale = float(sl_cfg.get("drop_model_scale", 0.72))
@@ -1636,7 +1603,6 @@ def run_global_live_inference(
     pred_sl = np.round(pred_entry * (1.0 - pred_sl_pct / 100.0), 2)
     rr_ratio = pred_gain_pct / np.maximum(0.5, pred_sl_pct)
 
-    # Support XGB-Top80 V4 or Multi-Family Hybrid or Classic V3 consensus gates cleanly
     if opt_models and cth.get("use_hybrid_multi_family", False):
         p_et = opt_models["et"].predict_proba(X_m)[:, 1]
         p_rf = opt_models["rf"].predict_proba(X_m)[:, 1]
@@ -1701,6 +1667,239 @@ def run_global_live_inference(
             "pred_sl_pct": round(float(pred_sl_pct[i]), 2),
             "rr_ratio": round(float(rr_ratio[i]), 2),
         })
+    return signals
+
+
+def run_global_single_stock_inference(
+    symbol: str,
+    raw_dir: Optional[Path] = None,
+    variant: str = "global",
+    allow_live_fetch: bool = True,
+) -> Dict[str, Any]:
+    """
+    Fast single-stock Global Strategy ML inference for `/strategies/api/global/{stockname}`.
+    Reuses cached `.pkl` models + sector pivot, reads only `{SYMBOL}_data.csv` (or falls back to Yahoo Finance),
+    and returns simple JSON analysis in ~5-50ms when cached.
+    """
+    t0 = time.perf_counter()
+    sym_clean = re.sub(r"\.(NS|BO)$", "", str(symbol or "").strip().upper())
+    if not sym_clean or not re.match(r"^[A-Z0-9&._-]{1,24}$", sym_clean):
+        return {"status": "ERROR", "message": f"Invalid stock symbol '{symbol}'."}
+
+    now = time.time()
+    cache_key = f"{variant}:{sym_clean}"
+    with _GLOBAL_ASSETS_LOCK:
+        cached = _SINGLE_STOCK_CACHE.get(cache_key)
+        if cached and (now - cached[0]) < 60.0:
+            res_copy = dict(cached[1])
+            res_copy["cached"] = True
+            res_copy["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+            return res_copy
+
+    assets = _get_cached_global_assets(variant)
+    if assets.get("status") != "SUCCESS":
+        return assets
+
+    src_dir = raw_dir or RAW_DIR
+    csv_path = src_dir / f"{sym_clean}_data.csv"
+    if not csv_path.exists():
+        gen_path = BASE_DIR / "5_year_data" / "generated" / f"{sym_clean}_data.csv"
+        if gen_path.exists():
+            csv_path = gen_path
+
+    df: Optional[pd.DataFrame] = None
+    data_source = "LOCAL_CSV"
+    if csv_path.exists():
+        try:
+            df = pd.read_csv(csv_path)
+            if len(df) > 300:
+                df = df.tail(300).copy()
+        except Exception as exc:
+            logger.debug(f"Failed reading {csv_path}: {exc}")
+            df = None
+
+    if (df is None or len(df) < 60) and allow_live_fetch:
+        try:
+            import yfinance as yf
+            ticker_obj = yf.Ticker(f"{sym_clean}.NS")
+            hist = ticker_obj.history(period="1y", interval="1d", auto_adjust=False)
+            if hist is not None and len(hist) >= 60:
+                hist = hist.reset_index()
+                date_col = "Date" if "Date" in hist.columns else hist.columns[0]
+                df = pd.DataFrame({
+                    "Date": pd.to_datetime(hist[date_col]).dt.tz_localize(None).dt.strftime("%Y-%m-%d"),
+                    "Open": hist["Open"],
+                    "High": hist["High"],
+                    "Low": hist["Low"],
+                    "Close": hist["Close"],
+                    "Volume": hist["Volume"],
+                    "Sector": "Unknown",
+                })
+                data_source = "YFINANCE_LIVE"
+        except Exception as exc:
+            logger.debug(f"yfinance fallback failed for {sym_clean}: {exc}")
+
+    if df is None or len(df) < 60:
+        return {
+            "status": "ERROR",
+            "symbol": sym_clean,
+            "message": f"Insufficient historical data (< 60 trading days) for '{sym_clean}'.",
+        }
+
+    try:
+        from core.schedule_utils import get_next_working_date
+        exec_date_str = get_next_working_date().strftime("%Y-%m-%d")
+    except Exception:
+        exec_date_str = ""
+
+    try:
+        df["Date"] = pd.to_datetime(df["Date"])
+        df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date")
+        df_tail = df.tail(120).set_index("Date")
+        sector_pivot = _get_cached_sector_pivot(src_dir)
+        df_feat = calculate_features(df_tail, sector_pivot).reset_index()
+        df_feat["date"] = pd.to_datetime(df_feat["Date"]).dt.strftime("%Y-%m-%d")
+        df_feat["symbol"] = sym_clean
+        df_feat["sector"] = df_feat.get("Sector", "Unknown")
+        df_feat = df_feat.rename(columns=COLUMN_MAPPING)
+        df_feat = df_feat.loc[:, ~df_feat.columns.duplicated(keep="first")].copy()
+        df_feat.replace([np.inf, -np.inf], np.nan, inplace=True)
+        df_feat = _prepare_live_feature_rows(df_feat, assets["sl_cfg"])
+        last_bar = df_feat.tail(1)
+        if last_bar.empty:
+            return {"status": "ERROR", "symbol": sym_clean, "message": f"Failed computing live features for '{sym_clean}'."}
+
+        scored = _score_live_dataframe(last_bar, assets)[0]
+        direction = scored["pred_direction"]
+        simple_signal = "BUY" if direction == "UP" else ("SELL" if direction == "DOWN" else "HOLD")
+        cfg = assets["cfg"]
+        payload = {
+            "status": "SUCCESS",
+            "strategy": "Global Strategy",
+            "model_version": str(cfg.get("version", "4.0.0")),
+            "symbol": sym_clean,
+            "data_source": data_source,
+            "signal_date": scored["date"],
+            "execution_date": exec_date_str,
+            "signal": simple_signal,
+            "direction": direction,
+            "close_price": scored["close"],
+            "entry_price": scored["pred_entry_price"],
+            "sl_price": scored["pred_sl_price"],
+            "target_price": scored["pred_target_price"],
+            "risk_per_share": scored["risk_per_share"],
+            "rr_ratio": scored["rr_ratio"],
+            "prob_up_pct": scored["prob_up_pct"],
+            "consensus_pct": scored["consensus_pct"],
+            "prob_overall_pct": scored["prob_overall_pct"],
+            "prob_sl_safe_pct": scored["prob_sl_safe_pct"],
+            "pred_gain_pct": scored["pred_gain_pct"],
+            "pred_sl_pct": scored["pred_sl_pct"],
+            "cached": False,
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+        with _GLOBAL_ASSETS_LOCK:
+            _SINGLE_STOCK_CACHE[cache_key] = (now, payload)
+        return payload
+    except Exception as exc:
+        logger.error(f"Single stock Global ML inference error for {sym_clean}: {exc}", exc_info=True)
+        return {"status": "ERROR", "symbol": sym_clean, "message": f"Global ML inference error: {exc}"}
+
+
+def run_global_live_inference(
+    raw_dir: Optional[Path] = None,
+    variant: str = "global",
+    progress_cb: Optional[Callable[[str, int, int, str], None]] = None,
+    save_features_csv: bool = True,
+) -> Dict[str, Any]:
+    """
+    Executes LIVE daily predictions directly from saved `.pkl` ML models in isolated models_dir.
+    Workflow:
+      1. Reads latest raw stock CSVs (stocks_past_data/raw/*_data.csv)
+      2. Computes trailing technical + engineered features cleanly and saves `live_features_dataset.csv`
+      3. Feeds ONLY today's / latest bar per stock (`tail(1)`) into ALL trained `.pkl` ML models
+      4. Saves BUY (`UP`) signals with Entry Price, SL, Target, and Risk/Share to `live_predictions.json`
+    Never reads static results.json backtest results.
+    """
+    paths = get_variant_paths(variant)
+    variant = paths["variant"]
+    models_dir: Path = paths["models_dir"]
+    data_dir: Path = paths["data_dir"]
+    data_dir.mkdir(parents=True, exist_ok=True)
+    src_dir = raw_dir or RAW_DIR
+
+    assets = _get_cached_global_assets(variant)
+    if assets.get("status") != "SUCCESS":
+        return assets
+
+    raw_files = sorted(glob.glob(str(src_dir / "*_data.csv")))
+    if not raw_files:
+        return {"status": "ERROR", "message": f"No raw stock CSVs found in {src_dir}."}
+
+    cfg = assets["cfg"]
+    sl_cfg = assets["sl_cfg"]
+    sector_pivot = _get_cached_sector_pivot(src_dir)
+    all_feature_frames: List[pd.DataFrame] = []
+    latest_rows: List[pd.DataFrame] = []
+    total_files = len(raw_files)
+
+    for idx, fpath in enumerate(raw_files, 1):
+        sym = Path(fpath).name.replace("_data.csv", "").upper()
+        if callable(progress_cb) and (idx == 1 or idx % 2 == 0 or idx == total_files):
+            try:
+                progress_cb("COMPUTING_FEATURES", idx, total_files, sym)
+            except Exception:
+                pass
+        try:
+            df = pd.read_csv(fpath)
+            if not save_features_csv and len(df) > 300:
+                df = df.tail(300).copy()
+            if len(df) < 60:
+                continue
+            df["Date"] = pd.to_datetime(df["Date"])
+            df = df.drop_duplicates(subset=["Date"], keep="last").sort_values("Date")
+            # Keep trailing 120 bars so rolling ATR/MA50/anti-trap indicators are exact, then pick ONLY today's latest bar
+            df_tail = df.tail(120).set_index("Date")
+            df_feat = calculate_features(df_tail, sector_pivot).reset_index()
+            df_feat["date"] = pd.to_datetime(df_feat["Date"]).dt.strftime("%Y-%m-%d")
+            df_feat["symbol"] = sym
+            df_feat["sector"] = df_feat.get("Sector", "Unknown")
+            df_feat = df_feat.rename(columns=COLUMN_MAPPING)
+            df_feat = df_feat.loc[:, ~df_feat.columns.duplicated(keep="first")].copy()
+            df_feat.replace([np.inf, -np.inf], np.nan, inplace=True)
+            df_feat = _prepare_live_feature_rows(df_feat, sl_cfg)
+            if save_features_csv:
+                all_feature_frames.append(df_feat)
+            last_bar = df_feat.tail(1)
+            if not last_bar.empty:
+                latest_rows.append(last_bar)
+        except Exception as e:
+            logger.debug(f"[LiveInference] Skipping {sym}: {e}")
+
+    if not latest_rows:
+        return {"status": "ERROR", "message": "Could not compute live features for any stock."}
+
+    if callable(progress_cb):
+        try:
+            progress_cb("SAVING_FEATURES", total_files, total_files, "ALL")
+        except Exception:
+            pass
+
+    live_features_csv = data_dir / "live_features_dataset.csv"
+    saved_feature_rows = 0
+    if save_features_csv and all_feature_frames:
+        full_features_df = pd.concat(all_feature_frames, ignore_index=True)
+        full_features_df.to_csv(live_features_csv, index=False)
+        saved_feature_rows = int(len(full_features_df))
+
+    if callable(progress_cb):
+        try:
+            progress_cb("SCORING_ML", total_files, total_files, "ALL")
+        except Exception:
+            pass
+
+    live_df = pd.concat(latest_rows, ignore_index=True)
+    signals = _score_live_dataframe(live_df, assets)
 
     up_signals = sorted([s for s in signals if s["pred_direction"] == "UP"], key=lambda x: x["consensus_pct"], reverse=True)
     down_signals = sorted([s for s in signals if s["pred_direction"] == "DOWN"], key=lambda x: x["prob_up_pct"])

@@ -7,20 +7,21 @@ session authentication, executive overview, and dedicated orders board.
 import os
 import sys
 import json
+import hmac
 import logging
 import asyncio
 from datetime import datetime
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional, List, Dict, Any
-from urllib.parse import parse_qs
-from pydantic import BaseModel, Field
+from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, Request, Query, HTTPException, Depends
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 # Resolve project paths
@@ -36,6 +37,7 @@ from online.services.megabull_service import megabull_service
 from online.services.live_sync_worker import live_sync_worker, OrderLifecycleStage
 from online.services.cloud_pipeline_service import cloud_pipeline_service
 from online.services.market_scheduler import daily_analysis_scheduler
+from online.services.security_service import security_service, ALLOWED_API_SCOPE
 from core.schedule_utils import get_ist_now, get_ist_today
 
 logger = logging.getLogger("VectorTrade.OnlineApp")
@@ -66,18 +68,89 @@ app = FastAPI(
     title=settings.app_name,
     description="VectorTrade Cloud Orders Dashboard & Execution Terminal",
     version="2.0.0",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
+    docs_url=None,
+    redoc_url=None,
     lifespan=lifespan
 )
 
-# Enable signed session cookies for authentication
+_PUBLIC_PATHS = {"/login", "/logout", "/service-worker.js", "/api/health", "/health", "/favicon.ico"}
+
+
+def _extract_secret_api_key(request: Request) -> str:
+    """Extracts secret API key strictly from Authorization: Bearer or X-API-Key header."""
+    auth_hdr = str(request.headers.get("authorization") or "").strip()
+    if auth_hdr.lower().startswith("bearer "):
+        return auth_hdr[7:].strip()
+    return str(request.headers.get("x-api-key") or "").strip()
+
+
+@app.middleware("http")
+async def strict_security_and_auth_middleware(request: Request, call_next):
+    """
+    Enforces server-wide credential security & hardens every HTTP response:
+      - `/strategies/api/global/{stockname}` authenticates strictly via encrypted secret API key ONLY.
+      - `/api/admin/*` requires logged-in root admin session.
+      - All dashboard pages & internal `/api/*` endpoints require an authenticated session.
+    """
+    path = request.url.path
+
+    if path.startswith("/strategies/api/global"):
+        token = _extract_secret_api_key(request)
+        key_meta = security_service.verify_api_key(token, required_scope=ALLOWED_API_SCOPE)
+        if not key_meta:
+            resp = JSONResponse(
+                {"status": "ERROR", "message": "Unauthorized: valid Global Strategy secret API key required."},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            resp.headers["X-Content-Type-Options"] = "nosniff"
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
+        request.state.api_key_meta = key_meta
+    elif not (path.startswith("/static") or path in _PUBLIC_PATHS):
+        user = request.session.get("user")
+        if not user:
+            accept_hdr = request.headers.get("accept", "")
+            if path.startswith("/api/") or path.startswith("/strategies/api/") or (
+                "application/json" in accept_hdr and "text/html" not in accept_hdr
+            ):
+                resp = JSONResponse(
+                    {"status": "ERROR", "message": "Authentication required."},
+                    status_code=401,
+                )
+                resp.headers["X-Content-Type-Options"] = "nosniff"
+                resp.headers["Cache-Control"] = "no-store"
+                return resp
+            return RedirectResponse(url=f"/login?next={quote(path)}", status_code=303)
+
+        if path.startswith("/api/admin/") and not security_service.is_admin_user(user):
+            return JSONResponse(
+                {"status": "ERROR", "message": "Forbidden: root administrator access required."},
+                status_code=403,
+            )
+
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-XSS-Protection", "1; mode=block")
+    if path.startswith("/api/") or path.startswith("/strategies/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+# Enable signed session cookies (outermost over HTTP guard so request.session is always ready)
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret_key,
     session_cookie="vt_online_session",
-    max_age=settings.session_max_age_seconds
+    max_age=settings.session_max_age_seconds,
+    same_site="lax",
+    https_only=settings.session_https_only,
 )
+
+# GZip compress large HTML/JSON payloads (~85% size reduction over WAN)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # Enable CORS for cross-origin integration
 app.add_middleware(
@@ -135,6 +208,35 @@ async def login_page(request: Request):
     )
 
 
+from pydantic import BaseModel, Field
+
+_JSON_FILE_CACHE: Dict[str, tuple[float, Any]] = {}
+
+
+def _read_json_cached(path: Path, default: Any = None) -> Any:
+    """Reads and caches static JSON files in memory invalidated automatically by file mtime."""
+    if not path.exists():
+        return default
+    try:
+        mtime = path.stat().st_mtime
+        key = str(path)
+        cached = _JSON_FILE_CACHE.get(key)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        _JSON_FILE_CACHE[key] = (mtime, data)
+        return data
+    except Exception:
+        return default
+
+
+def _extract_login_credentials(username: str, password: str) -> bool:
+    u_ok = hmac.compare_digest(username.encode("utf-8"), str(settings.auth_username).encode("utf-8"))
+    p_ok = hmac.compare_digest(password.encode("utf-8"), str(settings.auth_password).encode("utf-8"))
+    return u_ok and p_ok
+
+
 @app.post("/login")
 async def login_submit(request: Request):
     """Handles username & password validation against environment settings."""
@@ -146,8 +248,8 @@ async def login_submit(request: Request):
     if not next_url or not next_url.startswith("/"):
         next_url = "/orders"
 
-    # Authenticate against configured environment variables
-    if username == settings.auth_username and password == settings.auth_password:
+    # Authenticate against configured environment variables (constant-time)
+    if _extract_login_credentials(username, password):
         request.session["user"] = username
         logger.info(f"User '{username}' authenticated successfully.")
 
@@ -236,13 +338,9 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 
     total_pairs = 0
     pairs_file = PROJECT_ROOT / "data_store" / "curated_pairs.json"
-    if pairs_file.exists():
-        try:
-            with open(pairs_file, "r", encoding="utf-8") as f:
-                p_data = json.load(f)
-                total_pairs = int(p_data.get("total_pairs", len(p_data.get("pairs", []))))
-        except Exception as e:
-            logger.debug(f"Could not read curated_pairs.json: {e}")
+    p_data = _read_json_cached(pairs_file, default={})
+    if isinstance(p_data, dict):
+        total_pairs = int(p_data.get("total_pairs", len(p_data.get("pairs", []))))
 
     # Online dashboard exposes the 3 active trading engines: Global Strategy, Pair Trading (S1) & RSI Strategy.
     online_strategy_ids = ("global", "pair_trading", "rsi_strategy")
@@ -304,7 +402,7 @@ def _get_nav_context(stats: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
 
 
 @app.get("/", response_class=HTMLResponse)
-async def home_page(request: Request):
+def home_page(request: Request):
     """Renders the clean Apple HIG Home overview page with live stats and direct links."""
     user = request.session.get("user")
     if not user:
@@ -357,7 +455,7 @@ async def get_online_market_pipeline_progress(request: Request):
 
 
 @app.get("/orders", response_class=HTMLResponse)
-async def orders_page(request: Request):
+def orders_page(request: Request):
     """Renders the dedicated MongoDB Synced Orders & Execution Board."""
     user = request.session.get("user")
     if not user:
@@ -407,7 +505,7 @@ async def orders_page(request: Request):
 
 
 @app.get("/previous-orders", response_class=HTMLResponse)
-async def previous_orders_page(request: Request, date: Optional[str] = Query(None)):
+def previous_orders_page(request: Request, date: Optional[str] = Query(None)):
     """Renders the Previous Orders calendar audit page tracking Selected & Not-Selected signals across all 3 strategies."""
     user = request.session.get("user")
     if not user:
@@ -445,14 +543,14 @@ async def previous_orders_page(request: Request, date: Optional[str] = Query(Non
 
 
 @app.get("/api/previous-orders")
-async def get_previous_orders_api(date: Optional[str] = Query(None, description="Target date YYYY-MM-DD")):
+def get_previous_orders_api(date: Optional[str] = Query(None, description="Target date YYYY-MM-DD")):
     """Returns selected & non-selected candidate orders across Global, Pair & RSI strategies for a calendar date."""
     res = orders_service.get_previous_orders_by_date(query_date=date)
     return JSONResponse(res)
 
 
 @app.get("/megabull", response_class=HTMLResponse)
-async def megabull_page(request: Request):
+def megabull_page(request: Request):
     """Renders the dedicated MegaBull Account, Margin, Portfolio Holdings & Positions page."""
     user = request.session.get("user")
     if not user:
@@ -488,7 +586,7 @@ async def megabull_page(request: Request):
 
 
 @app.get("/megabull/report", response_class=HTMLResponse)
-async def megabull_report_page(
+def megabull_report_page(
     request: Request,
     from_date: Optional[str] = Query(None, description="Filter start date (YYYY-MM-DD)"),
     to_date: Optional[str] = Query(None, description="Filter end date (YYYY-MM-DD)"),
@@ -613,7 +711,7 @@ async def megabull_report_page(
 
 @app.get("/plan", response_class=HTMLResponse)
 @app.get("/execution-plan", response_class=HTMLResponse)
-async def execution_plan_page(request: Request):
+def execution_plan_page(request: Request):
     """Renders the dedicated Tomorrow's Confirmed AI Execution Plan & Allocation Board."""
     user = request.session.get("user")
     if not user:
@@ -656,7 +754,7 @@ async def execution_plan_page(request: Request):
 # ==============================================================================
 
 @app.get("/api/health")
-async def health_check():
+def health_check():
     """Health check endpoint verifying online service and MongoDB Atlas connectivity."""
     db_ping = db_manager.ping()
     is_healthy = db_ping.get("status") == "ok"
@@ -669,7 +767,7 @@ async def health_check():
 
 
 @app.get("/api/stats")
-async def get_stats():
+def get_stats():
     """Returns aggregated executive statistics for all orders."""
     stats = orders_service.get_order_summary_stats()
     return {
@@ -679,7 +777,7 @@ async def get_stats():
 
 
 @app.get("/api/signals/latest-sync")
-async def get_latest_synced_signals():
+def get_latest_synced_signals():
     """
     Fetches the latest Home analysis snapshot (Global BUY + Pair Trading S1 setups)
     and scheduled next-working-day `execution_date` from MongoDB Atlas (`daily_analysis_signals`).
@@ -724,7 +822,7 @@ async def get_latest_synced_signals():
 
 
 @app.get("/api/orders")
-async def get_orders_api(
+def get_orders_api(
     status: Optional[str] = Query(None, description="Filter by status: ARMED, ACTIVE, TARGET_HIT, SL_HIT, ALL"),
     strategy: Optional[str] = Query(None, description="Filter by strategy name"),
     setup_num: Optional[int] = Query(None, description="Filter by setup number (1, 2, or 3)"),
@@ -751,7 +849,7 @@ async def get_orders_api(
 
 
 @app.get("/api/orders/{order_id}")
-async def get_order_by_id_api(order_id: str):
+def get_order_by_id_api(order_id: str):
     """Returns detailed information for a single order."""
     order = orders_service.get_order_by_id(order_id)
     if not order:
@@ -764,7 +862,7 @@ async def get_order_by_id_api(order_id: str):
 
 @app.get("/api/trades/journal")
 @app.get("/api/orders/tradebook")
-async def get_trades_journal_api(status: Optional[str] = Query(None, description="Filter by status: RUNNING, COMPLETED, ALL")):
+def get_trades_journal_api(status: Optional[str] = Query(None, description="Filter by status: RUNNING, COMPLETED, ALL")):
     """
     Returns the complete Trade Book / Journal of stocks bought (running) and completed trades,
     with all 17 columns calculated dynamically from MongoDB setup geometry and broker executions.
@@ -1509,22 +1607,19 @@ async def toggle_strategy_online_api(request: Request):
     })
 
 
-async def _render_strategies_online_page(request: Request, default_strategy_view: Optional[str] = None, active_pair_strategy: str = "pairs"):
+def _render_strategies_online_page(request: Request, default_strategy_view: Optional[str] = None, active_pair_strategy: str = "pairs"):
     """Shared renderer for /strategies, /pairs, and /pairs/{s1|s2|s3|s4}."""
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url="/login?next=/strategies", status_code=303)
+
     pairs_file = PROJECT_ROOT / "data_store" / "curated_pairs.json"
     pairs = []
-    total_pairs = 0
     sectors_represented = []
-
-    if pairs_file.exists():
-        try:
-            with open(pairs_file, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                pairs = data.get("pairs", [])
-                total_pairs = data.get("total_pairs", len(pairs))
-                sectors_represented = sorted(data.get("sectors_represented", []))
-        except Exception as e:
-            logger.error(f"Error loading curated_pairs.json: {e}")
+    p_data = _read_json_cached(pairs_file, default={})
+    if isinstance(p_data, dict):
+        pairs = p_data.get("pairs", [])
+        sectors_represented = sorted(p_data.get("sectors_represented", []))
 
     live_stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(live_stats)
@@ -1549,31 +1644,17 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
         from offline.pair_scanner import load_validated_pairs_with_meta
         from core.strategies.pair_backtest_suite import get_pair_strategy_backtest
         validated_pairs_bundle = load_validated_pairs_with_meta()
-        pair_s1_1y = get_pair_strategy_backtest("s1", "1y")
-        pair_s1_3y = get_pair_strategy_backtest("s1", "3y")
-        pair_s1_5y = get_pair_strategy_backtest("s1", "5y")
+        pair_s1_1y = _read_json_cached(PROJECT_ROOT / "data_store" / "pair_strategy" / "s1" / "backtest_1y.json") or get_pair_strategy_backtest("s1", "1y")
+        pair_s1_3y = _read_json_cached(PROJECT_ROOT / "data_store" / "pair_strategy" / "s1" / "backtest_3y.json") or get_pair_strategy_backtest("s1", "3y")
+        pair_s1_5y = _read_json_cached(PROJECT_ROOT / "data_store" / "pair_strategy" / "s1" / "backtest_5y.json") or get_pair_strategy_backtest("s1", "5y")
     except Exception as exc:
         logger.debug(f"Could not load validated pairs/s1 bundle: {exc}")
 
-    # Load Phase 3 Model Metrics & Phase 2 Analytics if available
-    pair_model_metrics = {}
-    pair_analytics_report = {}
-    metrics_path = PROJECT_ROOT / "models" / "pair_trading_model_metrics.json"
-    analytics_path = PROJECT_ROOT / "data_store" / "pair_strategy" / "phase2_analytics_report.json"
+    pair_model_metrics = _read_json_cached(PROJECT_ROOT / "models" / "pair_trading_model_metrics.json", default={}) or {}
+    pair_analytics_report = _read_json_cached(PROJECT_ROOT / "data_store" / "pair_strategy" / "phase2_analytics_report.json", default={}) or {}
 
-    if metrics_path.exists():
-        try:
-            with open(metrics_path, "r", encoding="utf-8") as f:
-                pair_model_metrics = json.load(f)
-        except Exception:
-            pass
-
-    if analytics_path.exists():
-        try:
-            with open(analytics_path, "r", encoding="utf-8") as f:
-                pair_analytics_report = json.load(f)
-        except Exception:
-            pass
+    is_admin = security_service.is_admin_user(user)
+    admin_api_keys = security_service.list_api_keys(user) if is_admin else []
 
     return templates.TemplateResponse(
         request=request,
@@ -1581,6 +1662,10 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
         context={
             "app_name": "VectorTrade (Online)",
             "is_offline": False,
+            "user": user,
+            "is_admin": is_admin,
+            "admin_username": settings.auth_username,
+            "admin_api_keys": admin_api_keys,
             "stats": stats_data,
             "pairs": pairs,
             "sectors_represented": sectors_represented,
@@ -1605,33 +1690,17 @@ async def _render_strategies_online_page(request: Request, default_strategy_view
 
 
 def _load_rsi_strategy_bundle() -> Dict[str, Any]:
-    """Loads real RSI Strategy comparison_1y.json, dataset_summary.json, and model_metadata.json."""
+    """Loads cached RSI Strategy comparison_1y.json, dataset_summary.json, and model_metadata.json."""
     rsi_dir = PROJECT_ROOT / "strategies" / "dip_ladder_rsi2"
-    comparison: Dict[str, Any] = {}
-    dataset_sum: Dict[str, Any] = {}
-    model_meta: Dict[str, Any] = {}
-    for key, fp in (
-        ("comparison", rsi_dir / "results" / "comparison_1y.json"),
-        ("dataset_sum", rsi_dir / "results" / "dataset_summary.json"),
-        ("model_meta", rsi_dir / "models" / "model_metadata.json"),
-    ):
-        if fp.exists():
-            try:
-                with open(fp, "r", encoding="utf-8") as f:
-                    if key == "comparison":
-                        comparison = json.load(f)
-                    elif key == "dataset_sum":
-                        dataset_sum = json.load(f)
-                    else:
-                        model_meta = json.load(f)
-            except Exception:
-                pass
+    comparison = _read_json_cached(rsi_dir / "results" / "comparison_1y.json", default={}) or {}
+    dataset_sum = _read_json_cached(rsi_dir / "results" / "dataset_summary.json", default={}) or {}
+    model_meta = _read_json_cached(rsi_dir / "models" / "model_metadata.json", default={}) or {}
     return {"comparison": comparison, "dataset_summary": dataset_sum, "model_metadata": model_meta}
 
 
 @app.get("/strategies/rsi", response_class=HTMLResponse)
 @app.get("/strategy/rsi", response_class=HTMLResponse)
-async def rsi_strategy_online_page(request: Request):
+def rsi_strategy_online_page(request: Request):
     """Renders the dedicated RSI Strategy (Dip Ladder RSI-2 + LGBM/XGB Ensemble) detail & live signal page."""
     user = request.session.get("user")
     if not user:
@@ -1663,33 +1732,91 @@ async def rsi_strategy_online_page(request: Request):
     )
 
 
+@app.get("/strategies/api/global/{stockname}")
+@app.post("/strategies/api/global/{stockname}")
+def global_single_stock_api(
+    stockname: str,
+    request: Request,
+    encrypted: bool = Query(False, description="Optional Fernet encrypted JSON envelope"),
+):
+    """
+    Secret-key authenticated single-stock Global Strategy ML inference endpoint.
+    Requires `Authorization: Bearer <secret_key>` or `X-API-Key: <secret_key>` (`global_model` scope ONLY).
+    """
+    from offline import global_strategy_service
+    res = global_strategy_service.run_global_single_stock_inference(stockname, variant="global", allow_live_fetch=True)
+    if res.get("status") != "SUCCESS":
+        msg = str(res.get("message") or "Inference failed")
+        code = 400 if "Invalid stock symbol" in msg else 404
+        return JSONResponse(res, status_code=code)
+
+    if encrypted or str(request.headers.get("x-encrypt-response", "")).lower() in ("1", "true", "yes"):
+        return JSONResponse({
+            "status": "SUCCESS",
+            "encrypted": True,
+            "algorithm": "Fernet-AES128-HMAC-SHA256",
+            "payload": security_service.encrypt_payload(res),
+        })
+    return JSONResponse(res)
+
+
+@app.get("/api/admin/api-keys")
+def admin_list_api_keys(request: Request):
+    """Lists all masked Global Strategy API keys (strictly root admin session only)."""
+    user = request.session.get("user")
+    if not security_service.is_admin_user(user):
+        return JSONResponse({"status": "ERROR", "message": "Forbidden: root admin access required."}, status_code=403)
+    return {"status": "SUCCESS", "keys": security_service.list_api_keys(user)}
+
+
+@app.post("/api/admin/api-keys/generate")
+async def admin_generate_api_key(request: Request):
+    """Generates a new secret API key scoped strictly to `/strategies/api/global/{stockname}`."""
+    user = request.session.get("user")
+    if not security_service.is_admin_user(user):
+        return JSONResponse({"status": "ERROR", "message": "Forbidden: root admin access required."}, status_code=403)
+    body = await parse_request_data(request)
+    label = str((body or {}).get("label", "External Client")).strip()
+    created = security_service.generate_api_key(admin_user=user, label=label, scope=ALLOWED_API_SCOPE)
+    return JSONResponse(created)
+
+
+@app.post("/api/admin/api-keys/revoke")
+async def admin_revoke_api_key(request: Request):
+    """Revokes a previously generated secret API key immediately."""
+    user = request.session.get("user")
+    if not security_service.is_admin_user(user):
+        return JSONResponse({"status": "ERROR", "message": "Forbidden: root admin access required."}, status_code=403)
+    body = await parse_request_data(request)
+    key_id = str((body or {}).get("key_id", "")).strip()
+    if not key_id:
+        return JSONResponse({"status": "ERROR", "message": "key_id is required."}, status_code=400)
+    ok = security_service.revoke_api_key(key_id=key_id, admin_user=user)
+    if not ok:
+        return JSONResponse({"status": "ERROR", "message": f"Key '{key_id}' not found."}, status_code=404)
+    return JSONResponse({"status": "SUCCESS", "key_id": key_id, "message": f"Revoked API key {key_id}."})
+
+
 @app.get("/strategies", response_class=HTMLResponse)
 @app.get("/pairs", response_class=HTMLResponse)
 @app.get("/strategy/pairs", response_class=HTMLResponse)
 @app.get("/strategies/pair-trading", response_class=HTMLResponse)
-async def strategies_online_page(request: Request):
+def strategies_online_page(request: Request):
     """Renders the Strategies management page with 3 strategies and Pair Trading views."""
     default_view = "pairs" if "pair" in str(request.url.path).lower() else None
-    return await _render_strategies_online_page(request, default_strategy_view=default_view)
+    return _render_strategies_online_page(request, default_strategy_view=default_view)
 
 
 @app.get("/strategies/global", response_class=HTMLResponse)
 @app.get("/strategy/global", response_class=HTMLResponse)
-async def global_strategy_online_page(request: Request):
+def global_strategy_online_page(request: Request):
     """Renders the full Global Strategy ML backtest & live predictions page on Cloud."""
     user = request.session.get("user")
     if not user:
         return RedirectResponse(url="/login?next=/strategies/global", status_code=303)
     live_stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(live_stats)
-    global_results: Dict[str, Any] = {}
-    res_path = PROJECT_ROOT / "data_store" / "strategies" / "global" / "results.json"
-    if res_path.exists():
-        try:
-            with open(res_path, "r", encoding="utf-8") as f:
-                global_results = json.load(f)
-        except Exception:
-            pass
+    global_results = _read_json_cached(PROJECT_ROOT / "data_store" / "strategies" / "global" / "results.json", default={}) or {}
     prog = cloud_pipeline_service.get_progress()
     return templates.TemplateResponse(
         request=request,
@@ -1706,10 +1833,12 @@ async def global_strategy_online_page(request: Request):
 
 
 @app.get("/failed-strategies/pairs", response_class=HTMLResponse)
-async def failed_pairs_online_page(request: Request):
+def failed_pairs_online_page(request: Request):
     """Archived Strategy Hub: Pair Trading S2, S3, S4."""
     from core.strategies.pair_backtest_suite import get_pair_suite_bundle, STRATEGY_METADATA
-    user = request.session.get("user") or "root"
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url="/login?next=/failed-strategies/pairs", status_code=303)
     live_stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(live_stats)
     return templates.TemplateResponse(
@@ -1729,11 +1858,14 @@ async def failed_pairs_online_page(request: Request):
 
 @app.get("/failed-strategies/pairs/{strategy_key}", response_class=HTMLResponse)
 @app.get("/pairs/{strategy_key}", response_class=HTMLResponse)
-async def pairs_strategy_online_page(request: Request, strategy_key: str):
+def pairs_strategy_online_page(request: Request, strategy_key: str):
     """Routes S2/S3/S4 to Archived Pair Trading (`failed_pairs.html`) and S1 cleanly to normal Pair Trading."""
+    user = request.session.get("user")
+    if not user:
+        return RedirectResponse(url=f"/login?next={quote(request.url.path)}", status_code=303)
     sk = str(strategy_key or "").strip().lower()
     if sk == "s1":
-        return await _render_strategies_online_page(request, default_strategy_view="pairs", active_pair_strategy="pair_1y")
+        return _render_strategies_online_page(request, default_strategy_view="pairs", active_pair_strategy="pair_1y")
     if sk not in ("s2", "s3", "s4"):
         return JSONResponse({"status": "ERROR", "message": f"Unknown pair strategy '{strategy_key}'"}, status_code=404)
     from core.strategies.pair_backtest_suite import get_pair_suite_bundle, STRATEGY_METADATA

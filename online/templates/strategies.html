@@ -608,6 +608,65 @@
                     </div>
                 </div>
             </div>
+
+            {% if is_admin %}
+            <!-- Root Admin Only: Global Strategy Secret API Key Vault -->
+            <div class="p-6 rounded-2xl hairline-border bg-[#121722] space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded text-[11px] font-mono bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            <span>Root Admin ({{ admin_username or 'root' }}) &middot; Encrypted Secret Key Vault</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mt-1">Global Model External API Access</h3>
+                        <p class="text-xs text-neutral-400">Generate encrypted secret API keys scoped strictly to <code class="text-sky-300">/strategies/api/global/{stockname}</code>. Raw keys are HMAC-SHA256 hashed + Fernet encrypted at rest and shown only once.</p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <input id="apiKeyLabelInput" type="text" placeholder="Client label (e.g. Portfolio App)" class="px-3 py-2 rounded-xl bg-[#07090E] hairline-border text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-blue-500/50 w-52" />
+                        <button type="button" id="genApiKeyBtn" onclick="generateGlobalApiKey()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer whitespace-nowrap">
+                            Generate Secret Key
+                        </button>
+                    </div>
+                </div>
+
+                <!-- One-time secret reveal alert -->
+                <div id="newApiKeyBanner" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-emerald-300">Secret Key Created — Copy now (shown once):</span>
+                        <button type="button" onclick="copyGeneratedKey()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer">Copy Key</button>
+                    </div>
+                    <pre id="newApiKeyValue" class="p-2.5 rounded-lg bg-[#07090E] text-emerald-200 font-mono text-xs overflow-x-auto select-all"></pre>
+                    <div class="text-[11px] font-mono text-neutral-300">
+                        Example request: <code id="newApiKeyCurl" class="text-sky-300"></code>
+                    </div>
+                </div>
+
+                <!-- Endpoint Guide -->
+                <div class="p-3.5 rounded-xl bg-[#07090E] hairline-border text-xs font-mono text-neutral-300 space-y-1">
+                    <div class="text-[10px] uppercase text-neutral-500">Single-Stock Inference Endpoint (Secret Token Required)</div>
+                    <div>GET / POST &nbsp;<span class="text-sky-300">/strategies/api/global/{stockname}</span> &nbsp;<span class="text-neutral-500">(Header: <code>Authorization: Bearer &lt;SECRET_KEY&gt;</code>)</span></div>
+                </div>
+
+                <!-- Active & Revoked Masked Keys Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-neutral-400 border-b border-white/[0.08]">
+                            <tr>
+                                <th class="py-2">Key ID</th>
+                                <th class="py-2">Label</th>
+                                <th class="py-2">Masked Secret</th>
+                                <th class="py-2">Scope</th>
+                                <th class="py-2">Uses</th>
+                                <th class="py-2">Created</th>
+                                <th class="py-2">Status</th>
+                                <th class="py-2 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="apiKeysTableBody" class="font-mono divide-y divide-white/[0.05]"></tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
         </section>
 
         <!-- =============================================================== -->
@@ -1009,11 +1068,94 @@
             if (e.target === document.getElementById('pairModal')) closePairModal();
         });
 
+        let adminApiKeys = {{ (admin_api_keys if admin_api_keys is defined else []) | tojson }};
+
+        function renderApiKeysTable() {
+            const tbody = document.getElementById('apiKeysTableBody');
+            if (!tbody) return;
+            if (!adminApiKeys || !adminApiKeys.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-neutral-500 font-sans">No API keys generated yet. Create one above to query Global Strategy from external apps.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = adminApiKeys.map(k => {
+                const stBadge = k.active
+                    ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px]">ACTIVE</span>'
+                    : '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px]">REVOKED</span>';
+                const btn = k.active
+                    ? `<button type="button" onclick="revokeGlobalApiKey('${k.key_id}')" class="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-[11px] cursor-pointer">Revoke</button>`
+                    : '<span class="text-neutral-600">--</span>';
+                return `<tr>
+                    <td class="py-2 text-neutral-300">${k.key_id}</td>
+                    <td class="py-2 font-sans text-white">${k.label}</td>
+                    <td class="py-2 text-sky-300">${k.masked_key}</td>
+                    <td class="py-2 text-amber-300">${k.scope}</td>
+                    <td class="py-2">${k.usage_count || 0}</td>
+                    <td class="py-2 text-neutral-400">${k.created_at || '--'}</td>
+                    <td class="py-2">${stBadge}</td>
+                    <td class="py-2 text-right">${btn}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function refreshApiKeysList() {
+            const tbody = document.getElementById('apiKeysTableBody');
+            if (!tbody) return;
+            try {
+                const r = await fetch('/api/admin/api-keys');
+                if (r.ok) {
+                    const data = await r.json();
+                    adminApiKeys = data.keys || [];
+                    renderApiKeysTable();
+                }
+            } catch (e) {}
+        }
+
+        async function generateGlobalApiKey() {
+            const btn = document.getElementById('genApiKeyBtn');
+            const labelEl = document.getElementById('apiKeyLabelInput');
+            const label = (labelEl?.value || '').trim() || 'External Client';
+            if (btn) btn.disabled = true;
+            try {
+                const r = await fetch('/api/admin/api-keys/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ label })
+                });
+                const data = await r.json();
+                if (r.ok && data.secret_key) {
+                    document.getElementById('newApiKeyValue').textContent = data.secret_key;
+                    document.getElementById('newApiKeyCurl').textContent = `curl -H "Authorization: Bearer ${data.secret_key}" "${window.location.origin}/strategies/api/global/RELIANCE"`;
+                    document.getElementById('newApiKeyBanner').classList.remove('hidden');
+                    if (labelEl) labelEl.value = '';
+                    await refreshApiKeysList();
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function revokeGlobalApiKey(keyId) {
+            const r = await fetch('/api/admin/api-keys/revoke', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key_id: keyId })
+            });
+            if (r.ok) await refreshApiKeysList();
+        }
+
+        function copyGeneratedKey() {
+            const txt = document.getElementById('newApiKeyValue')?.textContent || '';
+            if (txt && navigator.clipboard) {
+                navigator.clipboard.writeText(txt);
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
             if (currentOnlinePairTab && currentOnlinePairTab.startsWith('pair_')) {
                 switchPairSubTab(currentOnlinePairTab);
             }
+            renderApiKeysTable();
         });
     </script>
 </body>

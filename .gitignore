@@ -49,6 +49,7 @@ logs/*
 *.log.gz
 *.sqlite
 *.db
+data_store/api_keys.enc.json
 
 # 7. Offline Local Pending Queue (Keep directory, ignore queued JSONs)
 offline/pending_dispatches/*.json

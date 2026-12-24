@@ -619,9 +619,10 @@ class MegaBullService:
 
         months_map: Dict[str, Dict[str, Any]] = {}
         day_net_pl: Dict[str, float] = {}
+        ym_list = sorted(set(year_months))
 
-        for y, m in sorted(set(year_months)):
-            ym_key = f"{y:04d}-{m:02d}"
+        def _fetch_month(ym_tuple: Tuple[int, int]):
+            y, m = ym_tuple
             try:
                 r = requests.get(
                     f"{self.base_url}/api/report/monthly/{m}/{y}",
@@ -631,22 +632,33 @@ class MegaBullService:
                 if r.status_code == 200:
                     payload = r.json()
                     if isinstance(payload, dict) and "plAfterTax" in payload:
-                        months_map[ym_key] = {
-                            "year": y,
-                            "month": m,
-                            "pl_before_tax": round(float(payload.get("plBeforeTax", 0.0) or 0.0), 2),
-                            "pl_after_tax": round(float(payload.get("plAfterTax", 0.0) or 0.0), 2),
-                            "brokerage": round(float(payload.get("brokerage", 0.0) or 0.0), 2),
-                            "tax": round(float(payload.get("tax", 0.0) or 0.0), 2),
-                            "total_profit": round(float(payload.get("totalProfit", 0.0) or 0.0), 2),
-                            "total_loss": round(float(payload.get("totalLoss", 0.0) or 0.0), 2),
-                        }
-                        for d_item in (payload.get("reportDayList") or []):
-                            d_str = str(d_item.get("day", ""))[:10]
-                            if d_str:
-                                day_net_pl[d_str] = round(float(d_item.get("pl", 0.0) or 0.0), 2)
+                        return (y, m, payload)
             except Exception as e:
                 logger.debug(f"Could not fetch monthly report {m}/{y}: {e}")
+            return None
+
+        if ym_list:
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(ym_list), 8)) as ex:
+                for res_item in ex.map(_fetch_month, ym_list):
+                    if not res_item:
+                        continue
+                    y, m, payload = res_item
+                    ym_key = f"{y:04d}-{m:02d}"
+                    months_map[ym_key] = {
+                        "year": y,
+                        "month": m,
+                        "pl_before_tax": round(float(payload.get("plBeforeTax", 0.0) or 0.0), 2),
+                        "pl_after_tax": round(float(payload.get("plAfterTax", 0.0) or 0.0), 2),
+                        "brokerage": round(float(payload.get("brokerage", 0.0) or 0.0), 2),
+                        "tax": round(float(payload.get("tax", 0.0) or 0.0), 2),
+                        "total_profit": round(float(payload.get("totalProfit", 0.0) or 0.0), 2),
+                        "total_loss": round(float(payload.get("totalLoss", 0.0) or 0.0), 2),
+                    }
+                    for d_item in (payload.get("reportDayList") or []):
+                        d_str = str(d_item.get("day", ""))[:10]
+                        if d_str:
+                            day_net_pl[d_str] = round(float(d_item.get("pl", 0.0) or 0.0), 2)
 
         res = {"months": months_map, "day_net_pl": day_net_pl}
         if months_map:
@@ -689,70 +701,86 @@ class MegaBullService:
                     monthly_data = self.get_monthly_reports_data(year_months=yms, force_refresh=force_refresh)
                     day_net_pl_map = monthly_data.get("day_net_pl") or {}
 
-                    for item in settlement_dates:
-                        d = item.get("date")
-                        if not d:
+                    dates_to_fetch = [str(item.get("date")) for item in settlement_dates if item.get("date")]
+
+                    def _fetch_day_trades(d_val: str):
+                        day_url = f"{self.base_url}/api/report/monthly/day/{d_val}"
+                        try:
+                            d_resp = requests.get(day_url, headers=self._get_headers(), timeout=self.timeout)
+                            if d_resp.status_code == 200:
+                                payload_d = d_resp.json()
+                                if isinstance(payload_d, list) and payload_d:
+                                    return (d_val, payload_d)
+                        except Exception as d_err:
+                            logger.debug(f"Failed fetching MegaBull trades for {d_val}: {d_err}")
+                        return None
+
+                    if dates_to_fetch:
+                        import concurrent.futures
+                        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(dates_to_fetch), 10)) as ex:
+                            day_batches = list(ex.map(_fetch_day_trades, dates_to_fetch))
+                    else:
+                        day_batches = []
+
+                    for batch in day_batches:
+                        if not batch:
                             continue
-                        day_url = f"{self.base_url}/api/report/monthly/day/{d}"
-                        d_resp = requests.get(day_url, headers=self._get_headers(), timeout=self.timeout)
-                        if d_resp.status_code == 200:
-                            day_trades = d_resp.json()
-                            if isinstance(day_trades, list) and day_trades:
-                                for t in day_trades:
-                                    sym = str(t.get("instrumentName", "")).upper()
-                                    qty = abs(int(t.get("qty", 0)))
-                                    buy_px = round(float(t.get("avgBuyPrice", 0.0)), 2)
-                                    sell_px = round(float(t.get("avgSellPrice", 0.0)), 2)
-                                    gross_pl = round(float(t.get("pl", 0.0)), 2)
-                                    duration = str(t.get("duration", "CNC")).upper()
-                                    t_id = str(t.get("id", ""))
+                        d, day_trades = batch
+                        for t in day_trades:
+                            sym = str(t.get("instrumentName", "")).upper()
+                            qty = abs(int(t.get("qty", 0)))
+                            buy_px = round(float(t.get("avgBuyPrice", 0.0)), 2)
+                            sell_px = round(float(t.get("avgSellPrice", 0.0)), 2)
+                            gross_pl = round(float(t.get("pl", 0.0)), 2)
+                            duration = str(t.get("duration", "CNC")).upper()
+                            t_id = str(t.get("id", ""))
 
-                                    invested = round(buy_px * qty, 2)
-                                    sold = round(sell_px * qty, 2)
+                            invested = round(buy_px * qty, 2)
+                            sold = round(sell_px * qty, 2)
 
-                                    charges = self.calculate_regulatory_charges(
-                                        buy_price=buy_px,
-                                        sell_price=sell_px,
-                                        quantity=qty,
-                                        product="CNC" if "CNC" in duration else "MIS"
-                                    )
+                            charges = self.calculate_regulatory_charges(
+                                buy_price=buy_px,
+                                sell_price=sell_px,
+                                quantity=qty,
+                                product="CNC" if "CNC" in duration else "MIS"
+                            )
 
-                                    brokerage_val = charges["brokerage"]
-                                    taxes_val = charges["total_taxes"]
-                                    total_charges_val = charges["total_charges"]
-                                    net_pnl_val = round(gross_pl - total_charges_val, 2)
+                            brokerage_val = charges["brokerage"]
+                            taxes_val = charges["total_taxes"]
+                            total_charges_val = charges["total_charges"]
+                            net_pnl_val = round(gross_pl - total_charges_val, 2)
 
-                                    historical_trades.append({
-                                        "order_id": f"CLOSED_{t_id}" if t_id else f"CLOSED_{sym}_{d}",
-                                        "symbol": sym,
-                                        "instrument_token": "CLOSED",
-                                        "category": "COMPLETED",
-                                        "category_label": "Completed Trade (Closed)",
-                                        "action": "BUY & SELL (CLOSED)",
-                                        "quantity": qty,
-                                        "order_price": buy_px,
-                                        "exit_price": sell_px,
-                                        "ltp": sell_px,
-                                        "capital_put": invested,
-                                        "current_valuation": sold,
-                                        "status": "COMPLETED",
-                                        "status_badge": "CLOSED",
-                                        "lifecycle_stage": "COMPLETED_BOUGHT_TO_SOLD",
-                                        "lifecycle_label": "Completed: Bought ➔ Sold",
-                                        "unrealized_pnl": gross_pl,
-                                        "realized_pnl": net_pnl_val,
-                                        "gross_pnl": gross_pl,
-                                        "brokerage": brokerage_val,
-                                        "taxes": taxes_val,
-                                        "total_charges": total_charges_val,
-                                        "net_pnl": net_pnl_val,
-                                        "charges_breakdown": charges,
-                                        "pnl_pct": round((net_pnl_val / invested * 100), 2) if invested > 0 else 0.0,
-                                        "is_profit": net_pnl_val >= 0,
-                                        "product": f"{duration} (Delivery)",
-                                        "closed_date": d,
-                                        "_turnover": invested + sold,
-                                    })
+                            historical_trades.append({
+                                "order_id": f"CLOSED_{t_id}" if t_id else f"CLOSED_{sym}_{d}",
+                                "symbol": sym,
+                                "instrument_token": "CLOSED",
+                                "category": "COMPLETED",
+                                "category_label": "Completed Trade (Closed)",
+                                "action": "BUY & SELL (CLOSED)",
+                                "quantity": qty,
+                                "order_price": buy_px,
+                                "exit_price": sell_px,
+                                "ltp": sell_px,
+                                "capital_put": invested,
+                                "current_valuation": sold,
+                                "status": "COMPLETED",
+                                "status_badge": "CLOSED",
+                                "lifecycle_stage": "COMPLETED_BOUGHT_TO_SOLD",
+                                "lifecycle_label": "Completed: Bought ➔ Sold",
+                                "unrealized_pnl": gross_pl,
+                                "realized_pnl": net_pnl_val,
+                                "gross_pnl": gross_pl,
+                                "brokerage": brokerage_val,
+                                "taxes": taxes_val,
+                                "total_charges": total_charges_val,
+                                "net_pnl": net_pnl_val,
+                                "charges_breakdown": charges,
+                                "pnl_pct": round((net_pnl_val / invested * 100), 2) if invested > 0 else 0.0,
+                                "is_profit": net_pnl_val >= 0,
+                                "product": f"{duration} (Delivery)",
+                                "closed_date": d,
+                                "_turnover": invested + sold,
+                            })
 
                     # Reconcile per-month taxes proportionally when month brokerage matches (e.g. Dec 2026: exact 0.40 rounding alignment)
                     months_map = monthly_data.get("months") or {}

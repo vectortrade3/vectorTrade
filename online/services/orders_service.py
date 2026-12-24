@@ -23,17 +23,32 @@ class OrdersService:
     def __init__(self):
         self._cached_summary_stats: Optional[Dict[str, Any]] = None
         self._stats_cache_time: float = 0.0
-        self.stats_cache_ttl: float = 15.0
+        self._stats_db_key: Any = None
+        self.stats_cache_ttl: float = 30.0
         self._cached_trade_journal: Optional[List[Dict[str, Any]]] = None
         self._journal_cache_time: float = 0.0
-        self.journal_cache_ttl: float = 15.0
+        self._journal_db_key: Any = None
+        self.journal_cache_ttl: float = 30.0
+        self._cached_default_orders: Optional[List[Dict[str, Any]]] = None
+        self._orders_cache_time: float = 0.0
+        self._orders_db_key: Any = None
+        self.orders_cache_ttl: float = 15.0
 
     def invalidate_cache(self):
         """Invalidates internal in-memory caches on mutations."""
         self._cached_summary_stats = None
         self._stats_cache_time = 0.0
+        self._stats_db_key = None
         self._cached_trade_journal = None
         self._journal_cache_time = 0.0
+        self._journal_db_key = None
+        self._cached_default_orders = None
+        self._orders_cache_time = 0.0
+        self._orders_db_key = None
+
+    @staticmethod
+    def _current_db_key() -> tuple:
+        return (bool(db_manager._mock_mode), id(db_manager.db))
 
     @staticmethod
     def _normalize_strategy_name(raw_strat: Any) -> str:
@@ -222,6 +237,25 @@ class OrdersService:
         Queries signals_watchlist collection with filters, applies normalization,
         and returns orders sorted with ARMED first, then by predicted_r descending.
         """
+        import time
+        now = time.time()
+        db_key = self._current_db_key()
+        is_default_query = (
+            not status
+            and not strategy
+            and setup_num is None
+            and not search
+            and not session_date
+            and limit == 100
+        )
+        if (
+            is_default_query
+            and self._cached_default_orders is not None
+            and self._orders_db_key == db_key
+            and (now - self._orders_cache_time) < self.orders_cache_ttl
+        ):
+            return list(self._cached_default_orders)
+
         col = db_manager.signals_watchlist
         if col is None:
             logger.warning("MongoDB signals_watchlist collection is unavailable.")
@@ -320,6 +354,10 @@ class OrdersService:
                 return (is_armed, o["predicted_r"], o["profit_pct"])
 
             orders.sort(key=sort_key, reverse=True)
+            if is_default_query:
+                self._cached_default_orders = list(orders)
+                self._orders_cache_time = time.time()
+                self._orders_db_key = db_key
             return orders
         except Exception as e:
             logger.error(f"Error querying signals_watchlist: {e}")
@@ -404,10 +442,16 @@ class OrdersService:
         return int(armed_count)
 
     def get_order_summary_stats(self, force_refresh: bool = False) -> Dict[str, Any]:
-        """Computes summary KPI statistics across all current signals (cached for 3s)."""
+        """Computes summary KPI statistics across all current signals (cached for 30s)."""
         import time
         now = time.time()
-        if not force_refresh and self._cached_summary_stats is not None and (now - self._stats_cache_time) < self.stats_cache_ttl:
+        db_key = self._current_db_key()
+        if (
+            not force_refresh
+            and self._cached_summary_stats is not None
+            and self._stats_db_key == db_key
+            and (now - self._stats_cache_time) < self.stats_cache_ttl
+        ):
             return self._cached_summary_stats
 
         col = db_manager.signals_watchlist
@@ -581,7 +625,8 @@ class OrdersService:
                 "last_sync_timestamp": last_sync
             }
             self._cached_summary_stats = res
-            self._stats_cache_time = now
+            self._stats_cache_time = time.time()
+            self._stats_db_key = db_key
             return res
         except Exception as e:
             logger.error(f"Error computing order summary stats: {e}")
@@ -783,36 +828,53 @@ class OrdersService:
         and dynamically computes all 17 journal columns (cached for 4s).
         """
         import time
+        from concurrent.futures import ThreadPoolExecutor
+
         now = time.time()
-        if not force_refresh and not status_filter and self._cached_trade_journal is not None and (now - self._journal_cache_time) < self.journal_cache_ttl:
+        db_key = self._current_db_key()
+        if (
+            not force_refresh
+            and not status_filter
+            and self._cached_trade_journal is not None
+            and self._journal_db_key == db_key
+            and (now - self._journal_cache_time) < self.journal_cache_ttl
+        ):
             return self._cached_trade_journal
 
         from online.services.megabull_service import megabull_service
 
-        # 1. Gather all running holdings from MegaBull
-        holdings = megabull_service.get_holdings(enrich_ltp=True)
-        # 2. Gather completed trades from MegaBull report ledger
-        completed = megabull_service.get_historical_completed_trades()
-        # 3. Gather staged / tracked orders from MongoDB
-        staged = []
-        try:
-            col = db_manager.staged_orders
-            if col is not None:
-                staged = list(col.find({"status": {"$in": ["ACTIVE", "COMPLETED", "PLACED"]}}))
-        except Exception as e:
-            logger.debug(f"Could not query staged_orders: {e}")
+        def _fetch_staged():
+            try:
+                col = db_manager.staged_orders
+                if col is not None:
+                    return list(col.find({"status": {"$in": ["ACTIVE", "COMPLETED", "PLACED"]}}))
+            except Exception as e:
+                logger.debug(f"Could not query staged_orders: {e}")
+            return []
 
-        # Build symbol lookup from MongoDB signals_watchlist
-        signals_map: Dict[str, Any] = {}
-        try:
-            sig_col = db_manager.signals_watchlist
-            if sig_col is not None:
-                for doc in sig_col.find({}):
-                    sym = str(doc.get("symbol", "")).strip().upper()
-                    if sym and sym not in signals_map:
-                        signals_map[sym] = doc
-        except Exception as e:
-            logger.debug(f"Could not build signals map: {e}")
+        def _fetch_signals_map():
+            smap: Dict[str, Any] = {}
+            try:
+                sig_col = db_manager.signals_watchlist
+                if sig_col is not None:
+                    for doc in sig_col.find({}):
+                        sym = str(doc.get("symbol", "")).strip().upper()
+                        if sym and sym not in smap:
+                            smap[sym] = doc
+            except Exception as e:
+                logger.debug(f"Could not build signals map: {e}")
+            return smap
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_holdings = pool.submit(megabull_service.get_holdings, True)
+            f_completed = pool.submit(megabull_service.get_historical_completed_trades)
+            f_staged = pool.submit(_fetch_staged)
+            f_signals = pool.submit(_fetch_signals_map)
+
+            holdings = f_holdings.result()
+            completed = f_completed.result()
+            staged = f_staged.result()
+            signals_map = f_signals.result()
 
         journal_rows: List[Dict[str, Any]] = []
         seen_symbols = set()
@@ -930,7 +992,8 @@ class OrdersService:
 
         if not status_filter:
             self._cached_trade_journal = journal_rows
-            self._journal_cache_time = now
+            self._journal_cache_time = time.time()
+            self._journal_db_key = db_key
 
         if status_filter:
             sf = status_filter.strip().upper()

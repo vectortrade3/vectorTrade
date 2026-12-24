@@ -35,7 +35,16 @@ class RiskCalculator:
         self._broker_cache_time: float = 0.0
         self._cached_trading_settings: Optional[Dict[str, Any]] = None
         self._settings_cache_time: float = 0.0
-        self.settings_cache_ttl: float = 5.0
+        self._settings_db_key: Any = None
+        self.settings_cache_ttl: float = 15.0
+        self._cached_allocation_plan: Optional[Dict[str, Any]] = None
+        self._alloc_cache_time: float = 0.0
+        self._alloc_db_key: Any = None
+        self.alloc_cache_ttl: float = 15.0
+
+    @staticmethod
+    def _current_db_key() -> tuple:
+        return (bool(db_manager._mock_mode), id(db_manager.db))
 
     def _fetch_broker_total_capital(self) -> float:
         """Pulls total capital from MegaBull paper account with 10s caching."""
@@ -58,20 +67,35 @@ class RiskCalculator:
         return DEFAULT_BASE_CAPITAL
 
     def invalidate_cache(self) -> None:
-        """Clears cached broker balance and trading settings so fresh allocation reflects latest state."""
+        """Clears cached broker balance, trading settings, and allocation plan so fresh state applies."""
         self._cached_broker_capital = None
         self._broker_cache_time = 0.0
         self._cached_trading_settings = None
         self._settings_cache_time = 0.0
+        self._settings_db_key = None
+        self._cached_allocation_plan = None
+        self._alloc_cache_time = 0.0
+        self._alloc_db_key = None
+        try:
+            from online.services.orders_service import orders_service
+            orders_service.invalidate_cache()
+        except Exception:
+            pass
 
     def get_trading_settings(self, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Retrieves current trading capital settings from MongoDB Atlas
         and computes effective capital against the paper trading broker balance.
-        Cached in-memory with a 5-second TTL to eliminate latency spikes.
+        Cached in-memory with a 15-second TTL to eliminate latency spikes.
         """
         now = time.time()
-        if not force_refresh and self._cached_trading_settings is not None and (now - self._settings_cache_time) < self.settings_cache_ttl:
+        db_key = self._current_db_key()
+        if (
+            not force_refresh
+            and self._cached_trading_settings is not None
+            and self._settings_db_key == db_key
+            and (now - self._settings_cache_time) < self.settings_cache_ttl
+        ):
             return self._cached_trading_settings
 
         custom_capital_limit: Optional[float] = DEFAULT_CLEAN_CAPITAL_LIMIT
@@ -166,7 +190,8 @@ class RiskCalculator:
             "updated_at": updated_at
         }
         self._cached_trading_settings = res
-        self._settings_cache_time = now
+        self._settings_cache_time = time.time()
+        self._settings_db_key = db_key
         return res
 
     def update_trading_settings(
@@ -208,9 +233,8 @@ class RiskCalculator:
         except Exception as e:
             logger.error(f"Failed to persist trading settings to MongoDB: {e}")
 
-        # Invalidate cached settings BEFORE evaluating allocation so new capital limits apply immediately
-        self._cached_trading_settings = None
-        self._settings_cache_time = 0.0
+        # Invalidate cached settings and allocation BEFORE evaluating so new capital limits apply immediately
+        self.invalidate_cache()
 
         # Automatically evaluate and allocate candidate orders with the updated capital limit
         try:
@@ -593,6 +617,28 @@ class RiskCalculator:
         `SQUARE_OFF_WITH_TRADE` post-liquidation trade confirmation tagged `After Square Off`
         while keeping displayed budget/buffer figures strictly equal to current real numbers.
         """
+        db_key = self._current_db_key()
+        is_default_readonly = (
+            not auto_stage_confirmed
+            and custom_capital_limit is None
+            and max_position_pct is None
+            and max_daily_budget_pct is None
+            and max_daily_trades is None
+            and risk_pct == 1.0
+        )
+        if (
+            is_default_readonly
+            and self._cached_allocation_plan is not None
+            and self._alloc_db_key == db_key
+            and (time.time() - self._alloc_cache_time) < self.alloc_cache_ttl
+        ):
+            return self._cached_allocation_plan
+
+        if auto_stage_confirmed:
+            self._cached_allocation_plan = None
+            self._alloc_cache_time = 0.0
+            self._alloc_db_key = None
+
         # Detect liquidation / Square Off /w Trade state first
         liquidation_halted = False
         liquidation_halt_reason = ""
@@ -1148,6 +1194,11 @@ class RiskCalculator:
                 )
         except Exception as save_e:
             logger.debug(f"Could not persist allocation plan: {save_e}")
+
+        if is_default_readonly:
+            self._cached_allocation_plan = plan_summary
+            self._alloc_cache_time = time.time()
+            self._alloc_db_key = db_key
 
         return plan_summary
 

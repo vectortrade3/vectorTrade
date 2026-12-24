@@ -24,6 +24,15 @@ class TestOnlineAppAPI(unittest.TestCase):
         # Fresh client per test to handle session state independently
         self.client = TestClient(app, follow_redirects=False)
 
+    def _login(self):
+        from online.config import settings
+        resp = self.client.post(
+            "/login",
+            json={"username": settings.auth_username, "password": settings.auth_password, "next": "/orders"},
+            headers={"Accept": "application/json"}
+        )
+        self.assertEqual(resp.status_code, 200)
+
     def test_01_health_endpoint(self):
         """Verifies GET /api/health returns system and database status."""
         resp = self.client.get("/api/health")
@@ -34,7 +43,10 @@ class TestOnlineAppAPI(unittest.TestCase):
         self.assertIn("app_name", data)
 
     def test_02_stats_endpoint(self):
-        """Verifies GET /api/stats returns executive summary metrics."""
+        """Verifies GET /api/stats requires authentication and returns executive summary metrics when signed in."""
+        unauth = self.client.get("/api/stats")
+        self.assertEqual(unauth.status_code, 401)
+        self._login()
         resp = self.client.get("/api/stats")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
@@ -44,7 +56,10 @@ class TestOnlineAppAPI(unittest.TestCase):
         self.assertIn("total_orders", data["data"])
 
     def test_03_orders_endpoint_default(self):
-        """Verifies GET /api/orders returns list of orders."""
+        """Verifies GET /api/orders requires authentication and returns list of orders when signed in."""
+        unauth = self.client.get("/api/orders")
+        self.assertEqual(unauth.status_code, 401)
+        self._login()
         resp = self.client.get("/api/orders")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
@@ -55,6 +70,7 @@ class TestOnlineAppAPI(unittest.TestCase):
 
     def test_04_orders_endpoint_status_filter(self):
         """Verifies GET /api/orders?status=ARMED returns armed orders only."""
+        self._login()
         resp = self.client.get("/api/orders?status=ARMED")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
@@ -64,6 +80,7 @@ class TestOnlineAppAPI(unittest.TestCase):
 
     def test_05_orders_endpoint_search(self):
         """Verifies GET /api/orders?search=... performs keyword matching."""
+        self._login()
         resp = self.client.get("/api/orders?search=APL")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
@@ -71,6 +88,7 @@ class TestOnlineAppAPI(unittest.TestCase):
 
     def test_06_order_by_id_not_found(self):
         """Verifies GET /api/orders/{id} with unknown ID returns 404."""
+        self._login()
         resp = self.client.get("/api/orders/NON_EXISTENT_ORDER_ID_XYZ")
         self.assertEqual(resp.status_code, 404)
         data = resp.json()
@@ -78,6 +96,7 @@ class TestOnlineAppAPI(unittest.TestCase):
 
     def test_07_order_by_id_found(self):
         """Verifies GET /api/orders/{id} returns single order detail."""
+        self._login()
         orders_resp = self.client.get("/api/orders?limit=1")
         orders = orders_resp.json().get("orders", [])
         if orders:
@@ -149,11 +168,11 @@ class TestOnlineAppAPI(unittest.TestCase):
         )
         self.assertEqual(login_resp.status_code, 303)
 
-        # Step 2: Access Home Page (Coming Soon)
+        # Step 2: Access Home Page (Executive Gateway)
         home_resp = self.client.get("/")
         self.assertEqual(home_resp.status_code, 200)
-        self.assertIn("VectorTrade Quantum", home_resp.text)
-        self.assertIn("Coming Soon", home_resp.text)
+        self.assertIn("Executive Gateway", home_resp.text)
+        self.assertIn("Download, Save", home_resp.text)
         self.assertIn("root", home_resp.text)
 
         # Step 3: Access Dedicated MongoDB Orders Page
