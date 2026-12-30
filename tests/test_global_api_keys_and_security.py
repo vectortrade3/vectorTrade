@@ -8,6 +8,10 @@ Verification Tests for:
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
+import secrets
 import shutil
 import tempfile
 from pathlib import Path
@@ -15,6 +19,10 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastapi.testclient import TestClient
 
 from online.app import app
@@ -137,6 +145,15 @@ def test_strict_auth_and_global_api_key_lifecycle():
             assert r_no_key.status_code == 401
             assert r_no_key.content == b""
             assert r_no_key.text == ""
+            for method, ep in [
+                ("GET", "/strategies/api/global/handshake"),
+                ("POST", "/strategies/api/global"),
+                ("POST", "/strategies/api/global/RELIANCE"),
+            ]:
+                r_ep = anon.request(method, ep)
+                assert r_ep.status_code == 401
+                assert r_ep.content == b""
+                assert r_ep.text == ""
             r_bad_key = anon.get(
                 "/strategies/api/global/RELIANCE",
                 headers={"Authorization": "Bearer vt_glb_invalid_token_123456"},
@@ -144,6 +161,12 @@ def test_strict_auth_and_global_api_key_lifecycle():
             assert r_bad_key.status_code == 401
             assert r_bad_key.content == b""
             assert r_bad_key.text == ""
+            r_bad_hs = anon.get(
+                "/strategies/api/global/handshake",
+                headers={"Authorization": "Bearer vt_glb_invalid_token_123456"},
+            )
+            assert r_bad_hs.status_code == 401
+            assert r_bad_hs.content == b""
 
         with TestClient(app, follow_redirects=False) as admin_client:
             # 3. Root admin logs in
@@ -195,12 +218,27 @@ def test_strict_auth_and_global_api_key_lifecycle():
             try:
                 global_strategy_service.RAW_DIR = tmp_dir
                 with TestClient(app, follow_redirects=False) as ext_client:
+                    # GET /strategies/api/global/{stockname} NEVER returns plaintext — always HKDF-SHA256-AES-256-GCM
                     r_pred = ext_client.get(
                         "/strategies/api/global/RELIANCE",
                         headers={"Authorization": f"Bearer {raw_secret}"},
                     )
                     assert r_pred.status_code == 200
-                    pjson = r_pred.json()
+                    assert "RELIANCE" not in r_pred.text
+                    assert "entry_price" not in r_pred.text
+                    enc_body = r_pred.json()
+                    assert enc_body["encrypted"] is True
+                    assert enc_body["alg"] == "HKDF-SHA256-AES-256-GCM"
+                    salt = base64.b64decode(enc_body["salt"])
+                    iv = base64.b64decode(enc_body["iv"])
+                    ct = base64.b64decode(enc_body["ciphertext"])
+                    aes_key = HKDF(
+                        algorithm=hashes.SHA256(),
+                        length=32,
+                        salt=salt,
+                        info=b"vt-key-aes256gcm-v1",
+                    ).derive(raw_secret.encode("utf-8"))
+                    pjson = json.loads(AESGCM(aes_key).decrypt(iv, ct, None).decode("utf-8"))
                     assert pjson["status"] == "SUCCESS"
                     assert pjson["symbol"] == "RELIANCE"
                     assert pjson["strategy"] == "Global Strategy"
@@ -210,15 +248,24 @@ def test_strict_auth_and_global_api_key_lifecycle():
                     assert pjson["sl_price"] > 0
                     assert pjson["target_price"] > 0
 
-                    # Optional encrypted response envelope works and decrypts cleanly
+                    # X-API-Key header works cleanly and also returns HKDF-SHA256-AES-256-GCM ciphertext
                     r_enc = ext_client.get(
-                        "/strategies/api/global/RELIANCE?encrypted=1",
+                        "/strategies/api/global/RELIANCE",
                         headers={"X-API-Key": raw_secret},
                     )
                     assert r_enc.status_code == 200
-                    enc_body = r_enc.json()
-                    assert enc_body["encrypted"] is True
-                    decrypted = security_service.decrypt_payload(enc_body["payload"])
+                    enc2 = r_enc.json()
+                    assert enc2["encrypted"] is True
+                    assert enc2["alg"] == "HKDF-SHA256-AES-256-GCM"
+                    k2_dec = HKDF(
+                        algorithm=hashes.SHA256(),
+                        length=32,
+                        salt=base64.b64decode(enc2["salt"]),
+                        info=b"vt-key-aes256gcm-v1",
+                    ).derive(raw_secret.encode("utf-8"))
+                    decrypted = json.loads(
+                        AESGCM(k2_dec).decrypt(base64.b64decode(enc2["iv"]), base64.b64decode(enc2["ciphertext"]), None).decode("utf-8")
+                    )
                     assert decrypted["symbol"] == "RELIANCE"
 
                     # Secret token ONLY grants Global API — blocked everywhere else!
@@ -423,4 +470,217 @@ def test_smart_daily_cache_market_phases_and_4pm_skip():
     finally:
         global_strategy_service.GLOBAL_DAILY_CACHE_FILE = orig_cache_file
         global_strategy_service._DAILY_STOCK_CACHE_MEM.clear()
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def _client_ecdh_encrypt(server_jwk: dict, ticket: str, payload: dict, aad_prefix: str = "req"):
+    """Client-side ECDH SECP256R1 + HKDF-SHA256 + AES-256-GCM helper matching browser/app clients."""
+    client_priv = ec.generate_private_key(ec.SECP256R1())
+    c_nums = client_priv.public_key().public_numbers()
+    b64u = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode("ascii")
+    client_jwk = {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": b64u(c_nums.x.to_bytes(32, "big")),
+        "y": b64u(c_nums.y.to_bytes(32, "big")),
+    }
+    b64d = lambda s: base64.urlsafe_b64decode(s + ("=" * (-len(s) % 4)))
+    s_pub = ec.EllipticCurvePublicNumbers(
+        int.from_bytes(b64d(server_jwk["x"]), "big"),
+        int.from_bytes(b64d(server_jwk["y"]), "big"),
+        ec.SECP256R1(),
+    ).public_key()
+    shared = client_priv.exchange(ec.ECDH(), s_pub)
+    aes_key = HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=hashlib.sha256(ticket.encode("utf-8")).digest(),
+        info=b"vt-ecdh-aes256gcm-v1",
+    ).derive(shared)
+    iv = secrets.token_bytes(12)
+    ct = AESGCM(aes_key).encrypt(
+        iv,
+        json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+        f"{aad_prefix}:{ticket}".encode("utf-8"),
+    )
+    body = {
+        "clientPublicKey": client_jwk,
+        "ticket": ticket,
+        "iv": base64.b64encode(iv).decode("ascii"),
+        "ciphertext": base64.b64encode(ct).decode("ascii"),
+    }
+    return body, aes_key
+
+
+def test_ecdh_p256_end_to_end_encryption_and_replay_guards():
+    mem_db = _MemDB()
+    tmp_dir = Path(tempfile.mkdtemp(prefix="vt_ecdh_"))
+    from offline import global_strategy_service
+
+    orig_raw_dir = global_strategy_service.RAW_DIR
+    orig_cache_file = global_strategy_service.GLOBAL_DAILY_CACHE_FILE
+    try:
+        dates = pd.bdate_range(end="2026-12-24", periods=150)
+        close = np.linspace(1200.0, 1320.0, 150)
+        pd.DataFrame({
+            "Date": dates.strftime("%Y-%m-%d"),
+            "Open": close * 0.998,
+            "High": close * 1.01,
+            "Low": close * 0.99,
+            "Close": close,
+            "Volume": np.full(150, 1200000.0),
+            "Sector": "Energy",
+        }).to_csv(tmp_dir / "RELIANCE_data.csv", index=False)
+
+        security_service.invalidate_cache()
+        global_strategy_service._DAILY_STOCK_CACHE_MEM.clear()
+        global_strategy_service.RAW_DIR = tmp_dir
+        global_strategy_service.GLOBAL_DAILY_CACHE_FILE = tmp_dir / "daily_stock_cache.json"
+        db_manager.set_mock_db(mem_db)
+
+        with TestClient(app, follow_redirects=False) as admin_client:
+            admin_client.post(
+                "/login",
+                data={"username": settings.auth_username, "password": settings.auth_password},
+            )
+            key_a = admin_client.post("/api/admin/api-keys/generate", json={"label": "ECDH-A"}).json()["secret_key"]
+            key_b = admin_client.post("/api/admin/api-keys/generate", json={"label": "ECDH-B"}).json()["secret_key"]
+            key_c = admin_client.post("/api/admin/api-keys/generate", json={"label": "ECDH-C"}).json()["secret_key"]
+
+        fake_now = [1_700_000_000.0]
+        with patch("online.services.security_service.time.time", side_effect=lambda: fake_now[0]):
+            with TestClient(app, follow_redirects=False) as client:
+                # 1. Unauthenticated / missing encrypted body checks
+                assert client.get("/strategies/api/global/handshake").status_code == 401
+                assert client.get("/strategies/api/global/handshake").content == b""
+                assert client.post("/strategies/api/global", json={"symbol": "RELIANCE"}).status_code == 401
+                assert client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_a}"},
+                    json={"symbol": "RELIANCE"},
+                ).status_code == 400
+
+                # 2. Full ECDH P-256 + HKDF-SHA256 + AES-256-GCM handshake & roundtrip on POST /strategies/api/global
+                hs = client.get("/strategies/api/global/handshake", headers={"Authorization": f"Bearer {key_a}"})
+                assert hs.status_code == 200
+                hs_json = hs.json()
+                assert hs_json["alg"] == "ECDH-P256-HKDF-AES256GCM"
+                assert hs_json["expiresInMs"] == 60000
+                assert hs_json["serverPublicKey"]["kty"] == "EC"
+                assert hs_json["serverPublicKey"]["crv"] == "P-256"
+
+                nonce_1 = secrets.token_hex(12)
+                req_body, aes_key = _client_ecdh_encrypt(
+                    hs_json["serverPublicKey"],
+                    hs_json["ticket"],
+                    {"symbol": "RELIANCE", "ts": int(fake_now[0] * 1000), "nonce": nonce_1},
+                )
+                r_ok = client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_a}"},
+                    json=req_body,
+                )
+                assert r_ok.status_code == 200
+                assert "RELIANCE" not in r_ok.text
+                assert "entry_price" not in r_ok.text
+                r_env = r_ok.json()
+                assert r_env["encrypted"] is True
+                assert r_env["alg"] == "AES-256-GCM"
+                dec = json.loads(
+                    AESGCM(aes_key).decrypt(
+                        base64.b64decode(r_env["iv"]),
+                        base64.b64decode(r_env["ciphertext"]),
+                        f"res:{hs_json['ticket']}".encode("utf-8"),
+                    ).decode("utf-8")
+                )
+                assert dec["status"] == "SUCCESS"
+                assert dec["symbol"] == "RELIANCE"
+                assert dec["entry_price"] > 0
+
+                # Encrypted POST /strategies/api/global/{stockname} works identically with fresh nonce
+                req_body_2, aes_key_2 = _client_ecdh_encrypt(
+                    hs_json["serverPublicKey"],
+                    hs_json["ticket"],
+                    {"symbol": "RELIANCE", "ts": int(fake_now[0] * 1000), "nonce": secrets.token_hex(12)},
+                )
+                r_ok_2 = client.post(
+                    "/strategies/api/global/RELIANCE",
+                    headers={"X-API-Key": key_a},
+                    json=req_body_2,
+                )
+                assert r_ok_2.status_code == 200
+                r_env_2 = r_ok_2.json()
+                dec_2 = json.loads(
+                    AESGCM(aes_key_2).decrypt(
+                        base64.b64decode(r_env_2["iv"]),
+                        base64.b64decode(r_env_2["ciphertext"]),
+                        f"res:{hs_json['ticket']}".encode("utf-8"),
+                    ).decode("utf-8")
+                )
+                assert dec_2["symbol"] == "RELIANCE"
+
+                # 3. Replayed nonce rejected (401)
+                r_replay = client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_a}"},
+                    json=req_body,
+                )
+                assert r_replay.status_code == 401
+
+                # 4. Tampered ciphertext rejected (401)
+                tampered = dict(req_body)
+                ct_mut = bytearray(base64.b64decode(req_body["ciphertext"]))
+                ct_mut[-1] ^= 0xFF
+                tampered["ciphertext"] = base64.b64encode(bytes(ct_mut)).decode("ascii")
+                assert client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_a}"},
+                    json=tampered,
+                ).status_code == 401
+
+                # 5. Wrong AAD rejected (401)
+                bad_aad_body, _ = _client_ecdh_encrypt(
+                    hs_json["serverPublicKey"],
+                    hs_json["ticket"],
+                    {"symbol": "RELIANCE", "ts": int(fake_now[0] * 1000), "nonce": secrets.token_hex(12)},
+                    aad_prefix="tampered",
+                )
+                assert client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_a}"},
+                    json=bad_aad_body,
+                ).status_code == 401
+
+                # 6. Wrong API key binding rejected (key_a's ticket sent with key_b's Bearer token)
+                hs_b_body, _ = _client_ecdh_encrypt(
+                    hs_json["serverPublicKey"],
+                    hs_json["ticket"],
+                    {"symbol": "RELIANCE", "ts": int(fake_now[0] * 1000), "nonce": secrets.token_hex(12)},
+                )
+                assert client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_b}"},
+                    json=hs_b_body,
+                ).status_code == 401
+
+                # 7. Expired ticket rejected (advance fake clock past 60s TTL)
+                hs_c = client.get("/strategies/api/global/handshake", headers={"Authorization": f"Bearer {key_c}"}).json()
+                fake_now[0] += 65.0
+                exp_body, _ = _client_ecdh_encrypt(
+                    hs_c["serverPublicKey"],
+                    hs_c["ticket"],
+                    {"symbol": "RELIANCE", "ts": int(fake_now[0] * 1000), "nonce": secrets.token_hex(12)},
+                )
+                r_exp = client.post(
+                    "/strategies/api/global",
+                    headers={"Authorization": f"Bearer {key_c}"},
+                    json=exp_body,
+                )
+                assert r_exp.status_code == 401
+    finally:
+        global_strategy_service.RAW_DIR = orig_raw_dir
+        global_strategy_service.GLOBAL_DAILY_CACHE_FILE = orig_cache_file
+        global_strategy_service._DAILY_STOCK_CACHE_MEM.clear()
+        db_manager.reset_client()
+        security_service.invalidate_cache()
         shutil.rmtree(tmp_dir, ignore_errors=True)

@@ -33,6 +33,10 @@ class OrdersService:
         self._orders_cache_time: float = 0.0
         self._orders_db_key: Any = None
         self.orders_cache_ttl: float = 15.0
+        self._report_snapshot_cache: Optional[Dict[str, Any]] = None
+        self._report_snapshot_time: float = 0.0
+        self._report_snapshot_db_key: Any = None
+        self.report_snapshot_ttl: float = 15.0
 
     def invalidate_cache(self):
         """Invalidates internal in-memory caches on mutations."""
@@ -45,6 +49,9 @@ class OrdersService:
         self._cached_default_orders = None
         self._orders_cache_time = 0.0
         self._orders_db_key = None
+        self._report_snapshot_cache = None
+        self._report_snapshot_time = 0.0
+        self._report_snapshot_db_key = None
 
     @staticmethod
     def _current_db_key() -> tuple:
@@ -1284,6 +1291,589 @@ class OrdersService:
             "available_dates": available_dates,
             "summary": summary,
             "orders": records,
+        }
+
+    def _get_report_mongo_snapshot(self, force_refresh: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+        """Fetches historical audit, staged, history, and signal collections in parallel (15s DB-keyed cache)."""
+        import time
+        from concurrent.futures import ThreadPoolExecutor
+
+        now = time.time()
+        db_key = self._current_db_key()
+        if (
+            not force_refresh
+            and self._report_snapshot_cache is not None
+            and self._report_snapshot_db_key == db_key
+            and (now - self._report_snapshot_time) < self.report_snapshot_ttl
+        ):
+            return self._report_snapshot_cache
+
+        def _read_col(col_obj) -> List[Dict[str, Any]]:
+            try:
+                if col_obj is not None:
+                    return list(col_obj.find({}))
+            except Exception as exc:
+                logger.debug(f"Could not read Mongo collection for report snapshot: {exc}")
+            return []
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_staged = pool.submit(_read_col, db_manager.staged_orders)
+            f_history = pool.submit(_read_col, db_manager.trade_history)
+            f_audit = pool.submit(_read_col, db_manager.daily_orders_audit)
+            f_signals = pool.submit(_read_col, db_manager.signals_watchlist)
+
+            snap = {
+                "staged_orders": f_staged.result(),
+                "trade_history": f_history.result(),
+                "daily_orders_audit": f_audit.result(),
+                "signals_watchlist": f_signals.result(),
+            }
+
+        self._report_snapshot_cache = snap
+        self._report_snapshot_time = time.time()
+        self._report_snapshot_db_key = db_key
+        return snap
+
+    def get_strategy_report_data(
+        self,
+        raw_summary: Dict[str, Any],
+        strategy_filter: Optional[str] = None,
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Builds a strategy-attributed portfolio report combining:
+          - Currently Open Trades (holdings + intraday positions)
+          - Settled Trades (closed MegaBull trades)
+          - Old / Past Orders (historical audit, staged, history & watchlist records)
+          - Exact capital deployed (`total_money_put_in`, `currently_put_in`) & P&L metrics
+            both overall (`ALL`) and per strategy (`Global Strategy`, `Pair Trading`, `RSI Strategy`).
+        """
+        canonical_strategies = ("Global Strategy", "Pair Trading", "RSI Strategy")
+        raw_sf = str(strategy_filter or "").strip()
+        if not raw_sf or raw_sf.upper() == "ALL":
+            selected_strategy = "ALL"
+        else:
+            norm_s = self._normalize_strategy_name(raw_sf)
+            selected_strategy = norm_s if norm_s in canonical_strategies else "ALL"
+
+        fd = (from_date or "").strip()[:10]
+        td = (to_date or "").strip()[:10]
+        date_filter_active = bool(fd or td)
+        today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+
+        def _in_range(dt_val: Any) -> bool:
+            s = str(dt_val or "").strip()[:10]
+            if not s or s == "-":
+                return False
+            if fd and s < fd:
+                return False
+            if td and s > td:
+                return False
+            return True
+
+        snap = self._get_report_mongo_snapshot()
+        staged_docs = snap.get("staged_orders") or []
+        history_docs = snap.get("trade_history") or []
+        audit_docs = snap.get("daily_orders_audit") or []
+        signal_docs = snap.get("signals_watchlist") or []
+
+        # Build attribution index: sym -> list of candidate records
+        # Tuple fields: (date_str, priority, is_active_stage, strategy, sl_price, target_price, pair_id, source)
+        sym_attr_index: Dict[str, List[tuple]] = {}
+        staged_by_key: Dict[tuple, Dict[str, Any]] = {}
+        history_by_key: Dict[tuple, Dict[str, Any]] = {}
+
+        def _push_attr(sym: str, dt_s: str, prio: int, is_active: bool, strat: str, sl_px: Any, tgt_px: Any, pid: str, src: str):
+            if not sym:
+                return
+            sym_attr_index.setdefault(sym, []).append(
+                (str(dt_s or "")[:10], prio, is_active, strat, sl_px, tgt_px, pid, src)
+            )
+
+        for th in history_docs:
+            if not isinstance(th, dict):
+                continue
+            sym = str(th.get("symbol", th.get("stock_name", ""))).strip().upper()
+            strat = self._normalize_strategy_name(th.get("strategy_name", th.get("strategy", "")))
+            buy_dt = str(th.get("buy_date") or th.get("execution_date") or th.get("valid_for_date") or th.get("date") or "")[:10]
+            close_dt = str(th.get("closed_date") or th.get("sale_date") or buy_dt)[:10]
+            pid = str(th.get("pair_id") or "").strip().upper()
+            _push_attr(sym, close_dt or buy_dt, 0, False, strat, th.get("stoploss", th.get("sl_price")), th.get("target_price"), pid, "TRADE_HISTORY")
+            if sym:
+                history_by_key[(buy_dt or close_dt, strat, sym)] = th
+                history_by_key[("", strat, sym)] = th
+
+        active_staged_statuses = {"RUNNING", "ACTIVE", "FILLED", "PENDING", "STAGED_OFFMARKET", "SCHEDULED_LIQUIDATION", "EXIT_SUBMITTED"}
+        for so in staged_docs:
+            if not isinstance(so, dict):
+                continue
+            sym = str(so.get("symbol", "")).strip().upper()
+            strat = self._normalize_strategy_name(so.get("strategy", so.get("strategy_id", "")))
+            dt_s = str(so.get("execution_date") or so.get("valid_for_date") or so.get("staged_at") or so.get("filled_at") or so.get("date") or "")[:10]
+            st_u = str(so.get("status", "")).strip().upper()
+            is_liq = bool(so.get("is_liquidation_order", False))
+            pid = str(so.get("pair_id") or "").strip().upper()
+            if not is_liq:
+                _push_attr(sym, dt_s, 1, st_u in active_staged_statuses, strat, so.get("sl_price", so.get("stoploss")), so.get("target_price"), pid, "STAGED_ORDERS")
+            if sym:
+                staged_by_key[(dt_s, strat, sym)] = so
+                staged_by_key[("", strat, sym)] = so
+
+        for ad in audit_docs:
+            if not isinstance(ad, dict):
+                continue
+            exec_dt = str(ad.get("execution_date") or ad.get("signal_date") or "")[:10]
+            for rec in (ad.get("records") or []):
+                if not isinstance(rec, dict):
+                    continue
+                sym = str(rec.get("symbol", "")).strip().upper()
+                strat = self._normalize_strategy_name(rec.get("strategy", ""))
+                sel_u = str(rec.get("selection_stage", "")).strip().upper()
+                pid = str(rec.get("pair_id") or "").strip().upper()
+                prio = 2 if sel_u == "SELECTED" else 4
+                _push_attr(sym, str(rec.get("execution_date") or exec_dt)[:10], prio, sel_u == "SELECTED", strat, rec.get("sl_price"), rec.get("target_price"), pid, "AUDIT")
+
+        for sd in signal_docs:
+            if not isinstance(sd, dict):
+                continue
+            sym = str(sd.get("symbol", "")).strip().upper()
+            strat = self._normalize_strategy_name(sd.get("strategy", sd.get("strategy_id", "")))
+            dt_s = str(sd.get("execution_date") or sd.get("valid_for_date") or sd.get("signal_date") or sd.get("date") or "")[:10]
+            pid = str(sd.get("pair_id") or "").strip().upper()
+            st_u = str(sd.get("status", "ARMED")).strip().upper()
+            _push_attr(sym, dt_s, 3, st_u in ("ARMED", "ACTIVE", "FILLED"), strat, sd.get("sl_price"), sd.get("target_price"), pid, "SIGNALS")
+
+        def _resolve_attribution(symbol: str, ref_date: str = "", is_open: bool = False) -> Dict[str, Any]:
+            sym_u = str(symbol or "").strip().upper()
+            cands = sym_attr_index.get(sym_u, [])
+            if not cands:
+                return {"strategy": "Global Strategy", "buy_date": ref_date, "sl_price": None, "target_price": None, "pair_id": None}
+            if is_open:
+                active_staged = [c for c in cands if c[1] == 1 and c[2]]
+                if active_staged:
+                    best = max(active_staged, key=lambda c: c[0] or "")
+                else:
+                    best = min(cands, key=lambda c: (c[1], -(int(c[0].replace("-", "")) if c[0] and len(c[0]) == 10 and c[0].replace("-", "").isdigit() else 0)))
+                return {
+                    "strategy": best[3],
+                    "buy_date": best[0],
+                    "sl_price": best[4],
+                    "target_price": best[5],
+                    "pair_id": best[6] or None,
+                }
+            ref_s = str(ref_date or "")[:10]
+            prior_or_eq = [c for c in cands if c[0] and ref_s and c[0] <= ref_s]
+            if prior_or_eq:
+                best = max(prior_or_eq, key=lambda c: (c[0], -c[1]))
+            else:
+                best = min(cands, key=lambda c: (c[1], c[0] or "9999-99-99"))
+            return {
+                "strategy": best[3],
+                "buy_date": best[0],
+                "sl_price": best[4],
+                "target_price": best[5],
+                "pair_id": best[6] or None,
+            }
+
+        # 1. Enrich Open Trades (running holdings & intraday positions)
+        raw_valid = list(raw_summary.get("valid_orders") or [])
+        raw_running = [dict(o) for o in raw_valid if o.get("category") == "RUNNING"]
+        if not raw_running:
+            for h in (raw_summary.get("holdings") or []):
+                qty_h = int(h.get("qty", 0) or 0)
+                if qty_h == 0:
+                    continue
+                avg_p = float(h.get("avg_buy_price", 0.0) or 0.0)
+                ltp_p = float(h.get("ltp", avg_p) or avg_p)
+                inv_v = float(h.get("invested_value", round(avg_p * abs(qty_h), 2)))
+                cur_v = float(h.get("current_value", round(ltp_p * abs(qty_h), 2)))
+                unr = float(h.get("unrealized_pnl", round(cur_v - inv_v, 2)))
+                raw_running.append({
+                    "order_id": f"HOLD_{h.get('symbol', '')}",
+                    "symbol": str(h.get("symbol", "")).upper(),
+                    "category": "RUNNING",
+                    "action": "BUY (LONG)" if qty_h >= 0 else "SELL (SHORT)",
+                    "quantity": abs(qty_h),
+                    "order_price": avg_p,
+                    "ltp": ltp_p,
+                    "capital_put": inv_v,
+                    "current_valuation": cur_v,
+                    "unrealized_pnl": unr,
+                    "gross_pnl": unr,
+                    "net_pnl": float(h.get("net_pnl", unr)),
+                    "pnl_pct": float(h.get("pnl_pct", 0.0)),
+                    "status": "RUNNING",
+                    "product": "CNC (Delivery Long)" if qty_h >= 0 else "Short",
+                })
+
+        open_trades_all: List[Dict[str, Any]] = []
+        open_symbols_set = set()
+        for o in raw_running:
+            sym = str(o.get("symbol", "")).strip().upper()
+            if sym:
+                open_symbols_set.add(sym)
+            attr = _resolve_attribution(sym, is_open=True)
+            o_row = dict(o)
+            o_row["strategy"] = attr["strategy"]
+            o_row["buy_date"] = str(o.get("buy_date") or attr["buy_date"] or "")[:10]
+            o_row["pair_id"] = attr["pair_id"]
+            if o_row.get("sl_price") is None and attr["sl_price"] is not None:
+                o_row["sl_price"] = attr["sl_price"]
+            if o_row.get("target_price") is None and attr["target_price"] is not None:
+                o_row["target_price"] = attr["target_price"]
+            o_row["capital_put"] = round(float(o_row.get("capital_put", 0.0) or 0.0), 2)
+            o_row["current_valuation"] = round(float(o_row.get("current_valuation", o_row["capital_put"]) or 0.0), 2)
+            o_row["unrealized_pnl"] = round(float(o_row.get("unrealized_pnl", 0.0) or 0.0), 2)
+            o_row["net_pnl"] = round(float(o_row.get("net_pnl", o_row["unrealized_pnl"]) or 0.0), 2)
+            open_trades_all.append(o_row)
+
+        # 2. Enrich Settled Trades (historical closed MegaBull realizations)
+        settled_trades_all: List[Dict[str, Any]] = []
+        for c in (raw_summary.get("completed_orders") or []):
+            c_row = dict(c)
+            sym = str(c_row.get("symbol", "")).strip().upper()
+            c_date = str(c_row.get("closed_date") or c_row.get("date") or "")[:10]
+            attr = _resolve_attribution(sym, ref_date=c_date, is_open=False)
+            c_row["strategy"] = attr["strategy"]
+            c_row["buy_date"] = str(c_row.get("buy_date") or attr["buy_date"] or "")[:10]
+            c_row["pair_id"] = attr["pair_id"]
+            c_row["capital_put"] = round(float(c_row.get("capital_put", 0.0) or 0.0), 2)
+            c_row["gross_pnl"] = round(float(c_row.get("gross_pnl", 0.0) or 0.0), 2)
+            c_row["brokerage"] = round(float(c_row.get("brokerage", 0.0) or 0.0), 2)
+            c_row["taxes"] = round(float(c_row.get("taxes", 0.0) or 0.0), 2)
+            c_row["net_pnl"] = round(float(c_row.get("net_pnl", c_row.get("realized_pnl", 0.0)) or 0.0), 2)
+            settled_trades_all.append(c_row)
+
+        # 3. Aggregate Old / Past Orders (across daily_orders_audit, staged_orders, trade_history, signals_watchlist)
+        old_orders_all: List[Dict[str, Any]] = []
+        seen_old_keys = set()
+
+        for ad in audit_docs:
+            if not isinstance(ad, dict):
+                continue
+            exec_dt = str(ad.get("execution_date") or ad.get("signal_date") or "")[:10]
+            sig_dt = str(ad.get("signal_date") or "")[:10]
+            for raw_rec in (ad.get("records") or []):
+                if not isinstance(raw_rec, dict):
+                    continue
+                sym = str(raw_rec.get("symbol", "")).strip().upper()
+                strat = self._normalize_strategy_name(raw_rec.get("strategy", "Global Strategy"))
+                pid = str(raw_rec.get("pair_id") or "").strip().upper()
+                o_date = str(raw_rec.get("execution_date") or exec_dt)[:10]
+                if not sym:
+                    continue
+                dedupe_k = (o_date, strat, sym, pid)
+                if dedupe_k in seen_old_keys:
+                    continue
+                seen_old_keys.add(dedupe_k)
+
+                sel_stage = str(raw_rec.get("selection_stage", "SELECTED")).upper()
+                stg = staged_by_key.get((o_date, strat, sym)) or staged_by_key.get(("", strat, sym))
+                hst = history_by_key.get((o_date, strat, sym)) or history_by_key.get(("", strat, sym))
+                qty_v = abs(int(raw_rec.get("quantity", 0) or (stg.get("quantity", 0) if stg else 0) or 0))
+                ep_v = round(float(raw_rec.get("entry_price", 0.0) or 0.0), 2)
+                inv_v = round(float(raw_rec.get("investment_amount", 0.0) or (qty_v * ep_v)), 2)
+
+                if sel_stage == "NOT_SELECTED":
+                    b_status = "NOT_PLACED"
+                elif hst:
+                    b_status = str(hst.get("status", "COMPLETED")).upper()
+                elif stg:
+                    b_status = str(stg.get("status", "STAGED")).upper()
+                elif sym in open_symbols_set:
+                    b_status = "RUNNING"
+                else:
+                    b_status = str(raw_rec.get("allocation_status", "SELECTED")).upper()
+
+                old_orders_all.append({
+                    "order_date": o_date,
+                    "signal_date": str(raw_rec.get("signal_date") or sig_dt)[:10],
+                    "symbol": sym,
+                    "pair_id": pid or None,
+                    "strategy": strat,
+                    "action": str(raw_rec.get("action", "BUY")).upper(),
+                    "entry_price": ep_v,
+                    "sl_price": round(float(raw_rec.get("sl_price", 0.0) or 0.0), 2),
+                    "target_price": round(float(raw_rec.get("target_price", 0.0) or 0.0), 2),
+                    "quantity": qty_v,
+                    "capital_put": inv_v,
+                    "ml_prob": raw_rec.get("ml_prob"),
+                    "selection_stage": sel_stage,
+                    "broker_status": b_status,
+                    "reason": str(raw_rec.get("selection_reason") or raw_rec.get("stage_reason") or ""),
+                    "source": "AUDIT",
+                })
+
+        for so in staged_docs:
+            if not isinstance(so, dict) or so.get("is_liquidation_order"):
+                continue
+            sym = str(so.get("symbol", "")).strip().upper()
+            strat = self._normalize_strategy_name(so.get("strategy", so.get("strategy_id", "Global Strategy")))
+            pid = str(so.get("pair_id") or "").strip().upper()
+            o_date = str(so.get("execution_date") or so.get("valid_for_date") or so.get("staged_at") or so.get("date") or "")[:10]
+            dedupe_k = (o_date, strat, sym, pid)
+            if not sym or dedupe_k in seen_old_keys:
+                continue
+            seen_old_keys.add(dedupe_k)
+            qty_v = abs(int(so.get("quantity", so.get("qty", 0)) or 0))
+            ep_v = round(float(so.get("entry_price", so.get("price", 0.0)) or 0.0), 2)
+            old_orders_all.append({
+                "order_date": o_date,
+                "signal_date": str(so.get("signal_date", ""))[:10],
+                "symbol": sym,
+                "pair_id": pid or None,
+                "strategy": strat,
+                "action": str(so.get("action", "BUY")).upper(),
+                "entry_price": ep_v,
+                "sl_price": round(float(so.get("sl_price", so.get("stoploss", 0.0)) or 0.0), 2),
+                "target_price": round(float(so.get("target_price", 0.0) or 0.0), 2),
+                "quantity": qty_v,
+                "capital_put": round(qty_v * ep_v, 2),
+                "ml_prob": so.get("ml_prob"),
+                "selection_stage": "SELECTED",
+                "broker_status": str(so.get("status", "PLACED")).upper(),
+                "reason": str(so.get("stage_reason") or "Staged / Executed Order"),
+                "source": "STAGED_ORDERS",
+            })
+
+        for th in history_docs:
+            if not isinstance(th, dict):
+                continue
+            sym = str(th.get("symbol", th.get("stock_name", ""))).strip().upper()
+            strat = self._normalize_strategy_name(th.get("strategy_name", th.get("strategy", "Global Strategy")))
+            pid = str(th.get("pair_id") or "").strip().upper()
+            o_date = str(th.get("buy_date") or th.get("execution_date") or th.get("closed_date") or th.get("date") or "")[:10]
+            dedupe_k = (o_date, strat, sym, pid)
+            if not sym or dedupe_k in seen_old_keys:
+                continue
+            seen_old_keys.add(dedupe_k)
+            qty_v = abs(int(th.get("qty", th.get("quantity", 0)) or 0))
+            ep_v = round(float(th.get("entry_price", th.get("buy_price", 0.0)) or 0.0), 2)
+            old_orders_all.append({
+                "order_date": o_date,
+                "signal_date": o_date,
+                "symbol": sym,
+                "pair_id": pid or None,
+                "strategy": strat,
+                "action": str(th.get("action", "BUY")).upper(),
+                "entry_price": ep_v,
+                "sl_price": round(float(th.get("stoploss", th.get("sl_price", 0.0)) or 0.0), 2),
+                "target_price": round(float(th.get("target_price", 0.0) or 0.0), 2),
+                "quantity": qty_v,
+                "capital_put": round(float(th.get("amt_invested", qty_v * ep_v) or 0.0), 2),
+                "ml_prob": th.get("ml_prob"),
+                "selection_stage": "SELECTED",
+                "broker_status": str(th.get("status", "COMPLETED")).upper(),
+                "reason": "Historical trade record",
+                "source": "TRADE_HISTORY",
+            })
+
+        for sd in signal_docs:
+            if not isinstance(sd, dict):
+                continue
+            sym = str(sd.get("symbol", "")).strip().upper()
+            strat = self._normalize_strategy_name(sd.get("strategy", sd.get("strategy_id", "Global Strategy")))
+            pid = str(sd.get("pair_id") or "").strip().upper()
+            o_date = str(sd.get("execution_date") or sd.get("valid_for_date") or sd.get("signal_date") or sd.get("date") or "")[:10]
+            dedupe_k = (o_date, strat, sym, pid)
+            if not sym or dedupe_k in seen_old_keys:
+                continue
+            seen_old_keys.add(dedupe_k)
+            st_u = str(sd.get("status", "ARMED")).strip().upper()
+            is_sel = st_u not in ("EXPIRED", "CANCELLED", "REJECTED", "SUPERSEDED", "SKIPPED_ML_GATE")
+            qty_v = abs(int(sd.get("quantity", 0) or 0))
+            ep_v = round(float(sd.get("entry_price", 0.0) or 0.0), 2)
+            old_orders_all.append({
+                "order_date": o_date,
+                "signal_date": str(sd.get("signal_date", ""))[:10],
+                "symbol": sym,
+                "pair_id": pid or None,
+                "strategy": strat,
+                "action": str(sd.get("action", "BUY")).upper(),
+                "entry_price": ep_v,
+                "sl_price": round(float(sd.get("sl_price", 0.0) or 0.0), 2),
+                "target_price": round(float(sd.get("target_price", 0.0) or 0.0), 2),
+                "quantity": qty_v,
+                "capital_put": round(qty_v * ep_v, 2),
+                "ml_prob": sd.get("ml_prob", sd.get("ml_confidence")),
+                "selection_stage": "SELECTED" if is_sel else "NOT_SELECTED",
+                "broker_status": st_u,
+                "reason": str(sd.get("rationale") or f"Synced watchlist signal ({st_u})"),
+                "source": "SIGNALS_WATCHLIST",
+            })
+
+        old_orders_all.sort(
+            key=lambda r: (
+                r.get("order_date", "") or "",
+                1 if r.get("selection_stage") == "SELECTED" else 0,
+            ),
+            reverse=True,
+        )
+
+        # 4. Date filter predicates
+        include_open_in_range = (not td) or (td >= today_ist_str)
+
+        def _open_in_range(o: Dict[str, Any]) -> bool:
+            if not date_filter_active:
+                return True
+            if not include_open_in_range:
+                return False
+            bdt = str(o.get("buy_date") or "").strip()[:10]
+            if not bdt:
+                return True
+            if fd and bdt < fd:
+                return False
+            if td and bdt > td:
+                return False
+            return True
+
+        def _settled_in_range(c: Dict[str, Any]) -> bool:
+            if not date_filter_active:
+                return True
+            return _in_range(c.get("closed_date") or c.get("date"))
+
+        def _old_in_range(r: Dict[str, Any]) -> bool:
+            if not date_filter_active:
+                return True
+            return _in_range(r.get("order_date") or r.get("signal_date"))
+
+        date_open = [o for o in open_trades_all if _open_in_range(o)]
+        date_settled = [c for c in settled_trades_all if _settled_in_range(c)]
+        date_old = [r for r in old_orders_all if _old_in_range(r)]
+
+        # 5. Per-Strategy Breakdown Cards
+        strategy_breakdown: Dict[str, Dict[str, Any]] = {}
+        for s_name in canonical_strategies:
+            s_open = [o for o in date_open if o.get("strategy") == s_name]
+            s_set = [c for c in date_settled if c.get("strategy") == s_name]
+            s_old = [r for r in date_old if r.get("strategy") == s_name]
+
+            s_curr_put = round(sum(o.get("capital_put", 0.0) for o in s_open), 2)
+            s_set_put = round(sum(c.get("capital_put", 0.0) for c in s_set), 2)
+            s_tot_put = round(s_curr_put + s_set_put, 2)
+            s_open_pnl = round(sum(o.get("unrealized_pnl", 0.0) for o in s_open), 2)
+            s_gross_pnl = round(sum(c.get("gross_pnl", 0.0) for c in s_set), 2)
+            s_net_pnl = round(sum(c.get("net_pnl", 0.0) for c in s_set), 2)
+            s_brok = round(sum(c.get("brokerage", 0.0) for c in s_set), 2)
+            s_tax = round(sum(c.get("taxes", 0.0) for c in s_set), 2)
+            s_overall = round(s_net_pnl + s_open_pnl, 2)
+
+            strategy_breakdown[s_name] = {
+                "strategy": s_name,
+                "open_count": len(s_open),
+                "settled_count": len(s_set),
+                "old_orders_count": len(s_old),
+                "old_selected_count": sum(1 for r in s_old if r.get("selection_stage") == "SELECTED"),
+                "currently_put_in": s_curr_put,
+                "settled_capital_put": s_set_put,
+                "total_money_put_in": s_tot_put,
+                "open_unrealized_pnl": s_open_pnl,
+                "settled_gross_pnl": s_gross_pnl,
+                "settled_net_pnl": s_net_pnl,
+                "brokerage_paid": s_brok,
+                "taxes_paid": s_tax,
+                "charges_paid": round(s_brok + s_tax, 2),
+                "overall_profit": s_overall,
+            }
+
+        # 6. Apply selected strategy filter for displayed tables & headline KPIs
+        if selected_strategy == "ALL":
+            disp_open = date_open
+            disp_settled = date_settled
+            disp_old = date_old
+        else:
+            disp_open = [o for o in date_open if o.get("strategy") == selected_strategy]
+            disp_settled = [c for c in date_settled if c.get("strategy") == selected_strategy]
+            disp_old = [r for r in date_old if r.get("strategy") == selected_strategy]
+
+        currently_put_in = round(sum(o.get("capital_put", 0.0) for o in disp_open), 2)
+        open_current_val = round(sum(o.get("current_valuation", o.get("capital_put", 0.0)) for o in disp_open), 2)
+        open_unrealized_pnl = round(sum(o.get("unrealized_pnl", 0.0) for o in disp_open), 2)
+        settled_capital_put = round(sum(c.get("capital_put", 0.0) for c in disp_settled), 2)
+        total_money_put_in = round(currently_put_in + settled_capital_put, 2)
+
+        gross_sum = round(sum(c.get("gross_pnl", 0.0) for c in disp_settled), 2)
+        brok_sum = round(sum(c.get("brokerage", 0.0) for c in disp_settled), 2)
+        tax_sum = round(sum(c.get("taxes", 0.0) for c in disp_settled), 2)
+        fees_sum = round(brok_sum + tax_sum, 2)
+        net_sum = round(sum(c.get("net_pnl", 0.0) for c in disp_settled), 2)
+
+        # When ALL strategies + no custom date filter -> preserve MegaBull authoritative totals identically
+        if selected_strategy == "ALL" and not date_filter_active:
+            gross_sum = round(float(raw_summary.get("gross_realized_pnl", gross_sum) or 0.0), 2)
+            brok_sum = round(float(raw_summary.get("total_brokerage_paid", brok_sum) or 0.0), 2)
+            tax_sum = round(float(raw_summary.get("total_taxes_paid", tax_sum) or 0.0), 2)
+            fees_sum = round(float(raw_summary.get("total_charges_paid", fees_sum) or 0.0), 2)
+            net_sum = round(float(raw_summary.get("net_realized_pnl", net_sum) or 0.0), 2)
+            open_unrealized_pnl = round(float(raw_summary.get("total_pnl", open_unrealized_pnl) or 0.0), 2)
+
+        # Full calendar month authoritative override when ALL strategies selected + exact monthly date range
+        monthly_reports = dict(raw_summary.get("monthly_reports") or {})
+        if selected_strategy == "ALL" and date_filter_active and monthly_reports and fd:
+            try:
+                import calendar
+                from datetime import datetime as _dt
+                today_ist_date = _dt.strptime(today_ist_str, "%Y-%m-%d").date()
+                s_dt = _dt.strptime(fd, "%Y-%m-%d").date()
+                e_str = td or today_ist_str
+                e_dt = _dt.strptime(e_str, "%Y-%m-%d").date()
+                e_last_day = calendar.monthrange(e_dt.year, e_dt.month)[1]
+                is_full_month_end = (
+                    (e_dt.day == e_last_day)
+                    or ((e_dt.year, e_dt.month) == (today_ist_date.year, today_ist_date.month) and e_str >= today_ist_str)
+                )
+                if s_dt.day == 1 and s_dt <= e_dt and is_full_month_end:
+                    covered_keys = []
+                    cy, cm = s_dt.year, s_dt.month
+                    while (cy, cm) <= (e_dt.year, e_dt.month):
+                        covered_keys.append(f"{cy:04d}-{cm:02d}")
+                        if cm == 12:
+                            cy, cm = cy + 1, 1
+                        else:
+                            cm += 1
+                    matched_months = [monthly_reports[k] for k in covered_keys if k in monthly_reports]
+                    if matched_months:
+                        gross_sum = round(sum(float(m.get("pl_before_tax", 0.0) or 0.0) for m in matched_months), 2)
+                        brok_sum = round(sum(float(m.get("brokerage", 0.0) or 0.0) for m in matched_months), 2)
+                        tax_sum = round(sum(float(m.get("tax", 0.0) or 0.0) for m in matched_months), 2)
+                        fees_sum = round(brok_sum + tax_sum, 2)
+                        net_sum = round(sum(float(m.get("pl_after_tax", 0.0) or 0.0) for m in matched_months), 2)
+            except Exception:
+                pass
+
+        overall_profit = round(net_sum + open_unrealized_pnl, 2)
+
+        all_txs = list(raw_summary.get("transactions") or [])
+        if date_filter_active:
+            all_txs = [t for t in all_txs if _in_range(t.get("date"))]
+        if selected_strategy != "ALL":
+            strat_syms = {str(o.get("symbol", "")).upper() for o in (disp_open + disp_settled) if o.get("symbol")}
+            all_txs = [t for t in all_txs if str(t.get("symbol", "")).upper() in strat_syms]
+
+        return {
+            "selected_strategy": selected_strategy,
+            "canonical_strategies": list(canonical_strategies),
+            "strategy_breakdown": strategy_breakdown,
+            "open_trades": disp_open,
+            "open_trades_count": len(disp_open),
+            "settled_trades": disp_settled,
+            "settled_trades_count": len(disp_settled),
+            "old_orders": disp_old,
+            "old_orders_count": len(disp_old),
+            "transactions": all_txs,
+            "transactions_count": len(all_txs),
+            "currently_put_in": currently_put_in,
+            "open_current_val": open_current_val,
+            "open_unrealized_pnl": open_unrealized_pnl,
+            "settled_capital_put": settled_capital_put,
+            "total_money_put_in": total_money_put_in,
+            "gross_realized_pnl": gross_sum,
+            "total_brokerage_paid": brok_sum,
+            "total_taxes_paid": tax_sum,
+            "total_charges_paid": fees_sum,
+            "net_realized_pnl": net_sum,
+            "total_net_pnl": overall_profit,
         }
 
 

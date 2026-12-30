@@ -37,7 +37,7 @@ from online.services.megabull_service import megabull_service
 from online.services.live_sync_worker import live_sync_worker, OrderLifecycleStage
 from online.services.cloud_pipeline_service import cloud_pipeline_service
 from online.services.market_scheduler import daily_analysis_scheduler
-from online.services.security_service import security_service, ALLOWED_API_SCOPE
+from online.services.security_service import security_service, ALLOWED_API_SCOPE, CryptoValidationError
 from core.schedule_utils import get_ist_now, get_ist_today
 
 logger = logging.getLogger("VectorTrade.OnlineApp")
@@ -122,6 +122,7 @@ async def strict_security_and_auth_middleware(request: Request, call_next):
                 },
             )
         request.state.api_key_meta = key_meta
+        request.state.raw_api_key = token
         request.state.rate_limit_remaining = remaining
     elif not (path.startswith("/static") or path in _PUBLIC_PATHS):
         user = request.session.get("user")
@@ -620,8 +621,9 @@ def megabull_report_page(
     request: Request,
     from_date: Optional[str] = Query(None, description="Filter start date (YYYY-MM-DD)"),
     to_date: Optional[str] = Query(None, description="Filter end date (YYYY-MM-DD)"),
+    strategy: Optional[str] = Query("ALL", description="Filter by strategy: ALL, Global Strategy, Pair Trading, RSI Strategy"),
 ):
-    """Renders the comprehensive MegaBull Full Report, Completed Trades, and Audit Ledger page."""
+    """Renders the comprehensive MegaBull Full Report, Strategy Filter, Open/Settled/Old Trades & Profit Ledger page."""
     user = request.session.get("user")
     if not user:
         return RedirectResponse(url="/login?next=/megabull/report", status_code=303)
@@ -629,83 +631,38 @@ def megabull_report_page(
     raw_summary = megabull_service.get_portfolio_summary()
     summary = dict(raw_summary)
 
-    # Optional custom date-range filtering (never mutates cached portfolio_summary)
     fd = (from_date or "").strip()[:10]
     td = (to_date or "").strip()[:10]
     date_filter_active = bool(fd or td)
     today_ist_str = get_ist_today().strftime("%Y-%m-%d")
 
-    all_completed = list(raw_summary.get("completed_orders") or [])
-    all_txs = list(raw_summary.get("transactions") or [])
-    monthly_reports = dict(raw_summary.get("monthly_reports") or {})
+    report_bundle = orders_service.get_strategy_report_data(
+        raw_summary=raw_summary,
+        strategy_filter=strategy,
+        from_date=fd,
+        to_date=td,
+    )
+    selected_strategy = report_bundle["selected_strategy"]
 
-    if date_filter_active:
-        def _in_range(dt_val: Any) -> bool:
-            s = str(dt_val or "").strip()[:10]
-            if not s or s == "-":
-                return False
-            if fd and s < fd:
-                return False
-            if td and s > td:
-                return False
-            return True
-
-        filtered_completed = [o for o in all_completed if _in_range(o.get("closed_date") or o.get("date"))]
-        filtered_txs = [t for t in all_txs if _in_range(t.get("date"))]
-
-        gross_sum = round(sum(float(o.get("gross_pnl", 0.0) or 0.0) for o in filtered_completed), 2)
-        brok_sum = round(sum(float(o.get("brokerage", 0.0) or 0.0) for o in filtered_completed), 2)
-        tax_sum = round(sum(float(o.get("taxes", 0.0) or 0.0) for o in filtered_completed), 2)
-        fees_sum = round(brok_sum + tax_sum, 2)
-        net_sum = round(sum(float(o.get("net_pnl", o.get("realized_pnl", 0.0)) or 0.0) for o in filtered_completed), 2)
-
-        # If the selected range spans exact full calendar month(s) (or month-to-date through today),
-        # prefer MegaBull's live authoritative /api/report/monthly/{m}/{y} totals directly.
-        if monthly_reports and fd:
-            try:
-                import calendar
-                from datetime import datetime as _dt
-                today_ist_date = _dt.strptime(today_ist_str, "%Y-%m-%d").date()
-                s_dt = _dt.strptime(fd, "%Y-%m-%d").date()
-                e_str = td or today_ist_str
-                e_dt = _dt.strptime(e_str, "%Y-%m-%d").date()
-                e_last_day = calendar.monthrange(e_dt.year, e_dt.month)[1]
-                is_full_month_end = (
-                    (e_dt.day == e_last_day)
-                    or ((e_dt.year, e_dt.month) == (today_ist_date.year, today_ist_date.month) and e_str >= today_ist_str)
-                )
-                if s_dt.day == 1 and s_dt <= e_dt and is_full_month_end:
-                    covered_keys = []
-                    cy, cm = s_dt.year, s_dt.month
-                    while (cy, cm) <= (e_dt.year, e_dt.month):
-                        covered_keys.append(f"{cy:04d}-{cm:02d}")
-                        if cm == 12:
-                            cy, cm = cy + 1, 1
-                        else:
-                            cm += 1
-                    matched_months = [monthly_reports[k] for k in covered_keys if k in monthly_reports]
-                    if matched_months:
-                        gross_sum = round(sum(float(m.get("pl_before_tax", 0.0) or 0.0) for m in matched_months), 2)
-                        brok_sum = round(sum(float(m.get("brokerage", 0.0) or 0.0) for m in matched_months), 2)
-                        tax_sum = round(sum(float(m.get("tax", 0.0) or 0.0) for m in matched_months), 2)
-                        fees_sum = round(brok_sum + tax_sum, 2)
-                        net_sum = round(sum(float(m.get("pl_after_tax", 0.0) or 0.0) for m in matched_months), 2)
-            except Exception:
-                pass
-
-        include_active_pnl = (not td) or (td >= today_ist_str)
-        active_unrealized = float(raw_summary.get("total_pnl", 0.0) or 0.0) if include_active_pnl else 0.0
-
-        summary["completed_orders"] = filtered_completed
-        summary["completed_orders_count"] = len(filtered_completed)
-        summary["transactions"] = filtered_txs
-        summary["transactions_count"] = len(filtered_txs)
-        summary["gross_realized_pnl"] = gross_sum
-        summary["total_brokerage_paid"] = brok_sum
-        summary["total_taxes_paid"] = tax_sum
-        summary["total_charges_paid"] = fees_sum
-        summary["net_realized_pnl"] = net_sum
-        summary["total_net_pnl"] = round(net_sum + active_unrealized, 2)
+    summary["completed_orders"] = report_bundle["settled_trades"]
+    summary["completed_orders_count"] = report_bundle["settled_trades_count"]
+    summary["open_trades"] = report_bundle["open_trades"]
+    summary["open_trades_count"] = report_bundle["open_trades_count"]
+    summary["old_orders"] = report_bundle["old_orders"]
+    summary["old_orders_count"] = report_bundle["old_orders_count"]
+    summary["transactions"] = report_bundle["transactions"]
+    summary["transactions_count"] = report_bundle["transactions_count"]
+    summary["currently_put_in"] = report_bundle["currently_put_in"]
+    summary["open_current_val"] = report_bundle["open_current_val"]
+    summary["open_unrealized_pnl"] = report_bundle["open_unrealized_pnl"]
+    summary["settled_capital_put"] = report_bundle["settled_capital_put"]
+    summary["total_money_put_in"] = report_bundle["total_money_put_in"]
+    summary["gross_realized_pnl"] = report_bundle["gross_realized_pnl"]
+    summary["total_brokerage_paid"] = report_bundle["total_brokerage_paid"]
+    summary["total_taxes_paid"] = report_bundle["total_taxes_paid"]
+    summary["total_charges_paid"] = report_bundle["total_charges_paid"]
+    summary["net_realized_pnl"] = report_bundle["net_realized_pnl"]
+    summary["total_net_pnl"] = report_bundle["total_net_pnl"]
 
     stats = orders_service.get_order_summary_stats()
     nav_ctx = _get_nav_context(stats)
@@ -732,11 +689,35 @@ def megabull_report_page(
             "from_date": fd,
             "to_date": td,
             "date_filter_active": date_filter_active,
+            "selected_strategy": selected_strategy,
+            "strategy_breakdown": report_bundle["strategy_breakdown"],
+            "canonical_strategies": report_bundle["canonical_strategies"],
             "today_ist_str": today_ist_str,
             **nav_ctx,
             "env": settings.env
         }
     )
+
+
+@app.get("/api/megabull/report")
+def get_megabull_report_api(
+    from_date: Optional[str] = Query(None, description="Filter start date (YYYY-MM-DD)"),
+    to_date: Optional[str] = Query(None, description="Filter end date (YYYY-MM-DD)"),
+    strategy: Optional[str] = Query("ALL", description="Filter by strategy: ALL, Global Strategy, Pair Trading, RSI Strategy"),
+):
+    """Returns strategy-filtered profit, capital deployed, open/settled trades, and old orders JSON."""
+    raw_summary = megabull_service.get_portfolio_summary()
+    bundle = orders_service.get_strategy_report_data(
+        raw_summary=raw_summary,
+        strategy_filter=strategy,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    return JSONResponse({
+        "status": "SUCCESS",
+        "total_capital_had": raw_summary.get("total_capital_had", 0.0),
+        **bundle,
+    })
 
 
 @app.get("/plan", response_class=HTMLResponse)
@@ -1762,35 +1743,91 @@ def rsi_strategy_online_page(request: Request):
     )
 
 
-@app.get("/strategies/api/global/{stockname}")
+@app.get("/strategies/api/global/handshake")
+def global_api_handshake(request: Request):
+    """
+    Secret-key authenticated ephemeral ECDH (P-256) handshake endpoint.
+    Returns an ephemeral server P-256 JWK and a 60s AES-256-GCM sealed opaque ticket.
+    """
+    key_meta = getattr(request.state, "api_key_meta", None)
+    if not key_meta:
+        return Response(content=b"", status_code=401)
+    return JSONResponse(security_service.create_ecdh_handshake(key_meta["key_id"]))
+
+
+@app.post("/strategies/api/global")
 @app.post("/strategies/api/global/{stockname}")
-def global_single_stock_api(
-    stockname: str,
+async def global_encrypted_inference_api(
     request: Request,
-    encrypted: bool = Query(False, description="Optional Fernet encrypted JSON envelope"),
+    stockname: Optional[str] = None,
 ):
     """
-    Secret-key authenticated single-stock Global Strategy ML inference endpoint.
-    Requires `Authorization: Bearer <secret_key>` or `X-API-Key: <secret_key>` (`global_model` scope ONLY).
-    Returns an empty 401 response if requested without a valid secret key.
+    End-to-end ECDH P-256 + HKDF-SHA256 + AES-256-GCM encrypted Global Strategy inference endpoint.
+    Requires valid secret API key + encrypted JSON `{clientPublicKey, ticket, iv, ciphertext}`.
     """
-    if not getattr(request.state, "api_key_meta", None):
+    key_meta = getattr(request.state, "api_key_meta", None)
+    if not key_meta:
         return Response(content=b"", status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"status": "ERROR", "message": "Encrypted JSON body is required."}, status_code=400)
+
+    try:
+        req_data, aes_key, ticket = security_service.decrypt_ecdh_request(
+            body=body,
+            expected_key_id=key_meta["key_id"],
+        )
+    except CryptoValidationError as exc:
+        return JSONResponse({"status": "ERROR", "message": exc.message}, status_code=exc.status_code)
+
+    symbol = str(req_data.get("symbol") or stockname or "").strip()
+    if not symbol:
+        err_enc = security_service.encrypt_ecdh_response(
+            aes_key,
+            ticket,
+            {"status": "ERROR", "message": "Stock symbol is required."},
+        )
+        return JSONResponse(err_enc, status_code=400)
+
     from offline import global_strategy_service
-    res = global_strategy_service.run_global_single_stock_inference(stockname, variant="global", allow_live_fetch=True)
+    res = await asyncio.to_thread(
+        global_strategy_service.run_global_single_stock_inference,
+        symbol,
+        variant="global",
+        allow_live_fetch=True,
+    )
+    code = 200
     if res.get("status") != "SUCCESS":
         msg = str(res.get("message") or "Inference failed")
         code = 400 if "Invalid stock symbol" in msg else 404
-        return JSONResponse(res, status_code=code)
 
-    if encrypted or str(request.headers.get("x-encrypt-response", "")).lower() in ("1", "true", "yes"):
-        return JSONResponse({
-            "status": "SUCCESS",
-            "encrypted": True,
-            "algorithm": "Fernet-AES128-HMAC-SHA256",
-            "payload": security_service.encrypt_payload(res),
-        })
-    return JSONResponse(res)
+    return JSONResponse(security_service.encrypt_ecdh_response(aes_key, ticket, res), status_code=code)
+
+
+@app.get("/strategies/api/global/{stockname}")
+def global_single_stock_api(
+    stockname: str,
+    request: Request,
+):
+    """
+    Secret-key authenticated single-stock Global Strategy ML inference endpoint.
+    Always returns HKDF-SHA256 + AES-256-GCM encrypted JSON using the caller's secret API key.
+    Returns an empty 401 response if requested without a valid secret key.
+    """
+    key_meta = getattr(request.state, "api_key_meta", None)
+    raw_key = getattr(request.state, "raw_api_key", None)
+    if not key_meta or not raw_key:
+        return Response(content=b"", status_code=401)
+    from offline import global_strategy_service
+    res = global_strategy_service.run_global_single_stock_inference(stockname, variant="global", allow_live_fetch=True)
+    code = 200
+    if res.get("status") != "SUCCESS":
+        msg = str(res.get("message") or "Inference failed")
+        code = 400 if "Invalid stock symbol" in msg else 404
+
+    return JSONResponse(security_service.encrypt_with_api_key(raw_key, res), status_code=code)
 
 
 @app.get("/api/admin/api-keys")

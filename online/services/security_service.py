@@ -23,7 +23,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional, Tuple
 
+from cryptography.exceptions import InvalidTag
 from cryptography.fernet import Fernet, InvalidToken
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from online.config import settings
 from online.db import db_manager
@@ -38,15 +43,29 @@ ALLOWED_API_SCOPE = "global_model"
 TOKEN_PREFIX = "vt_glb_"
 RATE_LIMIT_MAX_REQUESTS = 10
 RATE_LIMIT_WINDOW_SECONDS = 60.0
+TICKET_AAD = b"vt-oracle-ticket-v1"
+ECDH_HKDF_INFO = b"vt-ecdh-aes256gcm-v1"
+APIKEY_HKDF_INFO = b"vt-key-aes256gcm-v1"
+HANDSHAKE_TTL_MS = 60_000
+
+
+class CryptoValidationError(Exception):
+    """Raised when ECDH handshake ticket, ciphertext, AAD, timestamp, or nonce validation fails."""
+
+    def __init__(self, message: str, status_code: int = 401):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
 
 
 class SecurityService:
-    """Manages admin-issued encrypted API keys, per-key rate limits, verification cache, and Fernet envelopes."""
+    """Manages admin-issued encrypted API keys, per-key rate limits, verification cache, and AES-256-GCM/ECDH envelopes."""
 
     def __init__(self, cache_ttl_seconds: float = 30.0):
         self._lock = threading.RLock()
         self._verify_cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
         self._rate_limits: Dict[str, Deque[float]] = {}
+        self._seen_nonces: Dict[str, int] = {}
         self.cache_ttl = cache_ttl_seconds
 
     @staticmethod
@@ -114,6 +133,7 @@ class SecurityService:
     def invalidate_cache(self) -> None:
         with self._lock:
             self._verify_cache.clear()
+            self._seen_nonces.clear()
 
     def generate_api_key(self, admin_user: str, label: str = "External Client", scope: str = ALLOWED_API_SCOPE) -> Dict[str, Any]:
         if not self.is_admin_user(admin_user):
@@ -358,6 +378,205 @@ class SecurityService:
 
         threading.Thread(target=_bump, daemon=True).start()
         return meta_out
+
+    # --------------------------------------------------------------------------
+    # End-to-End ECDH (P-256) + HKDF-SHA256 + AES-256-GCM Helpers
+    # --------------------------------------------------------------------------
+
+    @classmethod
+    def _ticket_aes_key(cls) -> bytes:
+        return hashlib.sha256(cls._master_secret().encode("utf-8")).digest()
+
+    @staticmethod
+    def _b64_decode(raw_str: Any) -> bytes:
+        s = str(raw_str or "").strip()
+        if not s:
+            raise ValueError("Empty base64 string")
+        padded = s + ("=" * (-len(s) % 4))
+        if "-" in s or "_" in s:
+            return base64.urlsafe_b64decode(padded.encode("ascii"))
+        return base64.b64decode(padded.encode("ascii"), validate=True)
+
+    @staticmethod
+    def _b64url_encode(data: bytes) -> str:
+        return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+    @classmethod
+    def _jwk_to_ec_public_key(cls, jwk: Any) -> ec.EllipticCurvePublicKey:
+        if not isinstance(jwk, dict) or jwk.get("kty") != "EC" or jwk.get("crv") != "P-256":
+            raise CryptoValidationError("Invalid clientPublicKey JWK (expected EC P-256).", status_code=400)
+        try:
+            x_bytes = cls._b64_decode(jwk.get("x"))
+            y_bytes = cls._b64_decode(jwk.get("y"))
+            if len(x_bytes) != 32 or len(y_bytes) != 32:
+                raise ValueError("P-256 coordinates must be 32 bytes")
+            x_int = int.from_bytes(x_bytes, "big")
+            y_int = int.from_bytes(y_bytes, "big")
+            return ec.EllipticCurvePublicNumbers(x_int, y_int, ec.SECP256R1()).public_key()
+        except Exception as exc:
+            raise CryptoValidationError(f"Malformed clientPublicKey JWK: {exc}", status_code=400)
+
+    def create_ecdh_handshake(self, key_id: str) -> Dict[str, Any]:
+        """Generates an ephemeral SECP256R1 server keypair & seals state into a 60s AES-256-GCM ticket."""
+        priv = ec.generate_private_key(ec.SECP256R1())
+        priv_pem = priv.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ).decode("ascii")
+
+        pub_nums = priv.public_key().public_numbers()
+        server_jwk = {
+            "kty": "EC",
+            "crv": "P-256",
+            "x": self._b64url_encode(pub_nums.x.to_bytes(32, "big")),
+            "y": self._b64url_encode(pub_nums.y.to_bytes(32, "big")),
+        }
+
+        now_ms = int(time.time() * 1000)
+        ticket_payload = {
+            "priv_pem": priv_pem,
+            "exp": now_ms + HANDSHAKE_TTL_MS,
+            "key_id": str(key_id),
+            "nonce": secrets.token_hex(16),
+        }
+        ticket_iv = secrets.token_bytes(12)
+        ticket_bytes = json.dumps(ticket_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ticket_ct = AESGCM(self._ticket_aes_key()).encrypt(ticket_iv, ticket_bytes, TICKET_AAD)
+        ticket = self._b64url_encode(ticket_iv + ticket_ct)
+
+        return {
+            "status": "SUCCESS",
+            "alg": "ECDH-P256-HKDF-AES256GCM",
+            "serverPublicKey": server_jwk,
+            "ticket": ticket,
+            "expiresInMs": HANDSHAKE_TTL_MS,
+        }
+
+    def decrypt_ecdh_request(
+        self,
+        body: Dict[str, Any],
+        expected_key_id: str,
+    ) -> Tuple[Dict[str, Any], bytes, str]:
+        """Unseals ECDH handshake ticket, derives session AES-256-GCM key, decrypts & replay-checks request."""
+        if not isinstance(body, dict):
+            raise CryptoValidationError("Encrypted JSON body is required.", status_code=400)
+
+        ticket = str(body.get("ticket") or "").strip()
+        client_jwk = body.get("clientPublicKey")
+        iv_raw = body.get("iv")
+        ct_raw = body.get("ciphertext")
+        if not ticket or not isinstance(client_jwk, dict) or not iv_raw or not ct_raw:
+            raise CryptoValidationError("Missing clientPublicKey, ticket, iv, or ciphertext.", status_code=400)
+
+        now_ms = int(time.time() * 1000)
+        try:
+            t_raw = self._b64_decode(ticket)
+            if len(t_raw) < 28:
+                raise ValueError("Ticket too short")
+            t_iv, t_ct = t_raw[:12], t_raw[12:]
+            t_plain = AESGCM(self._ticket_aes_key()).decrypt(t_iv, t_ct, TICKET_AAD)
+            t_data = json.loads(t_plain.decode("utf-8"))
+            if not isinstance(t_data, dict):
+                raise ValueError("Invalid ticket structure")
+        except Exception:
+            raise CryptoValidationError("Invalid handshake ticket.", status_code=401)
+
+        if int(t_data.get("exp") or 0) < now_ms:
+            raise CryptoValidationError("Handshake ticket expired.", status_code=401)
+
+        if not hmac.compare_digest(str(t_data.get("key_id") or ""), str(expected_key_id)):
+            raise CryptoValidationError("Handshake ticket does not belong to this API key.", status_code=401)
+
+        client_pub = self._jwk_to_ec_public_key(client_jwk)
+        try:
+            server_priv = serialization.load_pem_private_key(
+                str(t_data.get("priv_pem") or "").encode("ascii"),
+                password=None,
+            )
+            shared_secret = server_priv.exchange(ec.ECDH(), client_pub)
+        except Exception as exc:
+            raise CryptoValidationError(f"ECDH key agreement failed: {exc}", status_code=401)
+
+        aes_key = HKDF(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=hashlib.sha256(ticket.encode("utf-8")).digest(),
+            info=ECDH_HKDF_INFO,
+        ).derive(shared_secret)
+
+        try:
+            iv_bytes = self._b64_decode(iv_raw)
+            ct_bytes = self._b64_decode(ct_raw)
+            if len(iv_bytes) != 12 or len(ct_bytes) < 16:
+                raise ValueError("Invalid AES-GCM IV/ciphertext length")
+        except Exception as exc:
+            raise CryptoValidationError(f"Malformed encrypted payload framing: {exc}", status_code=400)
+
+        try:
+            req_plain = AESGCM(aes_key).decrypt(iv_bytes, ct_bytes, f"req:{ticket}".encode("utf-8"))
+            req_data = json.loads(req_plain.decode("utf-8"))
+            if not isinstance(req_data, dict):
+                raise ValueError("Decrypted payload must be JSON object")
+        except (InvalidTag, Exception):
+            raise CryptoValidationError("Ciphertext or AAD verification failed.", status_code=401)
+
+        try:
+            ts_ms = int(req_data.get("ts"))
+        except Exception:
+            raise CryptoValidationError("Missing or invalid request timestamp.", status_code=400)
+
+        if abs(now_ms - ts_ms) > HANDSHAKE_TTL_MS:
+            raise CryptoValidationError("Request timestamp expired.", status_code=401)
+
+        nonce_str = str(req_data.get("nonce") or "").strip()
+        if not nonce_str:
+            raise CryptoValidationError("Missing request nonce.", status_code=400)
+
+        replay_key = f"{expected_key_id}:{nonce_str}"
+        with self._lock:
+            expired_keys = [k for k, exp_ts in self._seen_nonces.items() if exp_ts <= now_ms]
+            for ek in expired_keys:
+                del self._seen_nonces[ek]
+            if replay_key in self._seen_nonces:
+                raise CryptoValidationError("Replayed nonce detected.", status_code=401)
+            self._seen_nonces[replay_key] = now_ms + HANDSHAKE_TTL_MS
+
+        return req_data, aes_key, ticket
+
+    @staticmethod
+    def encrypt_ecdh_response(aes_key: bytes, ticket: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Encrypts JSON inference response using session ECDH AES-256-GCM key + `res:{ticket}` AAD."""
+        iv = secrets.token_bytes(12)
+        plain = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ct = AESGCM(aes_key).encrypt(iv, plain, f"res:{ticket}".encode("utf-8"))
+        return {
+            "encrypted": True,
+            "alg": "AES-256-GCM",
+            "iv": base64.b64encode(iv).decode("ascii"),
+            "ciphertext": base64.b64encode(ct).decode("ascii"),
+        }
+
+    @staticmethod
+    def encrypt_with_api_key(raw_secret_key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Encrypts JSON inference response with HKDF-SHA256(secret_key, salt, info='vt-key-aes256gcm-v1') + AES-256-GCM."""
+        salt = secrets.token_bytes(16)
+        iv = secrets.token_bytes(12)
+        aes_key = HKDF(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            info=APIKEY_HKDF_INFO,
+        ).derive(str(raw_secret_key).encode("utf-8"))
+        plain = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ct = AESGCM(aes_key).encrypt(iv, plain, None)
+        return {
+            "encrypted": True,
+            "alg": "HKDF-SHA256-AES-256-GCM",
+            "salt": base64.b64encode(salt).decode("ascii"),
+            "iv": base64.b64encode(iv).decode("ascii"),
+            "ciphertext": base64.b64encode(ct).decode("ascii"),
+        }
 
 
 security_service = SecurityService()
