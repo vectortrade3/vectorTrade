@@ -383,3 +383,77 @@ def test_megabull_report_strategy_filter_open_settled_old_and_capital():
     finally:
         db_manager.reset_client()
         orders_service.invalidate_cache()
+
+
+def test_megabull_401_api_expired_danger_banner():
+    mem_db = _MemDB({"staged_orders": [], "trade_history": [], "daily_orders_audit": [], "signals_watchlist": []})
+    err_summary = {
+        "status": "ERROR",
+        "account": {
+            "status": "ERROR",
+            "http_status": 401,
+            "error": 'HTTP 401: {"error":"AuthenticationException","message":["Invalid or expired API key"]}',
+            "full_name": "MegaBull User",
+            "premium_type": "FREE",
+            "brokerage": 20.0,
+            "virtual_money": 0.0,
+            "virtual_money_blocked": 0.0,
+            "virtual_money_left": 0.0,
+            "margin_utilization_pct": 0.0,
+        },
+        "total_capital_had": 0.0,
+        "capital_put_in_stocks": 0.0,
+        "capital_remaining": 0.0,
+        "holdings": [],
+        "holdings_count": 0,
+        "total_invested": 0.0,
+        "total_current": 0.0,
+        "total_pnl": 0.0,
+        "total_pnl_pct": 0.0,
+        "net_worth": 0.0,
+        "positions": [],
+        "positions_count": 0,
+        "orders": {"open": [], "executed": []},
+        "valid_orders": [],
+        "incomplete_orders": [],
+        "incomplete_orders_count": 0,
+        "running_orders_count": 0,
+        "pending_orders_count": 0,
+        "completed_orders": [],
+        "completed_orders_count": 0,
+        "transactions": [],
+        "transactions_count": 0,
+        "total_brokerage_paid": 0.0,
+        "total_taxes_paid": 0.0,
+        "total_charges_paid": 0.0,
+        "gross_realized_pnl": 0.0,
+        "net_realized_pnl": 0.0,
+        "total_net_pnl": 0.0,
+        "monthly_reports": {},
+        "last_synced": "2026-12-30 16:30:00",
+    }
+
+    db_manager.set_mock_db(mem_db)
+    orders_service.invalidate_cache()
+
+    try:
+        with patch("online.services.megabull_service.megabull_service.get_portfolio_summary", return_value=err_summary):
+            with TestClient(app, follow_redirects=False) as client:
+                assert client.post(
+                    "/login",
+                    data={"username": settings.auth_username, "password": settings.auth_password},
+                ).status_code == 303
+
+                for url in ("/megabull", "/megabull/report"):
+                    resp = client.get(url)
+                    assert resp.status_code == 200
+                    assert 'id="megabullApiErrorBanner"' in resp.text
+                    assert "API Key Expired" in resp.text
+                    assert "MEGABULL_API_KEY" in resp.text
+                    assert "Invalid or expired API key" in resp.text
+
+                r_mb = client.get("/megabull")
+                assert "Auth Error (401)" in r_mb.text
+    finally:
+        db_manager.reset_client()
+        orders_service.invalidate_cache()

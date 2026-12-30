@@ -146,6 +146,25 @@
         </div>
     </header>
 
+    <!-- Persistent MegaBull API Expired / Disconnected Danger Banner -->
+    {% if summary.status != 'SUCCESS' %}
+    <div id="megabullApiErrorBanner" class="bg-rose-950/90 border-b border-rose-500/40 px-4 py-3">
+        <div class="max-w-[1400px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div class="flex items-center space-x-3 text-rose-100">
+                <span class="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 flex-shrink-0"></span>
+                <div class="leading-tight">
+                    <span class="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold uppercase tracking-wider text-[10px] mr-2">API Key Expired</span>
+                    <span class="font-bold text-rose-200">MegaBull API Key Invalid or Expired{% if summary.account and summary.account.http_status %} (HTTP {{ summary.account.http_status }}){% endif %}:</span>
+                    <span class="text-rose-100 ml-1">Please generate a new MegaBull API key, update <code class="px-1 py-0.5 rounded bg-black/40 text-amber-200">MEGABULL_API_KEY</code> in <code class="px-1 py-0.5 rounded bg-black/40 text-amber-200">.env</code>, and restart VectorTrade.</span>
+                    {% if summary.account and summary.account.error %}
+                    <div class="font-mono text-[11px] text-rose-300/90 mt-1">{{ summary.account.error }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Main Container -->
     <main class="flex-1 max-w-[1400px] w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
