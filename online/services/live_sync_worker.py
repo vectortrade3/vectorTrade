@@ -25,7 +25,13 @@ logger.setLevel(logging.INFO)
 from online.services.megabull_service import megabull_service
 from online.services.orders_service import orders_service
 from online.db import db_manager
-from core.schedule_utils import get_ist_now, get_ist_today, is_execution_date_due
+from core.schedule_utils import (
+    get_ist_now,
+    get_ist_today,
+    is_execution_date_due,
+    is_nse_market_open,
+    get_market_cache_window_key,
+)
 
 
 class OrderLifecycleStage:
@@ -67,6 +73,9 @@ class LiveSyncWorker:
         self.last_summary: Dict[str, Any] = {}
         self._monitored_symbols: Set[str] = set()
         self._exiting_symbols: Set[str] = set()
+        self._last_closed_sync_win: str = ""
+        self._last_csv_save_ts: float = 0.0
+        self._last_csv_save_win: str = ""
 
     def _is_real_mongo_col(self, col: Any) -> bool:
         """Returns True only for an actual PyMongo collection (not Mock/None)."""
@@ -166,15 +175,16 @@ class LiveSyncWorker:
             except Exception as e:
                 logger.debug(f"Could not load staged orders for price fetch: {e}")
 
-            # 4. From MongoDB signals watchlist
-            try:
-                if db_manager.signals_watchlist is not None:
-                    for doc in db_manager.signals_watchlist.find({}, {"symbol": 1}).limit(20):
-                        sym = str(doc.get("symbol", "")).strip().upper()
-                        if sym:
-                            target_symbols.add(sym)
-            except Exception as e:
-                logger.debug(f"Could not load signals watchlist for price fetch: {e}")
+            # 4. Only pull watchlist symbols if no active holdings, open orders, or staged orders exist
+            if not target_symbols:
+                try:
+                    if db_manager.signals_watchlist is not None:
+                        for doc in db_manager.signals_watchlist.find({}, {"symbol": 1}).limit(10):
+                            sym = str(doc.get("symbol", "")).strip().upper()
+                            if sym:
+                                target_symbols.add(sym)
+                except Exception as e:
+                    logger.debug(f"Could not load signals watchlist for price fetch: {e}")
 
         # Baseline fallback list if nothing active
         if not target_symbols:
@@ -1495,10 +1505,19 @@ class LiveSyncWorker:
         except Exception as e:
             logger.debug(f"Could not persist portfolio_live_state: {e}")
 
-        # Automatically update persistent trades record CSV on disk
+        # Automatically update persistent trades record CSV on disk (throttled to 5 min open / once per closed window)
         try:
-            from online.services.orders_service import orders_service
-            orders_service.save_trades_record_csv()
+            win_key = get_market_cache_window_key()
+            now_csv = time.time()
+            should_save_csv = (
+                win_key != self._last_csv_save_win
+                or (not win_key.startswith("EOD_") and (now_csv - self._last_csv_save_ts) >= 300.0)
+            )
+            if should_save_csv:
+                from online.services.orders_service import orders_service
+                orders_service.save_trades_record_csv()
+                self._last_csv_save_ts = now_csv
+                self._last_csv_save_win = win_key
         except Exception as e:
             logger.debug(f"Could not auto-save trades_record.csv: {e}")
 
@@ -1609,19 +1628,37 @@ class LiveSyncWorker:
     async def run_async_loop(self, interval_seconds: Optional[int] = None):
         """
         Runs the live synchronization loop asynchronously (for FastAPI lifespan background task).
+        During NSE open hours (09:15-15:30 IST): syncs lifecycle every `interval_seconds` (15s).
+        During closed hours / weekends: syncs ONCE per EOD window (15:30 / 16:00+) and sleeps 300s,
+        while waking promptly at 09:15 IST on trading mornings.
         """
         if interval_seconds:
             self.interval_seconds = interval_seconds
 
         self.is_running = True
         self._stop_requested = False
-        logger.info(f"Async LiveSyncWorker started. Poll interval: {self.interval_seconds}s")
+        logger.info(f"Async LiveSyncWorker started. Open poll interval: {self.interval_seconds}s")
 
         try:
             while not self._stop_requested:
-                # Run the synchronous tick in a thread pool to avoid blocking the async event loop
-                await asyncio.to_thread(self.tick)
-                await asyncio.sleep(self.interval_seconds)
+                now_ist = get_ist_now()
+                market_open_now = is_nse_market_open(now_ist)
+                if market_open_now:
+                    self._last_closed_sync_win = ""
+                    await asyncio.to_thread(self.tick)
+                    await asyncio.sleep(max(5, int(self.interval_seconds or 15)))
+                else:
+                    win_key = get_market_cache_window_key(now_ist)
+                    if self.sync_count == 0 or win_key != self._last_closed_sync_win:
+                        await asyncio.to_thread(self.tick)
+                        self._last_closed_sync_win = win_key
+                    sleep_sec = 300.0
+                    # Wake cleanly right at 09:15:00 IST on trading weekdays instead of sleeping past market open
+                    if now_ist.weekday() < 5 and (now_ist.hour, now_ist.minute) < (9, 15):
+                        open_dt = now_ist.replace(hour=9, minute=15, second=0, microsecond=0)
+                        secs_to_open = max(5.0, (open_dt - now_ist).total_seconds())
+                        sleep_sec = min(sleep_sec, secs_to_open)
+                    await asyncio.sleep(sleep_sec)
         except asyncio.CancelledError:
             logger.info("Async LiveSyncWorker task cancelled cleanly.")
         finally:

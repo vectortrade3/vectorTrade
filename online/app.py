@@ -48,7 +48,7 @@ logger.setLevel(logging.INFO)
 async def lifespan(app: FastAPI):
     """Lifespan context manager for continuous background market & order synchronization + 4 PM IST auto-analysis."""
     logger.info("Starting background full-time LiveSyncWorker & Daily4PMScheduler daemons...")
-    sync_task = asyncio.create_task(live_sync_worker.run_async_loop(interval_seconds=5))
+    sync_task = asyncio.create_task(live_sync_worker.run_async_loop(interval_seconds=15))
     daily_analysis_scheduler.start()
     try:
         yield

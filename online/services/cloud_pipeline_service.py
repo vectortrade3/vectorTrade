@@ -384,9 +384,13 @@ class CloudPipelineService:
             try:
                 from online.services.orders_service import orders_service
                 from online.services.risk_calculator import risk_calculator
+                from online.services.megabull_service import megabull_service
+                from online.services.live_sync_worker import live_sync_worker
                 orders_service.invalidate_cache()
                 if hasattr(risk_calculator, "invalidate_cache"):
                     risk_calculator.invalidate_cache()
+                megabull_service.get_portfolio_summary(force_refresh=True)
+                live_sync_worker._last_closed_sync_win = ""
                 risk_calculator.evaluate_and_allocate_candidate_orders(auto_stage_confirmed=True)
             except Exception as stg_err:
                 logger.warning(f"Post-sync auto-stage skipped: {stg_err}")

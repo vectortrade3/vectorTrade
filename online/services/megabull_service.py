@@ -25,7 +25,7 @@ class MegaBullService:
         api_key: Optional[str] = None,
         user_id: Optional[str] = None,
         base_url: Optional[str] = None,
-        cache_ttl_seconds: int = 15
+        cache_ttl_seconds: int = 300
     ):
         self.api_key = api_key if api_key is not None else settings.megabull_api_key
         self.user_id = user_id if user_id is not None else settings.megabull_user_id
@@ -36,6 +36,7 @@ class MegaBullService:
         # In-memory cache to prevent hammering broker rate limits
         self._cache: Dict[str, Any] = {}
         self._cache_time: Dict[str, float] = {}
+        self._cache_window: Dict[str, str] = {}
         self._cache_lock = threading.RLock()
         self._last_api_status: Dict[str, Dict[str, Any]] = {}
 
@@ -80,20 +81,49 @@ class MegaBullService:
             headers["user-id"] = self.user_id
         return headers
 
+    def _get_current_cache_window(self) -> str:
+        try:
+            from core.schedule_utils import get_market_cache_window_key
+            return get_market_cache_window_key()
+        except Exception:
+            return "OPEN_FALLBACK"
+
     def _get_cached(self, key: str, ttl: Optional[float] = None) -> Optional[Any]:
-        """Thread-safe cache lookup within TTL."""
+        """Thread-safe market-aware cache lookup (5-min refresh when open, held across closed window)."""
+        win_key = self._get_current_cache_window()
         effective_ttl = ttl if ttl is not None else self.cache_ttl
         with self._cache_lock:
             if key in self._cache:
-                if time.time() - self._cache_time.get(key, 0) < effective_ttl:
+                if self._cache_window.get(key) != win_key:
+                    return None
+                if win_key.startswith("EOD_") and ttl is None:
+                    return self._cache[key]
+                if (time.time() - self._cache_time.get(key, 0)) < effective_ttl:
                     return self._cache[key]
         return None
 
     def _set_cached(self, key: str, value: Any):
-        """Thread-safe cache store with current timestamp."""
+        """Thread-safe cache store tagged with current market window."""
+        win_key = self._get_current_cache_window()
         with self._cache_lock:
             self._cache[key] = value
             self._cache_time[key] = time.time()
+            self._cache_window[key] = win_key
+
+    def _eod_disk_cache_path(self):
+        from pathlib import Path
+        return Path(__file__).resolve().parent.parent.parent / "data_store" / "megabull_eod_cache.json"
+
+    def _can_use_eod_disk_cache(self) -> bool:
+        try:
+            from online.db import db_manager
+            if db_manager._mock_mode:
+                return False
+        except Exception:
+            pass
+        return bool(self.api_key) and (self.api_key == settings.megabull_api_key) and (
+            self.base_url == settings.megabull_base_url.rstrip("/")
+        )
 
     def _invalidate_caches(self, *keys: str) -> None:
         """Thread-safe removal of cached keys (all broker keys when no args passed)."""
@@ -103,12 +133,24 @@ class MegaBullService:
             "holdings_raw",
             "positions",
             "orders",
+            "monthly_reports_data",
+            "historical_completed_trades",
+            "account_transactions",
             "portfolio_summary",
         )
         with self._cache_lock:
             for k in target_keys:
                 self._cache.pop(k, None)
                 self._cache_time.pop(k, None)
+                self._cache_window.pop(k, None)
+        if not keys or "portfolio_summary" in keys:
+            if self._can_use_eod_disk_cache():
+                try:
+                    p = self._eod_disk_cache_path()
+                    if p.exists():
+                        p.unlink()
+                except Exception:
+                    pass
 
     def _record_api_status(self, endpoint: str, ok: bool, http_status: Optional[int] = None, error: Optional[str] = None) -> None:
         """Tracks last health status per broker endpoint to distinguish empty [] from API failures."""
@@ -288,7 +330,7 @@ class MegaBullService:
 
         cache_key = f"ltp_{resolved_token}"
         if not force_refresh:
-            cached = self._get_cached(cache_key)
+            cached = self._get_cached(cache_key, ttl=(60.0 if self.is_market_open() else None))
             if cached is not None:
                 return cached
 
@@ -338,19 +380,35 @@ class MegaBullService:
         now_ts = self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
         market_open = self.is_market_open()
 
-        for item in symbols_or_tokens:
-            s_item = str(item).strip().upper()
+        def _fetch_one_ltp(item_val: str):
+            s_item = str(item_val).strip().upper()
+            if not s_item:
+                return None
             token = self.get_instrument_token(s_item) if any(c.isalpha() for c in s_item) else s_item
-            symbol = s_item if any(c.isalpha() for c in s_item) else s_item
+            symbol = s_item
             ltp = self.get_ltp(token)
             if ltp is not None and ltp > 0:
-                quotes[symbol] = {
+                return (symbol, {
                     "symbol": symbol,
                     "instrument_token": token,
                     "ltp": ltp,
                     "market_status": "OPEN" if market_open else "CLOSED",
                     "updated_at": now_ts
-                }
+                })
+            return None
+
+        items_list = [str(x).strip().upper() for x in (symbols_or_tokens or []) if str(x).strip()]
+        if len(items_list) <= 1:
+            for item in items_list:
+                res_one = _fetch_one_ltp(item)
+                if res_one:
+                    quotes[res_one[0]] = res_one[1]
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=min(len(items_list), 6)) as pool:
+                for res_one in pool.map(_fetch_one_ltp, items_list):
+                    if res_one:
+                        quotes[res_one[0]] = res_one[1]
 
         # Persist to MongoDB live_quotes
         try:
@@ -583,7 +641,7 @@ class MegaBullService:
         `/api/report/monthly/{month}/{year}` (plBeforeTax, plAfterTax, brokerage, tax, reportDayList).
         """
         if not force_refresh:
-            cached = self._get_cached("monthly_reports_data", ttl=300.0)
+            cached = self._get_cached("monthly_reports_data")
             if cached is not None and not year_months:
                 return cached
 
@@ -673,7 +731,7 @@ class MegaBullService:
         match MegaBull's authoritative report ledger exactly with zero hardcoding.
         """
         if not force_refresh:
-            cached = self._get_cached("historical_completed_trades", ttl=300.0)
+            cached = self._get_cached("historical_completed_trades")
             if cached is not None:
                 return cached
 
@@ -1144,7 +1202,7 @@ class MegaBullService:
         Returns ledger transactions ordered chronologically. Cached for 300s.
         """
         if not force_refresh:
-            cached = self._get_cached("account_transactions", ttl=300.0)
+            cached = self._get_cached("account_transactions")
             if cached is not None:
                 return cached
 
@@ -1306,11 +1364,34 @@ class MegaBullService:
         return transactions
 
     def get_portfolio_summary(self, force_refresh: bool = False) -> Dict[str, Any]:
-        """Aggregates account details, holdings valuation, and positions into unified payload (cached for 15s)."""
+        """Aggregates account details, holdings valuation, and positions (5-min open cache / persistent EOD cache)."""
+        win_key = self._get_current_cache_window()
         if not force_refresh:
-            cached = self._get_cached("portfolio_summary", ttl=15.0)
+            cached = self._get_cached("portfolio_summary")
             if cached is not None:
                 return cached
+            if win_key.startswith("EOD_") and self._can_use_eod_disk_cache():
+                try:
+                    import json
+                    p = self._eod_disk_cache_path()
+                    if p.exists():
+                        disk = json.loads(p.read_text(encoding="utf-8"))
+                        if isinstance(disk, dict) and disk.get("window_key") == win_key and isinstance(disk.get("summary"), dict):
+                            s_disk = disk["summary"]
+                            if s_disk.get("status") == "SUCCESS":
+                                self._set_cached("portfolio_summary", s_disk)
+                                if isinstance(disk.get("account"), dict):
+                                    self._set_cached("account_details", disk["account"])
+                                if isinstance(disk.get("monthly_reports_data"), dict):
+                                    self._set_cached("monthly_reports_data", disk["monthly_reports_data"])
+                                if isinstance(disk.get("historical_completed_trades"), list):
+                                    self._set_cached("historical_completed_trades", disk["historical_completed_trades"])
+                                if isinstance(disk.get("account_transactions"), list):
+                                    self._set_cached("account_transactions", disk["account_transactions"])
+                                self._record_api_status("account", True, 200, None)
+                                return s_disk
+                except Exception as disk_err:
+                    logger.debug(f"Could not load megabull_eod_cache.json: {disk_err}")
 
         account = self.get_account_details(force_refresh=force_refresh)
         holdings = self.get_holdings(enrich_ltp=True, force_refresh=force_refresh)
@@ -1430,6 +1511,23 @@ class MegaBullService:
             "last_synced": self.get_ist_now().strftime("%Y-%m-%d %H:%M:%S")
         }
         self._set_cached("portfolio_summary", summary)
+        if summary.get("status") == "SUCCESS" and win_key.startswith("EOD_") and self._can_use_eod_disk_cache():
+            try:
+                import json
+                p = self._eod_disk_cache_path()
+                p.parent.mkdir(parents=True, exist_ok=True)
+                bundle = {
+                    "window_key": win_key,
+                    "saved_at": summary.get("last_synced"),
+                    "summary": summary,
+                    "account": account,
+                    "monthly_reports_data": monthly_reports_data,
+                    "historical_completed_trades": self._get_cached("historical_completed_trades") or [],
+                    "account_transactions": transactions,
+                }
+                p.write_text(json.dumps(bundle, default=str), encoding="utf-8")
+            except Exception as w_err:
+                logger.debug(f"Could not write megabull_eod_cache.json: {w_err}")
         return summary
 
     @staticmethod

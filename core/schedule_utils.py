@@ -46,3 +46,40 @@ def is_execution_date_due(execution_date_str: Optional[str], ref_date: Optional[
         return True
     today_str = (ref_date or get_ist_today()).strftime("%Y-%m-%d")
     return raw == today_str
+
+
+def is_nse_market_open(now_ist: Optional[datetime] = None) -> bool:
+    """Returns True during Mon-Fri 09:15-15:30 IST cash market hours."""
+    dt = now_ist or get_ist_now()
+    if dt.weekday() >= 5:
+        return False
+    hm = dt.hour * 60 + dt.minute
+    return (9 * 60 + 15) <= hm < (15 * 60 + 30)
+
+
+def get_market_cache_window_key(now_ist: Optional[datetime] = None) -> str:
+    """
+    Returns a deterministic cache epoch key:
+      - During live market (Mon-Fri 09:15-15:29 IST): `OPEN_YYYY-MM-DD` (paired with 300s TTL)
+      - 15:30-15:59 IST post-close: `EOD_YYYY-MM-DD_1530`
+      - >= 16:00 IST through next morning < 09:15 IST (and weekends): `EOD_<last_trading_weekday>_1600`
+    """
+    dt = now_ist or get_ist_now()
+    cur_date = dt.date()
+    wd = cur_date.weekday()
+    hm = dt.hour * 60 + dt.minute
+
+    if wd < 5 and (9 * 60 + 15) <= hm < (15 * 60 + 30):
+        return f"OPEN_{cur_date.strftime('%Y-%m-%d')}"
+
+    if wd < 5 and hm >= 16 * 60:
+        return f"EOD_{cur_date.strftime('%Y-%m-%d')}_1600"
+
+    if wd < 5 and hm >= (15 * 60 + 30):
+        return f"EOD_{cur_date.strftime('%Y-%m-%d')}_1530"
+
+    # Weekend OR weekday before 09:15 -> anchor to previous weekday's 16:00 EOD window
+    prev = cur_date - timedelta(days=1)
+    while prev.weekday() >= 5:
+        prev -= timedelta(days=1)
+    return f"EOD_{prev.strftime('%Y-%m-%d')}_1600"

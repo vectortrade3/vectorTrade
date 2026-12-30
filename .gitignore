@@ -50,6 +50,7 @@ logs/*
 *.sqlite
 *.db
 data_store/api_keys.enc.json
+data_store/megabull_eod_cache.json
 
 # 7. Offline Local Pending Queue (Keep directory, ignore queued JSONs)
 offline/pending_dispatches/*.json

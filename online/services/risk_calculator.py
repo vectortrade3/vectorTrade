@@ -33,23 +33,39 @@ class RiskCalculator:
     def __init__(self):
         self._cached_broker_capital: Optional[float] = None
         self._broker_cache_time: float = 0.0
+        self._broker_win_key: str = ""
         self._cached_trading_settings: Optional[Dict[str, Any]] = None
         self._settings_cache_time: float = 0.0
         self._settings_db_key: Any = None
-        self.settings_cache_ttl: float = 15.0
+        self._settings_win_key: str = ""
+        self.settings_cache_ttl: float = 300.0
         self._cached_allocation_plan: Optional[Dict[str, Any]] = None
         self._alloc_cache_time: float = 0.0
         self._alloc_db_key: Any = None
-        self.alloc_cache_ttl: float = 15.0
+        self._alloc_win_key: str = ""
+        self.alloc_cache_ttl: float = 300.0
 
     @staticmethod
     def _current_db_key() -> tuple:
         return (bool(db_manager._mock_mode), id(db_manager.db))
 
+    @staticmethod
+    def _get_cache_window_key() -> str:
+        try:
+            from core.schedule_utils import get_market_cache_window_key
+            return get_market_cache_window_key()
+        except Exception:
+            return "OPEN_FALLBACK"
+
     def _fetch_broker_total_capital(self) -> float:
-        """Pulls total capital from MegaBull paper account with 10s caching."""
+        """Pulls total capital from MegaBull paper account (5m open TTL / EOD hold)."""
         now = time.time()
-        if self._cached_broker_capital is not None and (now - self._broker_cache_time) < 10.0:
+        win_key = self._get_cache_window_key()
+        if (
+            self._cached_broker_capital is not None
+            and self._broker_win_key == win_key
+            and (win_key.startswith("EOD_") or (now - self._broker_cache_time) < 300.0)
+        ):
             return self._cached_broker_capital
 
         try:
@@ -59,6 +75,7 @@ class RiskCalculator:
             if virtual_money > 0:
                 self._cached_broker_capital = round(virtual_money, 2)
                 self._broker_cache_time = now
+                self._broker_win_key = win_key
                 return self._cached_broker_capital
         except Exception as e:
             logger.debug(f"Could not fetch broker account details: {e}")
@@ -70,12 +87,15 @@ class RiskCalculator:
         """Clears cached broker balance, trading settings, and allocation plan so fresh state applies."""
         self._cached_broker_capital = None
         self._broker_cache_time = 0.0
+        self._broker_win_key = ""
         self._cached_trading_settings = None
         self._settings_cache_time = 0.0
         self._settings_db_key = None
+        self._settings_win_key = ""
         self._cached_allocation_plan = None
         self._alloc_cache_time = 0.0
         self._alloc_db_key = None
+        self._alloc_win_key = ""
         try:
             from online.services.orders_service import orders_service
             orders_service.invalidate_cache()
@@ -86,15 +106,17 @@ class RiskCalculator:
         """
         Retrieves current trading capital settings from MongoDB Atlas
         and computes effective capital against the paper trading broker balance.
-        Cached in-memory with a 15-second TTL to eliminate latency spikes.
+        Cached in-memory (300s when market open, held across closed window) to eliminate latency spikes.
         """
         now = time.time()
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         if (
             not force_refresh
             and self._cached_trading_settings is not None
             and self._settings_db_key == db_key
-            and (now - self._settings_cache_time) < self.settings_cache_ttl
+            and self._settings_win_key == win_key
+            and (win_key.startswith("EOD_") or (now - self._settings_cache_time) < self.settings_cache_ttl)
         ):
             return self._cached_trading_settings
 
@@ -192,6 +214,7 @@ class RiskCalculator:
         self._cached_trading_settings = res
         self._settings_cache_time = time.time()
         self._settings_db_key = db_key
+        self._settings_win_key = win_key
         return res
 
     def update_trading_settings(
@@ -618,6 +641,7 @@ class RiskCalculator:
         while keeping displayed budget/buffer figures strictly equal to current real numbers.
         """
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         is_default_readonly = (
             not auto_stage_confirmed
             and custom_capital_limit is None
@@ -630,7 +654,8 @@ class RiskCalculator:
             is_default_readonly
             and self._cached_allocation_plan is not None
             and self._alloc_db_key == db_key
-            and (time.time() - self._alloc_cache_time) < self.alloc_cache_ttl
+            and self._alloc_win_key == win_key
+            and (win_key.startswith("EOD_") or (time.time() - self._alloc_cache_time) < self.alloc_cache_ttl)
         ):
             return self._cached_allocation_plan
 
@@ -638,6 +663,7 @@ class RiskCalculator:
             self._cached_allocation_plan = None
             self._alloc_cache_time = 0.0
             self._alloc_db_key = None
+            self._alloc_win_key = ""
 
         # Detect liquidation / Square Off /w Trade state first
         liquidation_halted = False
@@ -1199,6 +1225,7 @@ class RiskCalculator:
             self._cached_allocation_plan = plan_summary
             self._alloc_cache_time = time.time()
             self._alloc_db_key = db_key
+            self._alloc_win_key = win_key
 
         return plan_summary
 

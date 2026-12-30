@@ -24,38 +24,79 @@ class OrdersService:
         self._cached_summary_stats: Optional[Dict[str, Any]] = None
         self._stats_cache_time: float = 0.0
         self._stats_db_key: Any = None
-        self.stats_cache_ttl: float = 30.0
+        self._stats_win_key: str = ""
+        self.stats_cache_ttl: float = 300.0
         self._cached_trade_journal: Optional[List[Dict[str, Any]]] = None
         self._journal_cache_time: float = 0.0
         self._journal_db_key: Any = None
-        self.journal_cache_ttl: float = 30.0
+        self._journal_win_key: str = ""
+        self.journal_cache_ttl: float = 300.0
         self._cached_default_orders: Optional[List[Dict[str, Any]]] = None
         self._orders_cache_time: float = 0.0
         self._orders_db_key: Any = None
-        self.orders_cache_ttl: float = 15.0
+        self._orders_win_key: str = ""
+        self.orders_cache_ttl: float = 300.0
         self._report_snapshot_cache: Optional[Dict[str, Any]] = None
         self._report_snapshot_time: float = 0.0
+        self._report_snapshot_win: str = ""
         self._report_snapshot_db_key: Any = None
-        self.report_snapshot_ttl: float = 15.0
+        self.report_snapshot_ttl: float = 300.0
+        self._cached_strategy_reports: Dict[tuple, tuple] = {}
 
     def invalidate_cache(self):
         """Invalidates internal in-memory caches on mutations."""
         self._cached_summary_stats = None
         self._stats_cache_time = 0.0
         self._stats_db_key = None
+        self._stats_win_key = ""
         self._cached_trade_journal = None
         self._journal_cache_time = 0.0
         self._journal_db_key = None
+        self._journal_win_key = ""
         self._cached_default_orders = None
         self._orders_cache_time = 0.0
         self._orders_db_key = None
+        self._orders_win_key = ""
         self._report_snapshot_cache = None
         self._report_snapshot_time = 0.0
+        self._report_snapshot_win = ""
         self._report_snapshot_db_key = None
+        self._cached_strategy_reports.clear()
 
     @staticmethod
     def _current_db_key() -> tuple:
         return (bool(db_manager._mock_mode), id(db_manager.db))
+
+    @staticmethod
+    def _get_cache_window_key() -> str:
+        try:
+            from core.schedule_utils import get_market_cache_window_key
+            return get_market_cache_window_key()
+        except Exception:
+            return "OPEN_FALLBACK"
+
+    @classmethod
+    def _extract_doc_date(cls, doc: Dict[str, Any]) -> str:
+        """Extracts YYYY-MM-DD from known date fields or PyMongo ObjectId generation timestamp."""
+        if not isinstance(doc, dict):
+            return ""
+        for k in (
+            "execution_date", "valid_for_date", "closed_date", "buy_date",
+            "sale_date", "signal_date", "staged_at", "filled_at", "closed_at",
+            "date", "created_at", "updated_at", "timestamp",
+        ):
+            val = str(doc.get(k) or "").strip()
+            if len(val) >= 10 and val[:4].isdigit() and val[4] == "-":
+                return val[:10]
+        oid = doc.get("_id")
+        gen_t = getattr(oid, "generation_time", None)
+        if gen_t is not None:
+            try:
+                from core.schedule_utils import IST_TZ
+                return gen_t.astimezone(IST_TZ).strftime("%Y-%m-%d")
+            except Exception:
+                return str(gen_t)[:10]
+        return ""
 
     @staticmethod
     def _normalize_strategy_name(raw_strat: Any) -> str:
@@ -247,6 +288,7 @@ class OrdersService:
         import time
         now = time.time()
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         is_default_query = (
             not status
             and not strategy
@@ -259,7 +301,8 @@ class OrdersService:
             is_default_query
             and self._cached_default_orders is not None
             and self._orders_db_key == db_key
-            and (now - self._orders_cache_time) < self.orders_cache_ttl
+            and self._orders_win_key == win_key
+            and (win_key.startswith("EOD_") or (now - self._orders_cache_time) < self.orders_cache_ttl)
         ):
             return list(self._cached_default_orders)
 
@@ -365,6 +408,7 @@ class OrdersService:
                 self._cached_default_orders = list(orders)
                 self._orders_cache_time = time.time()
                 self._orders_db_key = db_key
+                self._orders_win_key = win_key
             return orders
         except Exception as e:
             logger.error(f"Error querying signals_watchlist: {e}")
@@ -449,15 +493,17 @@ class OrdersService:
         return int(armed_count)
 
     def get_order_summary_stats(self, force_refresh: bool = False) -> Dict[str, Any]:
-        """Computes summary KPI statistics across all current signals (cached for 30s)."""
+        """Computes summary KPI statistics across all current signals (5m open TTL / EOD window hold)."""
         import time
         now = time.time()
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         if (
             not force_refresh
             and self._cached_summary_stats is not None
             and self._stats_db_key == db_key
-            and (now - self._stats_cache_time) < self.stats_cache_ttl
+            and self._stats_win_key == win_key
+            and (win_key.startswith("EOD_") or (now - self._stats_cache_time) < self.stats_cache_ttl)
         ):
             return self._cached_summary_stats
 
@@ -634,6 +680,7 @@ class OrdersService:
             self._cached_summary_stats = res
             self._stats_cache_time = time.time()
             self._stats_db_key = db_key
+            self._stats_win_key = win_key
             return res
         except Exception as e:
             logger.error(f"Error computing order summary stats: {e}")
@@ -839,12 +886,14 @@ class OrdersService:
 
         now = time.time()
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         if (
             not force_refresh
             and not status_filter
             and self._cached_trade_journal is not None
             and self._journal_db_key == db_key
-            and (now - self._journal_cache_time) < self.journal_cache_ttl
+            and self._journal_win_key == win_key
+            and (win_key.startswith("EOD_") or (now - self._journal_cache_time) < self.journal_cache_ttl)
         ):
             return self._cached_trade_journal
 
@@ -1001,6 +1050,7 @@ class OrdersService:
             self._cached_trade_journal = journal_rows
             self._journal_cache_time = time.time()
             self._journal_db_key = db_key
+            self._journal_win_key = win_key
 
         if status_filter:
             sf = status_filter.strip().upper()
@@ -1300,11 +1350,13 @@ class OrdersService:
 
         now = time.time()
         db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
         if (
             not force_refresh
             and self._report_snapshot_cache is not None
             and self._report_snapshot_db_key == db_key
-            and (now - self._report_snapshot_time) < self.report_snapshot_ttl
+            and self._report_snapshot_win == win_key
+            and (win_key.startswith("EOD_") or (now - self._report_snapshot_time) < self.report_snapshot_ttl)
         ):
             return self._report_snapshot_cache
 
@@ -1331,6 +1383,7 @@ class OrdersService:
 
         self._report_snapshot_cache = snap
         self._report_snapshot_time = time.time()
+        self._report_snapshot_win = win_key
         self._report_snapshot_db_key = db_key
         return snap
 
@@ -1361,6 +1414,22 @@ class OrdersService:
         td = (to_date or "").strip()[:10]
         date_filter_active = bool(fd or td)
         today_ist_str = get_ist_today().strftime("%Y-%m-%d")
+
+        import time
+        db_key = self._current_db_key()
+        win_key = self._get_cache_window_key()
+        summary_marker = (
+            str(raw_summary.get("last_synced") or ""),
+            str(raw_summary.get("status") or ""),
+            int(raw_summary.get("completed_orders_count", 0) or 0),
+            int(raw_summary.get("running_orders_count", 0) or 0),
+        )
+        rep_cache_k = (db_key, win_key, summary_marker, selected_strategy, fd, td)
+        cached_rep = self._cached_strategy_reports.get(rep_cache_k)
+        if cached_rep is not None:
+            c_ts, c_data = cached_rep
+            if win_key.startswith("EOD_") or (time.time() - c_ts) < self.report_snapshot_ttl:
+                return c_data
 
         def _in_range(dt_val: Any) -> bool:
             s = str(dt_val or "").strip()[:10]
@@ -1410,7 +1479,7 @@ class OrdersService:
                 continue
             sym = str(so.get("symbol", "")).strip().upper()
             strat = self._normalize_strategy_name(so.get("strategy", so.get("strategy_id", "")))
-            dt_s = str(so.get("execution_date") or so.get("valid_for_date") or so.get("staged_at") or so.get("filled_at") or so.get("date") or "")[:10]
+            dt_s = self._extract_doc_date(so)
             st_u = str(so.get("status", "")).strip().upper()
             is_liq = bool(so.get("is_liquidation_order", False))
             pid = str(so.get("pair_id") or "").strip().upper()
@@ -1611,7 +1680,7 @@ class OrdersService:
             sym = str(so.get("symbol", "")).strip().upper()
             strat = self._normalize_strategy_name(so.get("strategy", so.get("strategy_id", "Global Strategy")))
             pid = str(so.get("pair_id") or "").strip().upper()
-            o_date = str(so.get("execution_date") or so.get("valid_for_date") or so.get("staged_at") or so.get("date") or "")[:10]
+            o_date = self._extract_doc_date(so)
             dedupe_k = (o_date, strat, sym, pid)
             if not sym or dedupe_k in seen_old_keys:
                 continue
@@ -1742,6 +1811,64 @@ class OrdersService:
         date_settled = [c for c in settled_trades_all if _settled_in_range(c)]
         date_old = [r for r in old_orders_all if _old_in_range(r)]
 
+        # Ensure every Settled/Open trade in the filtered range is also visible in Tracked Orders History
+        covered_in_old = {(str(r.get("strategy") or ""), str(r.get("symbol") or "").upper()) for r in date_old}
+        for c in date_settled:
+            c_sym = str(c.get("symbol") or "").strip().upper()
+            c_strat = str(c.get("strategy") or "Global Strategy")
+            if c_sym and (c_strat, c_sym) not in covered_in_old:
+                covered_in_old.add((c_strat, c_sym))
+                c_dt = str(c.get("buy_date") or c.get("closed_date") or c.get("date") or "")[:10]
+                date_old.append({
+                    "order_date": str(c.get("closed_date") or c_dt)[:10],
+                    "signal_date": c_dt,
+                    "symbol": c_sym,
+                    "pair_id": c.get("pair_id"),
+                    "strategy": c_strat,
+                    "action": str(c.get("action") or "BUY & SELL").upper(),
+                    "entry_price": round(float(c.get("order_price", 0.0) or 0.0), 2),
+                    "sl_price": 0.0,
+                    "target_price": round(float(c.get("exit_price", 0.0) or 0.0), 2),
+                    "quantity": abs(int(c.get("quantity", 0) or 0)),
+                    "capital_put": round(float(c.get("capital_put", 0.0) or 0.0), 2),
+                    "ml_prob": None,
+                    "selection_stage": "SELECTED",
+                    "broker_status": "COMPLETED",
+                    "reason": f"MegaBull settled trade (closed {c.get('closed_date') or c_dt})",
+                    "source": "MEGABULL_SETTLED",
+                })
+        for o in date_open:
+            o_sym = str(o.get("symbol") or "").strip().upper()
+            o_strat = str(o.get("strategy") or "Global Strategy")
+            if o_sym and (o_strat, o_sym) not in covered_in_old:
+                covered_in_old.add((o_strat, o_sym))
+                o_dt = str(o.get("buy_date") or today_ist_str)[:10]
+                date_old.append({
+                    "order_date": o_dt,
+                    "signal_date": o_dt,
+                    "symbol": o_sym,
+                    "pair_id": o.get("pair_id"),
+                    "strategy": o_strat,
+                    "action": str(o.get("action") or "BUY").upper(),
+                    "entry_price": round(float(o.get("order_price", 0.0) or 0.0), 2),
+                    "sl_price": round(float(o.get("sl_price", 0.0) or 0.0), 2),
+                    "target_price": round(float(o.get("target_price", 0.0) or 0.0), 2),
+                    "quantity": abs(int(o.get("quantity", 0) or 0)),
+                    "capital_put": round(float(o.get("capital_put", 0.0) or 0.0), 2),
+                    "ml_prob": None,
+                    "selection_stage": "SELECTED",
+                    "broker_status": str(o.get("status") or "RUNNING").upper(),
+                    "reason": "MegaBull open position",
+                    "source": "MEGABULL_OPEN",
+                })
+        date_old.sort(
+            key=lambda r: (
+                r.get("order_date", "") or "",
+                1 if r.get("selection_stage") == "SELECTED" else 0,
+            ),
+            reverse=True,
+        )
+
         # 5. Per-Strategy Breakdown Cards
         strategy_breakdown: Dict[str, Dict[str, Any]] = {}
         for s_name in canonical_strategies:
@@ -1851,7 +1978,7 @@ class OrdersService:
             strat_syms = {str(o.get("symbol", "")).upper() for o in (disp_open + disp_settled) if o.get("symbol")}
             all_txs = [t for t in all_txs if str(t.get("symbol", "")).upper() in strat_syms]
 
-        return {
+        out_bundle = {
             "selected_strategy": selected_strategy,
             "canonical_strategies": list(canonical_strategies),
             "strategy_breakdown": strategy_breakdown,
@@ -1875,6 +2002,8 @@ class OrdersService:
             "net_realized_pnl": net_sum,
             "total_net_pnl": overall_profit,
         }
+        self._cached_strategy_reports[rep_cache_k] = (time.time(), out_bundle)
+        return out_bundle
 
 
 orders_service = OrdersService()

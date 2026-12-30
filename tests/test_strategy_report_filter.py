@@ -457,3 +457,161 @@ def test_megabull_401_api_expired_danger_banner():
     finally:
         db_manager.reset_client()
         orders_service.invalidate_cache()
+
+
+def test_megabull_report_settled_trades_populate_old_orders_even_when_staged_dateless_under_date_filter():
+    """
+    Regression test for: `0 Orders` shown alongside `3 Settled` (+₹453.91) when filtered by strategy & date range.
+    Even when MongoDB staged_orders lack explicit dates (or settled trades come from prior entry sessions),
+    settled/open trades in the filtered range must appear in `old_orders` (Tracked Orders History).
+    """
+    from bson import ObjectId
+    from datetime import datetime, timezone
+
+    oid_1 = ObjectId.from_datetime(datetime(2026, 12, 10, 9, 15, tzinfo=timezone.utc))
+    seed = {
+        "staged_orders": [
+            # Dateless MongoDB order except ObjectId generation time in range, plus NO staged doc for WIPRO/SBIN
+            {
+                "_id": oid_1,
+                "symbol": "ITC",
+                "strategy": "Global Strategy",
+                "action": "BUY",
+                "quantity": 10,
+                "entry_price": 450.0,
+                "status": "COMPLETED",
+            },
+        ],
+        "daily_orders_audit": [],
+        "trading_settings": [{"_id": "default_trading_settings", "custom_capital_limit": 100000.0}],
+    }
+    mem_db = _MemDB(seed)
+    fake_summary = {
+        "account": {"virtual_money": 523616.38, "virtual_money_left": 523616.38, "virtual_money_blocked": 0.0},
+        "holdings": [],
+        "completed_orders": [
+            {
+                "symbol": "ITC",
+                "qty": 10,
+                "entry_price": 450.0,
+                "exit_price": 470.0,
+                "capital_put": 4500.0,
+                "gross_pnl": 200.0,
+                "brokerage": 40.0,
+                "taxes": 22.0,
+                "net_pnl": 138.0,
+                "closed_date": "2026-12-15",
+            },
+            {
+                "symbol": "WIPRO",
+                "qty": 20,
+                "entry_price": 500.0,
+                "exit_price": 512.0,
+                "capital_put": 10000.0,
+                "gross_pnl": 240.0,
+                "brokerage": 40.0,
+                "taxes": 26.0,
+                "net_pnl": 174.0,
+                "closed_date": "2026-12-18",
+            },
+            {
+                "symbol": "SBIN",
+                "qty": 15,
+                "entry_price": 779.18,
+                "exit_price": 793.12,
+                "capital_put": 11687.75,
+                "gross_pnl": 209.15,
+                "brokerage": 40.0,
+                "taxes": 27.24,
+                "net_pnl": 141.91,
+                "closed_date": "2026-12-22",
+            },
+        ],
+        "incomplete_orders": [],
+        "orders": {"open": [], "executed": []},
+        "total_capital_had": 523616.38,
+        "capital_put_in_stocks": 0.0,
+        "capital_remaining": 523616.38,
+        "total_pnl": 0.0,
+        "last_synced": "2026-12-30 16:30:00",
+    }
+
+    db_manager.set_mock_db(mem_db)
+    orders_service.invalidate_cache()
+    try:
+        rep = orders_service.get_strategy_report_data(
+            raw_summary=fake_summary,
+            strategy_filter="Global Strategy",
+            from_date="2026-12-01",
+            to_date="2026-12-30",
+        )
+        assert rep["settled_trades_count"] == 3
+        assert rep["old_orders_count"] >= 3
+        syms_in_old = {r["symbol"] for r in rep["old_orders"]}
+        assert {"ITC", "WIPRO", "SBIN"}.issubset(syms_in_old)
+        assert round(rep["net_realized_pnl"], 2) == 453.91
+    finally:
+        db_manager.reset_client()
+        orders_service.invalidate_cache()
+
+
+def test_market_aware_cache_windows_and_eod_reuse():
+    """
+    Verifies:
+      1. `get_market_cache_window_key` switches cleanly at 09:15 OPEN, 15:30 EOD, and 16:00 EOD.
+      2. MegaBullService caches across the closed EOD window (zero repeated HTTP requests)
+         while respecting a 5-min (300s) TTL during open market hours.
+    """
+    from datetime import datetime
+    from core.schedule_utils import get_market_cache_window_key, is_nse_market_open, IST_TZ
+    from online.services.megabull_service import MegaBullService
+
+    pre_open = IST_TZ.localize(datetime(2026, 12, 30, 9, 10))
+    open_mkt = IST_TZ.localize(datetime(2026, 12, 30, 10, 30))
+    post_close = IST_TZ.localize(datetime(2026, 12, 30, 15, 35))
+    post_4pm = IST_TZ.localize(datetime(2026, 12, 30, 16, 5))
+    weekend_sat = IST_TZ.localize(datetime(2026, 12, 26, 12, 0))
+
+    assert is_nse_market_open(pre_open) is False
+    assert is_nse_market_open(open_mkt) is True
+    assert is_nse_market_open(post_close) is False
+    assert is_nse_market_open(weekend_sat) is False
+
+    assert get_market_cache_window_key(pre_open) == "EOD_2026-12-29_1600"
+    assert get_market_cache_window_key(open_mkt) == "OPEN_2026-12-30"
+    assert get_market_cache_window_key(post_close) == "EOD_2026-12-30_1530"
+    assert get_market_cache_window_key(post_4pm) == "EOD_2026-12-30_1600"
+    assert get_market_cache_window_key(weekend_sat) == "EOD_2026-12-25_1600"
+
+    svc = MegaBullService(api_key="test_key", user_id="1", base_url="http://mock.local")
+    assert svc.cache_ttl == 300
+
+    calls = {"n": 0}
+
+    def fake_get(*args, **kwargs):
+        calls["n"] += 1
+        class _Resp:
+            status_code = 200
+            def json(self):
+                return {"data": {"user": {"virtualMoney": 100000, "virtualMoneyLeft": 100000, "virtualMoneyBlocked": 0}}}
+        return _Resp()
+
+    # Closed EOD window should reuse cached value even if > 300s have elapsed
+    with patch("core.schedule_utils.get_market_cache_window_key", return_value="EOD_2026-12-30_1600"), \
+         patch("online.services.megabull_service.requests.get", side_effect=fake_get):
+        svc.get_account_details()
+        # Simulate 2 hours passing within the same EOD window
+        svc._cache_time["account_details"] -= 7200
+        svc.get_account_details()
+        assert calls["n"] == 1
+
+        # Rolling into an open window refreshes cleanly, then reuses within 5-min (300s) TTL, and refreshes after 300s
+        with patch("core.schedule_utils.get_market_cache_window_key", return_value="OPEN_2026-12-31"):
+            svc.get_account_details()
+            assert calls["n"] == 2
+            svc.get_account_details()
+            assert calls["n"] == 2
+            svc._cache_time["account_details"] -= 301
+            svc.get_account_details()
+            assert calls["n"] == 3
+

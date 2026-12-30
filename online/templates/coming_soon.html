@@ -36,7 +36,6 @@
             border: 1px solid rgba(255, 255, 255, 0.07);
             border-radius: 10px;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-            transition: background-color 150ms ease-out, border-color 150ms ease-out;
         }
         .vt-card:hover {
             background-color: #161D2A;
@@ -130,7 +129,7 @@
                 <span id="pipePct" class="text-xs font-mono font-bold text-[#10B981]">{{ home_pipeline_progress.percentage if home_pipeline_progress else 0 }}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-[#0B0F17] overflow-hidden border border-white/[0.08]">
-                <div id="pipeBar" class="h-full bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#10B981] transition-all duration-300" style="width: {{ home_pipeline_progress.percentage if home_pipeline_progress else 0 }}%;"></div>
+                <div id="pipeBar" class="h-full bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#10B981]" style="width: {{ home_pipeline_progress.percentage if home_pipeline_progress else 0 }}%;"></div>
             </div>
             <p id="pipeMsg" class="text-xs text-[#94A3B8] font-mono">{{ home_pipeline_progress.message if home_pipeline_progress else '' }}</p>
         </section>
